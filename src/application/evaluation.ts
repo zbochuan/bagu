@@ -1,0 +1,274 @@
+import type { DebriefSummary, SessionRecord } from "@/core/contracts";
+import { isOperationReplyFresh, validateCommandGuard } from "@/core/session";
+import {
+  buildStaticRubricDebrief,
+  validateAssessmentsAgainstRubric,
+} from "@/core/assessment";
+import type { LlmEvaluatorPort } from "@/core/ports";
+import type { BaguApplication, EvaluateSessionInput, EvaluateSessionResult } from "./types";
+import {
+  type ApplicationContext,
+  mapDomainError,
+  extractAssistanceList,
+  extractLatestRunVerdict,
+  safeParseDebrief,
+} from "./context";
+
+export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplication,
+  "evaluateSession"
+> {
+  const { repos, unitOfWork, evaluator, clock, ids, requireSession, requireSnapshot, saveUpdatedSession } = deps;
+
+  return {
+    async evaluateSession(
+      input: EvaluateSessionInput,
+    ): Promise<EvaluateSessionResult> {
+      try {
+        const session = await requireSession(input.sessionId);
+        validateCommandGuard({
+          session,
+          expectedVersion: input.expectedVersion,
+        });
+        if (session.stage === "COMPLETED") {
+          const existingDebrief = safeParseDebrief(session.debriefSummaryJson);
+          return {
+            stale: false,
+            session,
+            debrief: existingDebrief,
+            usedFallback: false,
+          };
+        }
+
+        const snapshot = await requireSnapshot(session.snapshotDigest);
+        const observations = await repos.observations.listBySessionId(session.id);
+        const messages = await repos.messages.listBySessionId(session.id);
+        const settings = await repos.settings.get();
+        const assistanceUsed = extractAssistanceList(observations);
+        const latestRunVerdict = extractLatestRunVerdict(observations);
+        const validEvidenceIds = new Set<string>([
+          ...observations.map((o) => o.id),
+          ...messages.map((m) => m.id),
+        ]);
+
+        // Offline / Manual static-rubric path (no LLM call)
+        if (input.preferManual || input.manualAssessments?.length) {
+          const debrief = buildStaticRubricDebrief({
+            sessionId: session.id,
+            cardId: session.cardId,
+            rubricRevision: snapshot.rubricRevision,
+            rubric: snapshot.payload.rubric,
+            manualAssessments: input.manualAssessments,
+            validEvidenceIds,
+            assistanceUsed,
+            latestRunVerdict,
+            solutionExposed: session.solutionExposed,
+            mode: session.mode,
+            hasTargetReviewItem: session.reviewItemId !== null,
+            createdAt: clock.nowIso(),
+            nextId: (p) => ids.nextId(p),
+          });
+
+          const nextSession: SessionRecord = {
+            ...session,
+            stage: "DEBRIEF",
+            aiSuggestedRating: debrief.suggestedRating,
+            debriefSummaryJson: JSON.stringify(debrief),
+            pendingOperationId: null,
+            version: session.version + 1,
+            updatedAt: clock.nowIso(),
+          };
+          await saveUpdatedSession(nextSession, session.version);
+
+          return {
+            stale: false,
+            session: nextSession,
+            debrief,
+            usedFallback: false,
+          };
+        }
+
+        const operationId = input.operationId ?? ids.nextId("op");
+        const claimedVersion = session.version + 1;
+        await saveUpdatedSession(
+          {
+            ...session,
+            pendingOperationId: operationId,
+            version: claimedVersion,
+            updatedAt: clock.nowIso(),
+          },
+          session.version,
+        );
+
+        let evalResult: Awaited<ReturnType<LlmEvaluatorPort["evaluate"]>> | null =
+          null;
+        let evalError: string | null = null;
+        try {
+          evalResult = await evaluator.evaluate(
+            {
+              sessionId: session.id,
+              cardId: session.cardId,
+              rubricRevision: snapshot.rubricRevision,
+              rubric: snapshot.payload.rubric,
+              promptMarkdown: snapshot.payload.prompt_markdown,
+              draftCode: session.draftCode || undefined,
+              draftAnswer: session.draftAnswer || undefined,
+              transcript: messages
+                .filter((m) => m.role === "examiner" || m.role === "user")
+                .map((m) => ({
+                  observationId: m.id,
+                  role: m.role as "examiner" | "user",
+                  content: m.content,
+                })),
+              assistanceTimeline: observations.map((o) => ({
+                observationId: o.id,
+                eventType: o.eventType,
+                // Keep stdout, stderr and individual test data local.
+                detail: o.eventType === "code_run"
+                  ? extractLatestRunVerdict([o]) ?? "unknown"
+                  : o.payloadJson,
+              })),
+              testResultSummary: latestRunVerdict
+                ? `Latest verdict: ${latestRunVerdict}`
+                : undefined,
+              validEvidenceIds: [...validEvidenceIds],
+              solutionExposed: session.solutionExposed,
+            },
+            {
+              effectivePolicy: settings.privacyPolicy,
+              sessionId: session.id,
+            },
+          );
+        } catch (err) {
+          evalError =
+            err instanceof Error ? err.message : "Evaluator failed unexpectedly.";
+        }
+
+        return await unitOfWork.runInTransaction(async (txRepos) => {
+          const latest = await requireSession(input.sessionId, txRepos);
+          const freshness = isOperationReplyFresh({
+            currentPendingOperationId: latest.pendingOperationId,
+            currentVersion: latest.version,
+            replyOperationId: operationId,
+            replyDraftVersion: claimedVersion,
+          });
+          if (!freshness.fresh) {
+            return {
+              stale: true,
+              discardedReason: freshness.reason,
+              session: latest,
+              debrief: null,
+              usedFallback: false,
+            };
+          }
+
+          let debrief: DebriefSummary;
+          let usedFallback = false;
+
+          if (!evalResult) {
+            usedFallback = true;
+            debrief = buildStaticRubricDebrief({
+              sessionId: latest.id,
+              cardId: latest.cardId,
+              rubricRevision: snapshot.rubricRevision,
+              rubric: snapshot.payload.rubric,
+              validEvidenceIds,
+              assistanceUsed,
+              latestRunVerdict,
+              solutionExposed: latest.solutionExposed,
+              mode: latest.mode,
+              hasTargetReviewItem: latest.reviewItemId !== null,
+              warnings: [
+                `Evaluator unavailable (${evalError ?? "unknown error"}); fell back to static rubric debrief.`,
+              ],
+              createdAt: clock.nowIso(),
+              nextId: (p) => ids.nextId(p),
+            });
+          } else {
+            const validated = validateAssessmentsAgainstRubric({
+              sessionId: latest.id,
+              cardId: latest.cardId,
+              rubricRevision: snapshot.rubricRevision,
+              rubric: snapshot.payload.rubric,
+              outputs: evalResult.assessments,
+              validEvidenceIds,
+              evaluatorType: "llm",
+              evaluatorModel: evalResult.model,
+              promptVersion: evalResult.prompt_version,
+              createdAt: clock.nowIso(),
+              nextId: (p) => ids.nextId(p),
+            });
+
+            if (!validated.valid) {
+              usedFallback = true;
+              debrief = buildStaticRubricDebrief({
+                sessionId: latest.id,
+                cardId: latest.cardId,
+                rubricRevision: snapshot.rubricRevision,
+                rubric: snapshot.payload.rubric,
+                validEvidenceIds,
+                assistanceUsed,
+                latestRunVerdict,
+                solutionExposed: latest.solutionExposed,
+                mode: latest.mode,
+                hasTargetReviewItem: latest.reviewItemId !== null,
+                warnings: [
+                  "Rejected LLM assessment due to invalid evidence_ids; fell back to static rubric debrief.",
+                  ...validated.rejectedReasons,
+                ],
+                createdAt: clock.nowIso(),
+                nextId: (p) => ids.nextId(p),
+              });
+            } else {
+              debrief = {
+                sessionId: latest.id,
+                cardId: latest.cardId,
+                rubricRevision: snapshot.rubricRevision,
+                coverageComplete: validated.coverageComplete,
+                requiredUnassessedIds: validated.requiredUnassessedIds,
+                assessments: validated.assessments,
+                interviewFeedback: evalResult.interview_feedback,
+                suggestedRating:
+                  latest.mode === "learning" || latest.reviewItemId === null
+                    ? null
+                    : evalResult.suggested_rating,
+                suggestedRatingReason:
+                  latest.mode === "learning"
+                    ? "Learning mode does not grade FSRS."
+                    : evalResult.suggested_rating_reason,
+                proposedWeaknesses: evalResult.proposed_tasks.map((t) => ({
+                  skillId: t.skill_id,
+                  taskKey: t.task_key,
+                  title: t.title,
+                  prompt: t.prompt,
+                  successCondition: t.success_condition,
+                })),
+                evaluatorType: "llm",
+                warnings: validated.warnings,
+              };
+            }
+          }
+
+          const nextSession: SessionRecord = {
+            ...latest,
+            stage: "DEBRIEF",
+            aiSuggestedRating: debrief.suggestedRating,
+            debriefSummaryJson: JSON.stringify(debrief),
+            pendingOperationId: null,
+            version: latest.version + 1,
+            updatedAt: clock.nowIso(),
+          };
+          await saveUpdatedSession(nextSession, latest.version, txRepos);
+
+          return {
+            stale: false,
+            session: nextSession,
+            debrief,
+            usedFallback,
+          };
+        });
+      } catch (err) {
+        mapDomainError(err);
+      }
+    },
+  };
+}

@@ -7,12 +7,15 @@ node_modules/
 out/
 dist/
 build/
+coverage/
+*.tsbuildinfo
 
 # Local runtime state & databases
 data/
 *.db
 *.db-wal
 *.db-shm
+*.db*
 
 # Python runner virtual environment
 runner/.venv/
@@ -28,3 +31,7 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# Playwright artifacts
+test-results/
+playwright-report/

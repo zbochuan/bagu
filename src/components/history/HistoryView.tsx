@@ -1,0 +1,333 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Check,
+  Loader2,
+  Trash2,
+  X,
+  AlertTriangle,
+  History as HistoryIcon,
+} from "lucide-react";
+import { apiGet, apiPost } from "@/components/lib/api-client";
+import {
+  cardTypeRoute,
+  formatShortDate,
+  formatStageLabel,
+  type HistoryData,
+} from "@/components/lib/ui-types";
+import {
+  AssessmentVerdictBadge,
+  CardTypeBadge,
+  WeaknessStatusBadge,
+} from "@/components/ui/Badges";
+
+export function HistoryView() {
+  const [data, setData] = useState<HistoryData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiGet<HistoryData>("/api/history");
+      setData(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load history");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleWeaknessAction = async (
+    weaknessId: string,
+    action: "confirm" | "dismiss",
+  ) => {
+    setBusyId(weaknessId);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      await apiPost(`/api/weaknesses/${encodeURIComponent(weaknessId)}`, { action });
+      setStatusMsg(
+        action === "confirm"
+          ? "Weakness confirmed and ready for targeted practice."
+          : "Weakness dismissed.",
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update weakness");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteEvidence = async (sessionId?: string) => {
+    setBusyId(sessionId ?? "all-evidence");
+    setConfirmDeleteId(null);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      await apiPost("/api/evidence/delete", {
+        ...(sessionId ? { sessionId } : { olderThanDays: 0 }),
+        deleteFsrsHistory: false,
+      });
+      setStatusMsg(
+        sessionId
+          ? "Raw evidence deleted for session. Dependent findings marked unverifiable; FSRS history preserved."
+          : "Raw evidence cleared. FSRS review history preserved.",
+      );
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete evidence");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
+        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+        Loading history...
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-6 py-8 space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-fg-primary">
+            <HistoryIcon className="h-5 w-5 text-accent-hover" />
+            History &amp; Weaknesses
+          </h1>
+          <p className="mt-1 text-sm text-fg-secondary">
+            Audit past sessions, rubric assessments, weakness status, and raw evidence retention.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setConfirmDeleteId("__ALL__")}
+          disabled={busyId === "all-evidence"}
+          className="inline-flex items-center gap-1.5 rounded-md border border-fail/35 bg-fail/10 px-3 py-1.5 text-xs font-medium text-fail hover:bg-fail/20 disabled:opacity-50"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          Delete All Raw Evidence
+        </button>
+      </div>
+
+      {statusMsg ? (
+        <div className="rounded-lg border border-pass/35 bg-pass/10 px-4 py-2 text-xs text-pass">
+          {statusMsg}
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="rounded-lg border border-fail/35 bg-fail/10 px-4 py-2 text-xs text-fail">
+          {error}
+        </div>
+      ) : null}
+
+      {/* Weakness Management */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-fg-primary">
+          Weakness Profile ({data?.weaknesses.length ?? 0})
+        </h2>
+        <div className="rounded-xl border border-border-subtle bg-surface divide-y divide-border-subtle overflow-hidden">
+          {!data || data.weaknesses.length === 0 ? (
+            <div className="p-6 text-center text-xs text-fg-muted">
+              No weakness items recorded yet.
+            </div>
+          ) : (
+            data.weaknesses.map((w) => (
+              <div
+                key={w.id}
+                className="flex flex-wrap items-center justify-between gap-4 px-4 py-3"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-fg-primary">{w.title}</span>
+                    <WeaknessStatusBadge status={w.status} />
+                    <span className="font-mono text-[10px] text-accent-cyan">
+                      {w.skillId}
+                    </span>
+                  </div>
+                  {w.description ? (
+                    <p className="text-xs text-fg-secondary">{w.description}</p>
+                  ) : null}
+                  <div className="font-mono text-[10px] text-fg-muted">
+                    evidence: {w.evidenceCount} · attempts: {w.distinctAttemptCount} ·
+                    last seen: {formatShortDate(w.lastSeenAt)}
+                  </div>
+                </div>
+
+                {w.status === "proposed" || w.status === "confirmed" ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    {w.status === "proposed" ? (
+                      <button
+                        type="button"
+                        disabled={busyId === w.id}
+                        onClick={() => void handleWeaknessAction(w.id, "confirm")}
+                        className="inline-flex items-center gap-1 rounded-md border border-pass/40 bg-pass/10 px-2.5 py-1 text-xs font-medium text-pass hover:bg-pass/20 disabled:opacity-50"
+                      >
+                        <Check className="h-3 w-3" />
+                        Confirm
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      disabled={busyId === w.id}
+                      onClick={() => void handleWeaknessAction(w.id, "dismiss")}
+                      className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary disabled:opacity-50"
+                    >
+                      <X className="h-3 w-3" />
+                      Dismiss
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Sessions & Assessments */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-fg-primary">
+            Past Sessions ({data?.sessions.length ?? 0})
+          </h2>
+          <span className="font-mono text-[11px] text-fg-muted">
+            Transfer:{" "}
+            {data && data.transferMetric.assessedCount > 0 && data.transferMetric.passRate !== null
+              ? `${Math.round(data.transferMetric.passRate * 100)}% (${data.transferMetric.passedCount}/${data.transferMetric.assessedCount})`
+              : "Insufficient data"}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {!data || data.sessions.length === 0 ? (
+            <div className="rounded-xl border border-border-subtle bg-surface p-8 text-center text-xs text-fg-muted">
+              No sessions yet. Start one from Command Center or any arena.
+            </div>
+          ) : (
+            data.sessions.map(({ session, card, assessments, reviewLog }) => (
+              <div
+                key={session.id}
+                className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {card ? <CardTypeBadge type={card.type} /> : null}
+                    <Link
+                      href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
+                      className="text-sm font-semibold text-fg-primary hover:text-accent-hover"
+                    >
+                      {card?.title ?? session.cardId}
+                    </Link>
+                    <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary">
+                      {formatStageLabel(session.stage)}
+                    </span>
+                    <span className="font-mono text-[10px] uppercase text-fg-muted">
+                      {session.mode}
+                    </span>
+                    {reviewLog ? (
+                      <span className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent-hover">
+                        FSRS: {reviewLog.rating.toUpperCase()} (+{Math.round(reviewLog.scheduledDays)}d)
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[11px] text-fg-muted">
+                      {formatShortDate(session.startedAt)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busyId === session.id}
+                      onClick={() => setConfirmDeleteId(session.id)}
+                      className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-1 text-[11px] text-fg-muted hover:border-fail/40 hover:text-fail"
+                      title="Delete raw evidence for this session (preserves FSRS history)"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Evidence
+                    </button>
+                  </div>
+                </div>
+
+                {assessments.length > 0 ? (
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
+                    {assessments.map((a) => (
+                      <div
+                        key={a.id}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2 py-1 text-[11px]"
+                        title={a.rationale}
+                      >
+                        <span className="font-mono text-fg-secondary">{a.criterionId}</span>
+                        <AssessmentVerdictBadge verdict={a.verdict} />
+                        {a.evidenceInvalidated ? (
+                          <span className="font-mono text-[9px] text-warn" title="Raw evidence deleted">
+                            UNVERIFIABLE
+                          </span>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Confirm Raw Evidence Deletion Modal */}
+      {confirmDeleteId ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-xl border border-border-strong bg-surface p-5 space-y-4">
+            <div className="flex items-center gap-2 text-fail">
+              <AlertTriangle className="h-4 w-4" />
+              <h3 className="text-sm font-semibold">
+                {confirmDeleteId === "__ALL__"
+                  ? "Delete all raw evidence?"
+                  : "Delete raw evidence for this session?"}
+              </h3>
+            </div>
+            <p className="text-xs text-fg-secondary leading-relaxed">
+              This clears code and answer drafts, test results, messages and the cached
+              debrief. Saved grades are marked unverifiable. Your <strong className="text-fg-primary">FSRS review history
+              and scheduling intervals are preserved</strong>.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteId(null)}
+                className="rounded-md border border-border-strong bg-elevated px-3 py-1.5 text-xs text-fg-secondary hover:text-fg-primary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void handleDeleteEvidence(
+                    confirmDeleteId === "__ALL__" ? undefined : confirmDeleteId,
+                  )
+                }
+                className="rounded-md bg-fail px-3 py-1.5 text-xs font-semibold text-white hover:bg-fail/90"
+              >
+                Delete Evidence (Keep FSRS)
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

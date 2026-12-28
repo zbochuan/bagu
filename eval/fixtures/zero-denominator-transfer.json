@@ -1,0 +1,35 @@
+{
+  "fixture_id": "adr0007.zero_denominator_transfer",
+  "category": "transfer_metric",
+  "description": "When there are no confirmed gaps or no eligible independent transfer checks (denominator = 0), transfer metrics must report insufficient data instead of NaN or 0%/100% (ADR-0007 §3.3).",
+  "cases": [
+    {
+      "name": "zero_confirmed_gaps",
+      "confirmed_gaps": [],
+      "eligible_transfer_checks": [],
+      "expected": {
+        "pass_rate": null,
+        "coverage_rate": null,
+        "assessed_count": 0,
+        "passed_count": 0,
+        "confirmed_gap_count": 0,
+        "insufficient_data": true
+      }
+    },
+    {
+      "name": "confirmed_gap_without_eligible_variant_check",
+      "confirmed_gaps": [
+        { "skill_id": "tensor.mask_broadcast", "confirmed_at": "2026-12-28T05:00:00.000Z" }
+      ],
+      "eligible_transfer_checks": [],
+      "expected": {
+        "pass_rate": null,
+        "coverage_rate": 0,
+        "assessed_count": 0,
+        "passed_count": 0,
+        "confirmed_gap_count": 1,
+        "insufficient_data": true
+      }
+    }
+  ]
+}

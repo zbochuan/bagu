@@ -1,0 +1,310 @@
+import type {
+  AppSettingsRecord,
+  AssessmentRecord,
+  AssessmentVerdict,
+  AssistLevel,
+  CardRecord,
+  CardSnapshotRecord,
+  CardType,
+  CompletionRequest,
+  CompletionResult,
+  DebriefSummary,
+  EndReason,
+  ExaminerMessageRecord,
+  FsrsRating,
+  FsrsReviewLogRecord,
+  FsrsStateRecord,
+  HintTier,
+  ObservationEventType,
+  ObservationRecord,
+  PrivacyPolicy,
+  ProviderConfig,
+  ReviewItem,
+  RunnerResult,
+  SessionMode,
+  SessionRecord,
+  SessionStage,
+  Strictness,
+  WeaknessItemRecord,
+} from "@/core/contracts";
+import type { TransferMetric } from "@/core/assessment";
+import type { DueQueueEntry } from "@/core/scheduling";
+
+export interface StartSessionInput {
+  cardId: string;
+  reviewItemId?: string | null;
+  parentSessionId?: string | null;
+  mode?: SessionMode;
+  strictness?: Strictness;
+  assistLevel?: AssistLevel;
+}
+
+export interface StartSessionResult {
+  session: SessionRecord;
+  card: CardRecord;
+  snapshot: CardSnapshotRecord;
+  reviewItem: ReviewItem | null;
+}
+
+export interface CheckpointDraftInput {
+  sessionId: string;
+  expectedVersion?: number;
+  draftCode?: string;
+  draftAnswer?: string;
+  elapsedSeconds?: number;
+  assistLevel?: AssistLevel;
+}
+
+export interface RecordObservationInput {
+  sessionId: string;
+  eventType: ObservationEventType;
+  payload?: Record<string, unknown>;
+}
+
+export interface RunCodeInput {
+  sessionId: string;
+  code: string;
+  expectedVersion?: number;
+  operationId?: string;
+  timeoutMs?: number;
+}
+
+export interface RunCodeResult {
+  stale: boolean;
+  discardedReason?: string;
+  operationId: string;
+  draftVersion: number;
+  session: SessionRecord;
+  runnerResult: RunnerResult;
+  observation: ObservationRecord | null;
+}
+
+export interface RequestHintInput {
+  sessionId: string;
+  tier: HintTier;
+  expectedVersion?: number;
+  operationId?: string;
+}
+
+export interface RequestHintResult {
+  stale: boolean;
+  discardedReason?: string;
+  operationId: string;
+  draftVersion: number;
+  session: SessionRecord;
+  message: ExaminerMessageRecord | null;
+  observation: ObservationRecord | null;
+  isFallback: boolean;
+}
+
+export interface SubmitAnswerInput {
+  sessionId: string;
+  answer: string;
+  expectedVersion?: number;
+  operationId?: string;
+  skipRemainingProbes?: boolean;
+}
+
+export interface SubmitAnswerResult {
+  stale: boolean;
+  discardedReason?: string;
+  operationId: string;
+  draftVersion: number;
+  session: SessionRecord;
+  userMessage: ExaminerMessageRecord | null;
+  examinerMessage: ExaminerMessageRecord | null;
+  observation: ObservationRecord | null;
+  isFallback: boolean;
+}
+
+export interface GiveUpInput {
+  sessionId: string;
+  expectedVersion?: number;
+  openGuidedReview?: boolean;
+}
+
+export interface GiveUpResult {
+  session: SessionRecord;
+  solutionCode: string | null;
+  observation: ObservationRecord;
+  examinerMessage: ExaminerMessageRecord | null;
+}
+
+export interface PauseSessionInput {
+  sessionId: string;
+  expectedVersion?: number;
+  elapsedSeconds?: number;
+}
+
+export interface ResumeSessionInput {
+  sessionId: string;
+  expectedVersion?: number;
+  deadlineAtMs?: number | null;
+}
+
+export interface EvaluateSessionInput {
+  sessionId: string;
+  expectedVersion?: number;
+  operationId?: string;
+  preferManual?: boolean;
+  manualAssessments?: Array<{
+    criterionId: string;
+    verdict: AssessmentVerdict;
+    rationale?: string;
+    evidenceIds?: string[];
+  }>;
+}
+
+export interface EvaluateSessionResult {
+  stale: boolean;
+  discardedReason?: string;
+  session: SessionRecord;
+  debrief: DebriefSummary | null;
+  usedFallback: boolean;
+}
+
+export interface CompleteSessionInput extends CompletionRequest {}
+
+export interface ManageWeaknessInput {
+  weaknessId: string;
+  action: "confirm" | "dismiss" | "create_review_item";
+  prompt?: string;
+  successCondition?: string;
+  targetCardId?: string;
+}
+
+export interface ManageWeaknessResult {
+  weakness: WeaknessItemRecord;
+  createdReviewItem: ReviewItem | null;
+}
+
+export interface DeleteRawEvidenceInput {
+  sessionId: string;
+  deleteFsrsHistory?: boolean;
+}
+
+export interface DeleteRawEvidenceResult {
+  sessionId: string;
+  observationsDeleted: number;
+  messagesDeleted: number;
+  assessmentsInvalidated: number;
+  fsrsHistoryPreserved: boolean;
+  weaknessesRebuilt: number;
+}
+
+export interface UpdateSettingsInput {
+  privacyPolicy?: PrivacyPolicy;
+  defaultMode?: SessionMode;
+  defaultStrictness?: Strictness;
+  defaultAssistLevel?: AssistLevel;
+  retentionDays?: number;
+  activeProviderId?: string | null;
+  providers?: ProviderConfig[];
+  vimEnabled?: boolean;
+}
+
+export interface CommandCenterData {
+  activeSession: {
+    session: SessionRecord;
+    card: CardRecord | null;
+    clearedStaleOperationId: string | null;
+  } | null;
+  dueQueue: DueQueueEntry[];
+  starterExercise: CardRecord | null;
+  recentSessions: Array<{
+    session: SessionRecord;
+    cardTitle: string;
+    cardType: CardType | null;
+  }>;
+  weaknesses: WeaknessItemRecord[];
+  transferMetric: TransferMetric;
+  privacyPolicy: PrivacyPolicy;
+  totalActiveCards: number;
+}
+
+export interface SessionDetailData {
+  session: SessionRecord;
+  card: CardRecord | null;
+  snapshot: CardSnapshotRecord | null;
+  reviewItem: ReviewItem | null;
+  fsrsState: FsrsStateRecord | null;
+  fsrsPreview: Record<FsrsRating, { due: string; scheduledDays: number }> | null;
+  observations: ObservationRecord[];
+  messages: ExaminerMessageRecord[];
+  assessments: AssessmentRecord[];
+  debrief: DebriefSummary | null;
+  solutionCodeVisible: string | null;
+  clearedStaleOperationId: string | null;
+}
+
+export interface CardDetailData {
+  card: CardRecord;
+  activeSnapshot: CardSnapshotRecord | null;
+  reviewItems: ReviewItem[];
+  recentSessions: SessionRecord[];
+}
+
+export interface HistoryData {
+  sessions: Array<{
+    session: SessionRecord;
+    cardTitle: string;
+    cardType: CardType | null;
+    assessmentsCount: number;
+    hasInvalidatedEvidence: boolean;
+  }>;
+  assessments: AssessmentRecord[];
+  weaknesses: WeaknessItemRecord[];
+  reviewLogs: FsrsReviewLogRecord[];
+  transferMetric: TransferMetric;
+}
+
+export interface WorkspaceExportData {
+  exportedAt: string;
+  settings: AppSettingsRecord;
+  cards: CardRecord[];
+  reviewItems: ReviewItem[];
+  fsrsStates: FsrsStateRecord[];
+  fsrsReviewLogs: FsrsReviewLogRecord[];
+  sessions: SessionRecord[];
+  assessments: AssessmentRecord[];
+  weaknesses: WeaknessItemRecord[];
+}
+
+export interface BaguApplication {
+  // Commands
+  startSession(input: StartSessionInput): Promise<StartSessionResult>;
+  checkpointDraft(input: CheckpointDraftInput): Promise<SessionRecord>;
+  recordObservation(input: RecordObservationInput): Promise<ObservationRecord>;
+  runCode(input: RunCodeInput): Promise<RunCodeResult>;
+  requestHint(input: RequestHintInput): Promise<RequestHintResult>;
+  submitAnswer(input: SubmitAnswerInput): Promise<SubmitAnswerResult>;
+  giveUp(input: GiveUpInput): Promise<GiveUpResult>;
+  pauseSession(input: PauseSessionInput): Promise<SessionRecord>;
+  resumeSession(input: ResumeSessionInput): Promise<SessionRecord>;
+  evaluateSession(input: EvaluateSessionInput): Promise<EvaluateSessionResult>;
+  completeSession(input: CompleteSessionInput): Promise<CompletionResult>;
+  manageWeakness(input: ManageWeaknessInput): Promise<ManageWeaknessResult>;
+  deleteRawEvidence(
+    input: DeleteRawEvidenceInput,
+  ): Promise<DeleteRawEvidenceResult>;
+  listEvidenceSessionIds(cutoffIso: string): Promise<string[]>;
+  exportWorkspaceData(): Promise<WorkspaceExportData>;
+  updateSettings(input: UpdateSettingsInput): Promise<AppSettingsRecord>;
+
+  // Queries
+  getCommandCenter(): Promise<CommandCenterData>;
+  getSessionDetail(sessionId: string): Promise<SessionDetailData>;
+  listCards(filter?: {
+    type?: CardType;
+    domain?: string;
+    skillId?: string;
+    includeArchived?: boolean;
+    search?: string;
+  }): Promise<CardRecord[]>;
+  getCardDetail(cardId: string): Promise<CardDetailData>;
+  getHistory(options?: { limit?: number }): Promise<HistoryData>;
+  getSettings(): Promise<AppSettingsRecord>;
+}
+
+export type EndReasonInput = EndReason;
+export type SessionStageInput = SessionStage;

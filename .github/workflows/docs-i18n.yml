@@ -9,6 +9,7 @@ on:
       - "README.zh.md"
       - "README.i18n.yaml"
       - "scripts/verify-translation-pairing.mjs"
+      - "scripts/translation-markdown.mjs"
       - ".github/workflows/docs-i18n.yml"
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - "README.zh.md"
       - "README.i18n.yaml"
       - "scripts/verify-translation-pairing.mjs"
+      - "scripts/translation-markdown.mjs"
       - ".github/workflows/docs-i18n.yml"
 
 jobs:

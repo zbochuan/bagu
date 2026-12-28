@@ -1,0 +1,31 @@
+{
+  "fixture_id": "adr0007.repeated_syntax_lookup_no_weakness",
+  "category": "weakness_gating",
+  "description": "Repeated syntax_lookup observations on the same skill/task must NOT activate a confirmed or proposed weakness by themselves (ADR-0007 §3.1).",
+  "session_id": "sess_eval_003",
+  "card_id": "attention.self",
+  "skill_id": "tensor.mask_broadcast",
+  "coding_verdict": "AC",
+  "observations": [
+    { "id": "obs_lookup_1", "event_type": "syntax_lookup", "skill_id": "tensor.mask_broadcast", "detail": "cheatsheets/numpy-tensor-ops.md#broadcasting" },
+    { "id": "obs_lookup_2", "event_type": "syntax_lookup", "skill_id": "tensor.mask_broadcast", "detail": "cheatsheets/numpy-tensor-ops.md#broadcasting" },
+    { "id": "obs_lookup_3", "event_type": "syntax_lookup", "skill_id": "tensor.mask_broadcast", "detail": "cheatsheets/numpy-tensor-ops.md#masking" },
+    { "id": "obs_run_ac_003", "event_type": "code_run", "skill_id": "tensor.mask_broadcast", "verdict": "AC" }
+  ],
+  "assessments": [
+    {
+      "criterion_id": "mask",
+      "skill_id": "tensor.mask_broadcast",
+      "verdict": "pass",
+      "evidence_ids": ["obs_run_ac_003"],
+      "assistance_used": ["syntax_lookup:obs_lookup_1", "syntax_lookup:obs_lookup_2", "syntax_lookup:obs_lookup_3"]
+    }
+  ],
+  "expected": {
+    "weakness_activated": false,
+    "proposed_weakness_count": 0,
+    "confirmed_weakness_count": 0,
+    "preserve_lookup_observations": true,
+    "assistance_recorded": true
+  }
+}

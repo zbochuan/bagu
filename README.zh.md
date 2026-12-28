@@ -2,25 +2,39 @@
 
 [English](README.md) | 中文
 
-**bagu** 是面向 AI 工程岗位的自托管、本地优先面试训练工作台。你可以独立手写代码、应对考官追问，再用一道变式题检验上次卡住的地方。
+**bagu** 是面向 AI 工程岗位的本地优先面试训练工作台。你可以用 NumPy 手写自注意力，运行掩码与张量形状测试，回答追问，再用 FSRS 安排复习。
 
-> **项目处于设计阶段。** 仓库已包含产品与架构决策，以及可运行的文档校验工具。应用、种子题库与 Python 执行器尚待实现，当前没有 `pnpm dev` 启动入口。
+**v0.1 alpha** 内置 20 张题卡和 3 份速查表。无需模型或 API 密钥就能完成一次训练。应用默认使用内置追问和静态评分标准。设置页可以保存模型服务商配置，考官和评估器暂未使用这些配置。
 
-## 一次 Self-Attention 练习
+## 快速开始
 
-1. **从今日作战台开始。** 继续上次的草稿、打开到期复习项，或选择入门题。需要讲解时选学习模式，检验独立作答时选练习模式。
-2. **手写并测试。** 手撕代码工作台采用 CodeMirror 6 与 Vim，编辑器辅助轮可选 L1 复健、L2 笔试、L3 裸写。另可向考官请求思路、关键 API 或伪代码提示。
-3. **接受追问或处理卡点。** 测试通过后，考官可能追问为什么要缩放注意力分数。如果填充掩码广播失败，可以结束本轮作答，进入引导式复盘，找出第一个对不上的维度。超时也能复盘。
-4. **核对证据。** 查看每项判断对应的回答或测试。未问到的内容标为未考察。只为实际尝试的复习项评回忆等级，掩码专项可另择时间练习。
-5. **换题再试。** 下一次不看提示，处理形状不同的掩码。同时关注已确认薄弱点的独立变式通过率和实际复测覆盖率。
+在 macOS 或 Linux 上准备好 Node.js 24、pnpm 12、uv 和 Python 3.12，然后在仓库根目录执行以下命令。
 
-纯文字的 AI 八股拷打室沿用同一套证据和复习规则。遇到模糊回答时可追问 2–4 轮，再展示要点对照复盘。语法微操则针对单个 Python 或 PyTorch 操作开展短时训练。
+```bash
+pnpm install --frozen-lockfile
+uv sync --project runner --python 3.12 --locked
+pnpm sync-content
+pnpm dev
+```
 
-## 版本规划
+打开[今日作战台](http://127.0.0.1:3000)。修改 [content/](content/) 中的题卡后，重新执行 `pnpm sync-content` 或点击 **Sync Content**。已有训练会话会保留开始时的题卡快照。
+
+> **只运行你信任的代码。** 提交的 Python 代码使用本机账户权限执行。虚拟环境仅隔离依赖，不提供安全沙盒。请让服务只监听本机回环地址。内置题卡使用 Python 和 NumPy。如需 PyTorch，可运行 `uv sync --project runner --locked --extra torch`。
+
+## 第一次练习
+
+1. **选题。** 打开[手撕代码工作台](http://127.0.0.1:3000/coding)，搜索 `attention.self`，选择练习模式 **Practice**，点击 **Start**。学习模式可以查看参考答案，跳过 FSRS 评级。
+2. **手写并测试。** CodeMirror 6 支持 Vim 和三档辅助轮。点击 **Run Code** 查看各个测试用例的结果。保存后刷新页面，代码、回答草稿和测试结果都会恢复。
+3. **解释思路。** 测试通过后回答考官追问。遇到卡点时，选择 **Give Up / Reveal Solution** 保存本次作答并进入引导式复盘。
+4. **复盘并安排复习。** 选择 **Offline / Static Rubric**，逐项手动评分，未测试的评分点留作未考察。确认回忆等级后会更新 FSRS，也可以跳过评级，保留原有排期。
+
+[AI 八股拷打室](http://127.0.0.1:3000/bagu)支持文字作答与追问。[语法微操](http://127.0.0.1:3000/drills)提供短时 Python 和 NumPy 练习。在[历史记录](http://127.0.0.1:3000/history)中可以重新打开训练会话，或删除原始证据并保留复习排期。
+
+## 当前功能与版本规划
 
 | 阶段 | 产品范围 |
 | :--- | :--- |
-| v0.1 | 今日队列、本地编辑与评测、手撕和理论问答、手动复盘、会话恢复与 FSRS。计划精选 20 张题卡，涵盖 AI 手撕 6 道、算法 4 道、理论 6 道、语法 4 道。 |
+| v0.1 alpha | 6 道 AI 手撕、4 道算法、6 道理论和 4 道语法微操。支持今日队列、本地评测、草稿恢复、手动复盘和 FSRS。 |
 | v0.2 | 自动推荐语法微操、跨题能力画像、真模拟面模式，以及按可用时间、目标岗位与面试日期制定的每日计划。 |
 | v0.3 | 发布前须审核的 AI 一键结构化入库、能力雷达、活跃热力图与负荷预测。 |
 
@@ -28,7 +42,7 @@
 
 ## 架构与决策
 
-采用 Next.js 与 TypeScript 模块化单体。Markdown/YAML 管理已发布题库，SQLite 与 Drizzle 保存本地作答和复习历史。应用控制状态转移与写入，模型提供追问和评估建议。默认采用仅本地模式。即使没有模型也能手动复盘。
+应用使用 Next.js 和 TypeScript，题卡由 `content/` 中的 Markdown 和 YAML 定义。Drizzle 将训练会话、评估和复习历史写入 SQLite 数据库 `data/bagu.db`。可通过 `BAGU_DB_PATH` 指定其他数据库路径。隐私策略默认为仅本地。工作区导出文件可能包含代码和回答，请妥善保管。
 
 | 决策 | 核心内容 |
 | :--- | :--- |
@@ -39,6 +53,22 @@
 | [ADR-0008](doc/ADR/0008-content-revisions-and-index-sync.zh.md) | 稳定标识、版本快照、归档与候选内容发布。 |
 
 [完整 ADR 索引](doc/ADR/README.zh.md)还收录了[初始产品设计](doc/ADR/0001-product-shape-and-examiner-centric-workspace.zh.md)、[技术架构基线](doc/ADR/0002-local-first-dual-store-and-core-architecture.zh.md)与[双语文档一致性契约](doc/ADR/0003-bilingual-documentation-parity-contract.zh.md)。
+
+## 开发与 CI
+
+完成安装后，可运行以下检查。Playwright 使用 Webpack 构建生产版本，在 3197 端口启动服务，并使用独立的 SQLite 数据库。在已安装 Google Chrome 的 macOS 上，测试会使用 Chrome。
+
+```bash
+pnpm check:lines
+pnpm typecheck
+runner/.venv/bin/python -m pytest runner
+pnpm test
+pnpm eval:check
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+[应用 CI](.github/workflows/ci.yml) 会在推送和 Pull Request 时运行。每个文本文件最多 500 行，空行和注释都计入。自动生成的锁文件 `pnpm-lock.yaml` 和 `runner/uv.lock` 除外。
 
 ## 文档校验
 

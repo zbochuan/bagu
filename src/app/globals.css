@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #09090b;
+  --bg-surface: #111114;
+  --bg-elevated: #18181c;
+  --bg-hover: #222228;
+  --border-subtle: #27272e;
+  --border-strong: #3a3a45;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent-primary: #6366f1;
+  --accent-primary-hover: #818cf8;
+  --accent-cyan: #22d3ee;
+  --status-pass: #10b981;
+  --status-warn: #f59e0b;
+  --status-fail: #ef4444;
+  --status-info: #38bdf8;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-fg-primary: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-pass: var(--status-pass);
+  --color-warn: var(--status-warn);
+  --color-fail: var(--status-fail);
+  --color-info: var(--status-info);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+/* Subtle Geek Dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* CodeMirror Geek Dark overrides */
+.cm-editor {
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  background-color: #0d0d10;
+  color: #f4f4f5;
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+.cm-editor .cm-gutters {
+  background-color: #0d0d10;
+  border-right: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.cm-editor .cm-activeLine {
+  background-color: rgba(99, 102, 241, 0.06);
+}
+
+.cm-editor .cm-activeLineGutter {
+  background-color: rgba(99, 102, 241, 0.08);
+  color: var(--text-secondary);
+}
+
+.cm-editor .cm-vim-panel {
+  background-color: #141418;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.cm-editor .cm-vim-panel input {
+  color: var(--text-primary);
+  background: transparent;
+  outline: none;
+}
+
+.cm-editor .cm-fat-cursor {
+  background: rgba(99, 102, 241, 0.72) !important;
+  color: #09090b !important;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background-color: rgba(99, 102, 241, 0.25);
+  color: var(--text-primary);
+}
+
+.cm-diagnostic {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.325rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}

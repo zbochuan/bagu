@@ -1,0 +1,282 @@
+import type { AssessmentRecord } from "@/core/contracts";
+import { canRevealSolution, computeCrashRecoveryState } from "@/core/session";
+import { computeTransferMetric, type TransferCheckRecord } from "@/core/assessment";
+import { orderDueQueue, selectStarterExercise } from "@/core/scheduling";
+import type { RepositoryBundle } from "@/core/ports";
+import { ApplicationError } from "./errors";
+import type {
+  BaguApplication,
+  CardDetailData,
+  CommandCenterData,
+  HistoryData,
+  SessionDetailData,
+} from "./types";
+import { type ApplicationContext, safeParseDebrief } from "./context";
+
+async function computeWorkspaceTransferMetric(
+  repos: RepositoryBundle,
+): Promise<ReturnType<typeof computeTransferMetric>> {
+  const confirmed = await repos.weaknesses.list({
+    statuses: ["confirmed", "improving", "resolved"],
+  });
+  const records: TransferCheckRecord[] = [];
+
+  for (const w of confirmed) {
+    const skillAssessments = await repos.assessments.listBySkillId(w.skillId);
+    const supportingIds = new Set(w.supportingAssessmentIds);
+    const later = skillAssessments
+      .filter((a) => a.createdAt > w.firstSeenAt && !supportingIds.has(a.id))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+    let firstEligible: TransferCheckRecord["firstEligibleAttempt"] = null;
+    for (const a of later) {
+      const sess = await repos.sessions.findById(a.sessionId);
+      if (!sess) continue;
+      const obs = await repos.observations.listBySessionId(sess.id);
+      const hadHints = obs.some((o) => o.eventType === "hint_request");
+      const hadLookups = obs.some((o) => o.eventType === "syntax_lookup");
+      const isDifferentVariant = sess.cardId !== w.taskKey && a.cardId !== w.taskKey;
+      firstEligible = {
+        variantCardId: sess.cardId,
+        isDifferentVariant,
+        hadHints,
+        hadLookups,
+        hadAutocomplete: sess.assistLevel === "L1",
+        solutionExposed: sess.solutionExposed,
+        verdict: a.verdict,
+        evidenceInvalidated: a.evidenceInvalidated,
+      };
+      break;
+    }
+
+    records.push({
+      skillId: w.skillId,
+      confirmedAt: w.firstSeenAt,
+      firstEligibleAttempt: firstEligible,
+    });
+  }
+
+  return computeTransferMetric(records);
+}
+
+export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication,
+  "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail" | "getHistory" | "getSettings"
+> {
+  const { repos, fsrs, clock, requireSession } = deps;
+
+  return {
+    async getCommandCenter(): Promise<CommandCenterData> {
+      const nowIso = clock.nowIso();
+      const [
+        activeSessionRow,
+        dueRaw,
+        allCards,
+        recentSessionsRaw,
+        weaknesses,
+        settings,
+        transferMetric,
+      ] = await Promise.all([
+        repos.sessions.findActive(),
+        repos.reviewItems.listDue(nowIso, 50),
+        repos.cards.list(),
+        repos.sessions.listRecent(10),
+        repos.weaknesses.list({
+          statuses: ["proposed", "confirmed", "improving"],
+        }),
+        repos.settings.get(),
+        computeWorkspaceTransferMetric(repos),
+      ]);
+
+      const cardById = new Map(allCards.map((c) => [c.id, c]));
+
+      let activeSession: CommandCenterData["activeSession"] = null;
+      if (activeSessionRow) {
+        const card = cardById.get(activeSessionRow.cardId) ?? null;
+        const recovery = computeCrashRecoveryState(
+          activeSessionRow,
+          card?.type ?? "ai_coding",
+        );
+        activeSession = {
+          session: activeSessionRow,
+          card,
+          clearedStaleOperationId: recovery.clearedStaleOperationId,
+        };
+      }
+
+      const dueQueue = orderDueQueue(
+        dueRaw.map((row) => ({
+          reviewItem: row,
+          fsrsState: row.fsrsState,
+          card: cardById.get(row.cardId) ?? null,
+        })),
+      );
+
+      const starterExercise =
+        dueQueue.length === 0 ? selectStarterExercise(allCards) : null;
+
+      return {
+        activeSession,
+        dueQueue,
+        starterExercise,
+        recentSessions: recentSessionsRaw.map((s) => ({
+          session: s,
+          cardTitle: cardById.get(s.cardId)?.title ?? s.cardId,
+          cardType: cardById.get(s.cardId)?.type ?? null,
+        })),
+        weaknesses,
+        transferMetric,
+        privacyPolicy: settings.privacyPolicy,
+        totalActiveCards: allCards.length,
+      };
+    },
+
+    async getSessionDetail(sessionId: string): Promise<SessionDetailData> {
+      const session = await requireSession(sessionId);
+      const [card, snapshot, observations, messages, assessments] =
+        await Promise.all([
+          repos.cards.findById(session.cardId),
+          repos.snapshots.findByDigest(session.snapshotDigest),
+          repos.observations.listBySessionId(session.id),
+          repos.messages.listBySessionId(session.id),
+          repos.assessments.listBySessionId(session.id),
+        ]);
+
+      const reviewItem = session.reviewItemId
+        ? await repos.reviewItems.findById(session.reviewItemId)
+        : null;
+      const fsrsState = session.reviewItemId
+        ? await repos.fsrs.getState(session.reviewItemId)
+        : null;
+
+      let fsrsPreview: SessionDetailData["fsrsPreview"] = null;
+      if (session.mode === "practice" && fsrsState) {
+        const preview = fsrs.previewRatings(fsrsState, clock.now());
+        fsrsPreview = {
+          again: {
+            due: preview.again.nextState.due,
+            scheduledDays: preview.again.scheduledDays,
+          },
+          hard: {
+            due: preview.hard.nextState.due,
+            scheduledDays: preview.hard.scheduledDays,
+          },
+          good: {
+            due: preview.good.nextState.due,
+            scheduledDays: preview.good.scheduledDays,
+          },
+          easy: {
+            due: preview.easy.nextState.due,
+            scheduledDays: preview.easy.scheduledDays,
+          },
+        };
+      }
+
+      const recovery = computeCrashRecoveryState(
+        session,
+        card?.type ?? "ai_coding",
+      );
+      const debrief = safeParseDebrief(session.debriefSummaryJson);
+      // Older completed sessions may have cached a pre-confirmation summary.
+      if (debrief && session.stage === "COMPLETED" && assessments.length) {
+        const corrected = assessments.some((row) =>
+          row.evaluatorType === "manual" && !debrief.assessments.some((a) => a.id === row.id)
+        );
+        debrief.assessments = assessments;
+        debrief.requiredUnassessedIds = assessments
+          .filter((a) => a.required && a.verdict === "unassessed")
+          .map((a) => a.criterionId);
+        debrief.coverageComplete = !debrief.requiredUnassessedIds.length;
+        if (corrected) {
+          debrief.evaluatorType = "manual";
+          debrief.warnings = debrief.warnings.filter(w => !w.startsWith("Incomplete rubric coverage:"));
+          debrief.interviewFeedback.reasoning = debrief.coverageComplete
+            ? "All required rubric criteria have been reviewed."
+            : `Required criteria awaiting review: ${debrief.requiredUnassessedIds.join(", ")}.`;
+        }
+      }
+      const revealAllowed = canRevealSolution(
+        session.mode,
+        session.stage,
+        session.endReason,
+      );
+
+      return {
+        session,
+        card,
+        snapshot,
+        reviewItem,
+        fsrsState,
+        fsrsPreview,
+        observations,
+        messages,
+        assessments,
+        debrief,
+        solutionCodeVisible: revealAllowed
+          ? snapshot?.payload.solution_code ?? null
+          : null,
+        clearedStaleOperationId: recovery.clearedStaleOperationId,
+      };
+    },
+
+    async listCards(filter) {
+      return repos.cards.list(filter);
+    },
+
+    async getCardDetail(cardId: string): Promise<CardDetailData> {
+      const card = await repos.cards.findById(cardId);
+      if (!card) {
+        throw new ApplicationError("NOT_FOUND", `Card "${cardId}" not found.`);
+      }
+      const [activeSnapshot, reviewItems, recentSessions] = await Promise.all([
+        repos.snapshots.findByDigest(card.activeSnapshotDigest),
+        repos.reviewItems.listByCardId(card.id),
+        repos.sessions.listByCardId(card.id),
+      ]);
+      return {
+        card,
+        activeSnapshot,
+        reviewItems,
+        recentSessions,
+      };
+    },
+
+    async getHistory(options?: { limit?: number }): Promise<HistoryData> {
+      const limit = options?.limit ?? 50;
+      const [sessions, allCards, weaknesses, reviewLogs, transferMetric] =
+        await Promise.all([
+          repos.sessions.listRecent(limit),
+          repos.cards.list({ includeArchived: true }),
+          repos.weaknesses.list(),
+          repos.fsrs.listLogs({ limit: limit * 2 }),
+          computeWorkspaceTransferMetric(repos),
+        ]);
+      const cardById = new Map(allCards.map((c) => [c.id, c]));
+      const assessments: AssessmentRecord[] = [];
+      const enrichedSessions: HistoryData["sessions"] = [];
+
+      for (const s of sessions) {
+        const list = await repos.assessments.listBySessionId(s.id);
+        assessments.push(...list);
+        enrichedSessions.push({
+          session: s,
+          cardTitle: cardById.get(s.cardId)?.title ?? s.cardId,
+          cardType: cardById.get(s.cardId)?.type ?? null,
+          assessmentsCount: list.length,
+          hasInvalidatedEvidence: list.some((a) => a.evidenceInvalidated),
+        });
+      }
+
+      return {
+        sessions: enrichedSessions,
+        assessments,
+        weaknesses,
+        reviewLogs,
+        transferMetric,
+      };
+    },
+
+    async getSettings() {
+      return repos.settings.get();
+    },
+  };
+}

@@ -1,0 +1,307 @@
+import type {
+  AssessmentRecord,
+  CompletionResult,
+  FsrsReviewLogRecord,
+  FsrsStateRecord,
+  ObservationRecord,
+  ReviewItem,
+  SessionRecord,
+} from "@/core/contracts";
+import { assertTransition, validateCommandGuard } from "@/core/session";
+import {
+  applyIndependentPassToWeakness,
+  applyWeaknessCandidate,
+  buildStaticRubricDebrief,
+  extractWeaknessCandidatesFromSession,
+} from "@/core/assessment";
+import { evaluateRatingPolicy } from "@/core/scheduling";
+import type { RepositoryBundle } from "@/core/ports";
+import { ApplicationError } from "./errors";
+import type { BaguApplication, CompleteSessionInput } from "./types";
+import {
+  type ApplicationContext,
+  mapDomainError,
+  extractAssistanceList,
+  extractLatestRunVerdict,
+  safeParseDebrief,
+} from "./context";
+
+async function updateWeaknessesFromSessionInTxn(params: {
+  repos: RepositoryBundle;
+  session: SessionRecord;
+  assessments: AssessmentRecord[];
+  observations: ObservationRecord[];
+  reviewItem: ReviewItem | null;
+  nowIso: string;
+  nextId: (prefix: string) => string;
+}): Promise<void> {
+  const { repos, session, assessments, observations, reviewItem, nowIso, nextId } =
+    params;
+
+  const hadAssistance =
+    session.solutionExposed ||
+    observations.some(
+      (o) =>
+        o.deletedAt === null &&
+        (o.eventType === "hint_request" || o.eventType === "solution_reveal"),
+    );
+
+  const card = await repos.cards.findById(session.cardId);
+  const candidates = extractWeaknessCandidatesFromSession({
+    assessments,
+    observations,
+    defaultTaskKey: card?.taskKey ?? session.cardId,
+    solutionExposed: session.solutionExposed,
+    hadAssistance,
+  });
+
+  for (const candidate of candidates) {
+    const existing = await repos.weaknesses.findBySkillId(candidate.skillId);
+    const isTargetedCheckForSkill =
+      reviewItem !== null &&
+      reviewItem.targetType === "skill_task" &&
+      reviewItem.skillId === candidate.skillId;
+
+    const updated = applyWeaknessCandidate({
+      existing,
+      candidate,
+      sessionId: session.id,
+      isTargetedCheckForSkill,
+      nowIso,
+      nextId,
+    });
+
+    if (existing?.status !== "dismissed") {
+      await repos.weaknesses.upsert(updated);
+    }
+  }
+
+  // Handle independent passes advancing confirmed -> improving -> resolved
+  if (!hadAssistance) {
+    const passedSkills = new Set(
+      assessments
+        .filter((a) => !a.evidenceInvalidated && a.verdict === "pass")
+        .map((a) => a.skillId),
+    );
+    const failedSkills = new Set(candidates.map((c) => c.skillId));
+
+    for (const skillId of passedSkills) {
+      if (failedSkills.has(skillId)) continue;
+      const existing = await repos.weaknesses.findBySkillId(skillId);
+      if (!existing) continue;
+      if (existing.status !== "confirmed" && existing.status !== "improving") {
+        continue;
+      }
+      const isDifferentVariant =
+        existing.latestSessionId !== session.id &&
+        existing.taskKey !== (card?.taskKey ?? session.cardId);
+      const updated = applyIndependentPassToWeakness(
+        existing,
+        isDifferentVariant,
+        session.id,
+        nowIso,
+      );
+      await repos.weaknesses.upsert(updated);
+    }
+  }
+}
+
+export function completionCommands(deps: ApplicationContext): Pick<BaguApplication,
+  "completeSession"
+> {
+  const { unitOfWork, fsrs, clock, ids, requireSession, requireSnapshot, saveUpdatedSession } = deps;
+
+  return {
+    async completeSession(
+      input: CompleteSessionInput,
+    ): Promise<CompletionResult> {
+      try {
+        return await unitOfWork.runInTransaction(async (txRepos) => {
+          const current = await requireSession(input.sessionId, txRepos);
+          const existingLog = current.reviewItemId
+            ? await txRepos.fsrs.findLogBySessionAndItem(
+                current.id,
+                current.reviewItemId,
+              )
+            : null;
+          const currentFsrsState = current.reviewItemId
+            ? await txRepos.fsrs.getState(current.reviewItemId)
+            : null;
+
+          // Idempotent duplicate confirmation handling (ADR-0005 §3.3)
+          if (current.stage === "COMPLETED") {
+            if (
+              input.rating !== current.userFinalRating &&
+              !(input.rating === null && current.userFinalRating === null)
+            ) {
+              throw new ApplicationError(
+                "CONFLICT",
+                `Session "${current.id}" is already completed with rating "${current.userFinalRating}". Conflicting rating "${input.rating}" requires reconciliation.`,
+              );
+            }
+            return {
+              session: current,
+              alreadyCompleted: true,
+              reviewLog: existingLog,
+              fsrsState: currentFsrsState,
+              assessmentsSaved: 0,
+            };
+          }
+
+          validateCommandGuard({
+            session: current,
+            expectedVersion: input.expectedSessionVersion,
+          });
+
+          if (current.stage !== "DEBRIEF") {
+            assertTransition(current.stage, "COMPLETED");
+          }
+
+          // Check rating policy BEFORE mutating anything
+          const ratingDecision = evaluateRatingPolicy({
+            mode: current.mode,
+            targetReviewItemId: current.reviewItemId,
+            requestedRating: input.rating,
+            solutionExposed: current.solutionExposed,
+          });
+
+          if (ratingDecision.rejectedReason) {
+            throw new ApplicationError(
+              current.mode === "learning" ? "MODE_FORBIDDEN" : "VALIDATION_ERROR",
+              ratingDecision.rejectedReason,
+            );
+          }
+
+          const now = clock.now();
+          const nowIso = now.toISOString();
+          const snapshot = await requireSnapshot(current.snapshotDigest, txRepos);
+          const observations = await txRepos.observations.listBySessionId(current.id);
+          const messages = await txRepos.messages.listBySessionId(current.id);
+          const validEvidenceIds = new Set([
+            ...observations.map((o) => o.id),
+            ...messages.map((m) => m.id),
+          ]);
+
+          // Persist one authoritative debrief, including manual edits and coverage.
+          const existingAssessments = await txRepos.assessments.listBySessionId(current.id);
+          const saved = safeParseDebrief(current.debriefSummaryJson);
+          const debrief = !input.manualAssessments?.length && saved?.assessments.length
+            ? saved
+            : buildStaticRubricDebrief({
+                sessionId: current.id,
+                cardId: current.cardId,
+                rubricRevision: snapshot.rubricRevision,
+                rubric: snapshot.payload.rubric,
+                manualAssessments: input.manualAssessments,
+                validEvidenceIds,
+                assistanceUsed: extractAssistanceList(observations),
+                latestRunVerdict: extractLatestRunVerdict(observations),
+                solutionExposed: current.solutionExposed,
+                mode: current.mode,
+                hasTargetReviewItem: current.reviewItemId !== null,
+                createdAt: nowIso,
+                nextId: (p) => ids.nextId(p),
+              });
+          const assessmentsToSave = existingAssessments.length ? [] : debrief.assessments;
+          if (assessmentsToSave.length) {
+            await txRepos.assessments.insertMany(assessmentsToSave);
+          }
+
+          let reviewItem: ReviewItem | null = null;
+          if (current.reviewItemId) {
+            reviewItem = await txRepos.reviewItems.findById(current.reviewItemId);
+            if (
+              input.expectedReviewItemVersion !== undefined &&
+              reviewItem &&
+              reviewItem.version !== input.expectedReviewItemVersion
+            ) {
+              throw new ApplicationError(
+                "VERSION_CONFLICT",
+                `ReviewItem version conflict: expected ${input.expectedReviewItemVersion}, current ${reviewItem.version}.`,
+              );
+            }
+          }
+
+          // FSRS single-write update (NEVER called in Learning mode)
+          let savedLog: FsrsReviewLogRecord | null = existingLog;
+          let savedFsrsState: FsrsStateRecord | null = currentFsrsState;
+
+          if (
+            ratingDecision.shouldGrade &&
+            ratingDecision.effectiveRating &&
+            current.reviewItemId &&
+            !existingLog
+          ) {
+            const priorState =
+              currentFsrsState ??
+              fsrs.createInitialState(current.reviewItemId, now);
+            const scheduleResult = fsrs.schedule(
+              priorState,
+              ratingDecision.effectiveRating,
+              now,
+            );
+
+            const log: FsrsReviewLogRecord = {
+              id: ids.nextId("flog"),
+              sessionId: current.id,
+              reviewItemId: current.reviewItemId,
+              rating: ratingDecision.effectiveRating,
+              reviewedAt: nowIso,
+              priorStateJson: JSON.stringify(priorState),
+              nextStateJson: JSON.stringify(scheduleResult.nextState),
+              scheduledDays: scheduleResult.scheduledDays,
+              elapsedDays: scheduleResult.elapsedDays,
+              schedulerVersion: fsrs.schedulerVersion,
+              schedulerConfigJson: fsrs.schedulerConfigJson,
+            };
+
+            await txRepos.fsrs.appendLog(log);
+            await txRepos.fsrs.upsertState(scheduleResult.nextState);
+            savedLog = log;
+            savedFsrsState = scheduleResult.nextState;
+          }
+
+          const finalSession: SessionRecord = {
+            ...current,
+            stage: "COMPLETED",
+            debriefSummaryJson: JSON.stringify(debrief),
+            endReason: input.endReason ?? current.endReason ?? "submitted",
+            userFinalRating:
+              current.mode === "learning"
+                ? null
+                : ratingDecision.effectiveRating,
+            pendingOperationId: null,
+            version: current.version + 1,
+            endedAt: nowIso,
+            updatedAt: nowIso,
+          };
+          await saveUpdatedSession(finalSession, current.version, txRepos);
+
+          const allSessionAssessments =
+            existingAssessments.length > 0
+              ? existingAssessments
+              : assessmentsToSave;
+          await updateWeaknessesFromSessionInTxn({
+            repos: txRepos,
+            session: finalSession,
+            assessments: allSessionAssessments,
+            observations,
+            reviewItem,
+            nowIso,
+            nextId: (p) => ids.nextId(p),
+          });
+
+          return {
+            session: finalSession,
+            alreadyCompleted: false,
+            reviewLog: savedLog,
+            fsrsState: savedFsrsState,
+            assessmentsSaved: assessmentsToSave.length,
+          };
+        });
+      } catch (err) {
+        mapDomainError(err);
+      }
+    },
+  };
+}

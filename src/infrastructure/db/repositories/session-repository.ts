@@ -1,0 +1,312 @@
+import { lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
+import type {
+  AssistLevel,
+  EndReason,
+  ExaminerMessageRecord,
+  FsrsRating,
+  HintTier,
+  MessageRole,
+  ObservationEventType,
+  ObservationRecord,
+  SessionMode,
+  SessionRecord,
+  SessionStage,
+  Strictness,
+} from "@/core/contracts";
+import type {
+  MessageRepository,
+  ObservationRepository,
+  SessionRepository,
+} from "@/core/ports";
+import { examinerMessages, observations, sessions } from "../schema";
+import type { DbExecutor } from "./utils";
+
+function mapSessionRow(row: typeof sessions.$inferSelect): SessionRecord {
+  return {
+    id: row.id,
+    cardId: row.cardId,
+    snapshotDigest: row.snapshotDigest,
+    reviewItemId: row.reviewItemId ?? null,
+    parentSessionId: row.parentSessionId ?? null,
+    mode: row.mode as SessionMode,
+    strictness: row.strictness as Strictness,
+    assistLevel: row.assistLevel as AssistLevel,
+    stage: row.stage as SessionStage,
+    pausedFromStage: (row.pausedFromStage as SessionStage | null) ?? null,
+    endReason: (row.endReason as EndReason | null) ?? null,
+    version: row.version,
+    draftCode: row.draftCode,
+    draftAnswer: row.draftAnswer,
+    solutionExposed: Boolean(row.solutionExposed),
+    pendingOperationId: row.pendingOperationId ?? null,
+    elapsedSeconds: row.elapsedSeconds,
+    aiSuggestedRating: (row.aiSuggestedRating as FsrsRating | null) ?? null,
+    userFinalRating: (row.userFinalRating as FsrsRating | null) ?? null,
+    debriefSummaryJson: row.debriefSummaryJson ?? null,
+    startedAt: row.startedAt,
+    endedAt: row.endedAt ?? null,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function mapObservationRow(
+  row: typeof observations.$inferSelect,
+): ObservationRecord {
+  return {
+    id: row.id,
+    sessionId: row.sessionId,
+    cardId: row.cardId,
+    eventType: row.eventType as ObservationEventType,
+    payloadJson: row.payloadJson,
+    createdAt: row.createdAt,
+    deletedAt: row.deletedAt ?? null,
+  };
+}
+
+function mapMessageRow(
+  row: typeof examinerMessages.$inferSelect,
+): ExaminerMessageRecord {
+  return {
+    id: row.id,
+    sessionId: row.sessionId,
+    stage: row.stage as SessionStage,
+    role: row.role as MessageRole,
+    content: row.content,
+    hintTier: (row.hintTier as HintTier | null) ?? null,
+    metaJson: row.metaJson,
+    createdAt: row.createdAt,
+    deletedAt: row.deletedAt ?? null,
+  };
+}
+
+export class DrizzleSessionRepository implements SessionRepository {
+  constructor(private readonly db: DbExecutor) {}
+
+  async findById(sessionId: string): Promise<SessionRecord | null> {
+    const rows = await this.db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.id, sessionId))
+      .limit(1);
+    return rows[0] ? mapSessionRow(rows[0]) : null;
+  }
+
+  async findActive(): Promise<SessionRecord | null> {
+    const rows = await this.db
+      .select()
+      .from(sessions)
+      .where(ne(sessions.stage, "COMPLETED"))
+      .orderBy(desc(sessions.updatedAt))
+      .limit(1);
+    return rows[0] ? mapSessionRow(rows[0]) : null;
+  }
+
+  async listIdsUpdatedThrough(cutoffIso: string): Promise<string[]> {
+    const rows = await this.db.select({ id: sessions.id }).from(sessions)
+      .where(lte(sessions.updatedAt, cutoffIso));
+    return rows.map(({ id }) => id);
+  }
+
+  async listRecent(limit = 30): Promise<SessionRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(sessions)
+      .orderBy(desc(sessions.startedAt))
+      .limit(limit);
+    return rows.map(mapSessionRow);
+  }
+
+  async listByCardId(cardId: string): Promise<SessionRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.cardId, cardId))
+      .orderBy(desc(sessions.startedAt));
+    return rows.map(mapSessionRow);
+  }
+
+  async insert(session: SessionRecord): Promise<void> {
+    await this.db.insert(sessions).values({
+      id: session.id,
+      cardId: session.cardId,
+      snapshotDigest: session.snapshotDigest,
+      reviewItemId: session.reviewItemId,
+      parentSessionId: session.parentSessionId,
+      mode: session.mode,
+      strictness: session.strictness,
+      assistLevel: session.assistLevel,
+      stage: session.stage,
+      pausedFromStage: session.pausedFromStage,
+      endReason: session.endReason,
+      version: session.version,
+      draftCode: session.draftCode,
+      draftAnswer: session.draftAnswer,
+      solutionExposed: session.solutionExposed,
+      pendingOperationId: session.pendingOperationId,
+      elapsedSeconds: session.elapsedSeconds,
+      aiSuggestedRating: session.aiSuggestedRating,
+      userFinalRating: session.userFinalRating,
+      debriefSummaryJson: session.debriefSummaryJson,
+      startedAt: session.startedAt,
+      endedAt: session.endedAt,
+      updatedAt: session.updatedAt,
+    });
+  }
+
+  async update(
+    session: SessionRecord,
+    expectedVersion: number,
+  ): Promise<boolean> {
+    const result = await this.db
+      .update(sessions)
+      .set({
+        reviewItemId: session.reviewItemId,
+        mode: session.mode,
+        strictness: session.strictness,
+        assistLevel: session.assistLevel,
+        stage: session.stage,
+        pausedFromStage: session.pausedFromStage,
+        endReason: session.endReason,
+        version: session.version,
+        draftCode: session.draftCode,
+        draftAnswer: session.draftAnswer,
+        solutionExposed: session.solutionExposed,
+        pendingOperationId: session.pendingOperationId,
+        elapsedSeconds: session.elapsedSeconds,
+        aiSuggestedRating: session.aiSuggestedRating,
+        userFinalRating: session.userFinalRating,
+        debriefSummaryJson: session.debriefSummaryJson,
+        endedAt: session.endedAt,
+        updatedAt: session.updatedAt,
+      })
+      .where(
+        and(eq(sessions.id, session.id), eq(sessions.version, expectedVersion)),
+      )
+      .returning({ id: sessions.id });
+
+    return result.length > 0;
+  }
+}
+
+export class DrizzleObservationRepository implements ObservationRepository {
+  constructor(private readonly db: DbExecutor) {}
+
+  async insert(observation: ObservationRecord): Promise<void> {
+    await this.db.insert(observations).values({
+      id: observation.id,
+      sessionId: observation.sessionId,
+      cardId: observation.cardId,
+      eventType: observation.eventType,
+      payloadJson: observation.payloadJson,
+      createdAt: observation.createdAt,
+      deletedAt: observation.deletedAt,
+    });
+  }
+
+  async findById(id: string): Promise<ObservationRecord | null> {
+    const rows = await this.db
+      .select()
+      .from(observations)
+      .where(eq(observations.id, id))
+      .limit(1);
+    return rows[0] ? mapObservationRow(rows[0]) : null;
+  }
+
+  async listBySessionId(
+    sessionId: string,
+    options?: { includeDeleted?: boolean },
+  ): Promise<ObservationRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(observations)
+      .where(
+        options?.includeDeleted
+          ? eq(observations.sessionId, sessionId)
+          : and(
+              eq(observations.sessionId, sessionId),
+              isNull(observations.deletedAt),
+            ),
+      )
+      .orderBy(asc(observations.createdAt));
+    return rows.map(mapObservationRow);
+  }
+
+  async softDeleteBefore(cutoffIso: string): Promise<number> {
+    const nowIso = new Date().toISOString();
+    const rows = await this.db
+      .update(observations)
+      .set({ deletedAt: nowIso, payloadJson: "{}" })
+      .where(
+        and(isNull(observations.deletedAt), lt(observations.createdAt, cutoffIso)),
+      )
+      .returning({ id: observations.id });
+    return rows.length;
+  }
+
+  async softDeleteBySession(sessionId: string): Promise<number> {
+    const nowIso = new Date().toISOString();
+    const rows = await this.db
+      .update(observations)
+      .set({ deletedAt: nowIso, payloadJson: "{}" })
+      .where(
+        and(
+          eq(observations.sessionId, sessionId),
+          isNull(observations.deletedAt),
+        ),
+      )
+      .returning({ id: observations.id });
+    return rows.length;
+  }
+}
+
+export class DrizzleMessageRepository implements MessageRepository {
+  constructor(private readonly db: DbExecutor) {}
+
+  async insert(message: ExaminerMessageRecord): Promise<void> {
+    await this.db.insert(examinerMessages).values({
+      id: message.id,
+      sessionId: message.sessionId,
+      stage: message.stage,
+      role: message.role,
+      content: message.content,
+      hintTier: message.hintTier,
+      metaJson: message.metaJson,
+      createdAt: message.createdAt,
+      deletedAt: message.deletedAt,
+    });
+  }
+
+  async listBySessionId(
+    sessionId: string,
+    options?: { includeDeleted?: boolean },
+  ): Promise<ExaminerMessageRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(examinerMessages)
+      .where(
+        options?.includeDeleted
+          ? eq(examinerMessages.sessionId, sessionId)
+          : and(
+              eq(examinerMessages.sessionId, sessionId),
+              isNull(examinerMessages.deletedAt),
+            ),
+      )
+      .orderBy(asc(examinerMessages.createdAt));
+    return rows.map(mapMessageRow);
+  }
+
+  async softDeleteBySession(sessionId: string): Promise<number> {
+    const nowIso = new Date().toISOString();
+    const rows = await this.db
+      .update(examinerMessages)
+      .set({ deletedAt: nowIso, content: "[deleted]", metaJson: "{}" })
+      .where(
+        and(
+          eq(examinerMessages.sessionId, sessionId),
+          isNull(examinerMessages.deletedAt),
+        ),
+      )
+      .returning({ id: examinerMessages.id });
+    return rows.length;
+  }
+}

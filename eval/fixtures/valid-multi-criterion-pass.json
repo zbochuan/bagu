@@ -1,0 +1,128 @@
+{
+  "id": "adr0007-valid-multi-criterion-pass",
+  "fixture_id": "adr0007.valid_multi_criterion_pass",
+  "category": "valid_assessment",
+  "description": "Valid multi-criterion evaluation where every verdict is backed by in-session evidence IDs, assistance is reported separately from pass/fail, and required coverage is complete (ADR-0007 §2).",
+  "policy": "cloud_minimal",
+  "request": {
+    "sessionId": "sess_eval_005",
+    "cardId": "attention.self",
+    "rubricRevision": 1,
+    "rubric": [
+      {
+        "id": "scaling",
+        "skill_id": "attention.scaling",
+        "required": true,
+        "title": "Dot-product scaling variance rationale",
+        "description": "Explain why attention logits are divided by sqrt(d_k).",
+        "criteria": [
+          "Explain how dot-product variance grows with head dimension under independent, zero-mean, unit-variance components.",
+          "Relate scaling to softmax saturation."
+        ]
+      },
+      {
+        "id": "mask",
+        "skill_id": "tensor.mask_broadcast",
+        "required": true,
+        "title": "Mask broadcasting alignment",
+        "description": "Align key padding mask across batch, head, query, and key axes.",
+        "criteria": [
+          "Align a key padding mask with the key axis across all heads and queries."
+        ]
+      },
+      {
+        "id": "stability",
+        "skill_id": "numerical.stability",
+        "required": false,
+        "title": "Numerically stable softmax",
+        "description": "Shift scores by row-wise max before exponentiation.",
+        "criteria": [
+          "Subtract max score along the last axis with keepdims=True before exp()."
+        ]
+      }
+    ],
+    "promptMarkdown": "Implement scaled dot-product self-attention with broadcastable masks.",
+    "draftCode": "shifted = scores - np.max(scores, axis=-1, keepdims=True)",
+    "transcript": [
+      {
+        "observationId": "msg_user_scaling_005",
+        "role": "user",
+        "content": "For i.i.d. zero-mean unit-variance q and k, Var(q.k)=d_k, which saturates softmax without scaling by 1/sqrt(d_k)."
+      },
+      {
+        "observationId": "msg_user_mask_005",
+        "role": "user",
+        "content": "I reshape the key padding mask to (B, 1, 1, Sk) so it broadcasts across heads and queries."
+      }
+    ],
+    "assistanceTimeline": [
+      {
+        "observationId": "obs_hint_intuition_005",
+        "eventType": "hint_request",
+        "detail": "intuition hint requested"
+      },
+      {
+        "observationId": "obs_run_ac_005",
+        "eventType": "code_run",
+        "detail": "AC (4/4 fixtures passed)"
+      }
+    ],
+    "testResultSummary": "AC (4/4 fixtures passed)",
+    "validEvidenceIds": [
+      "obs_run_ac_005",
+      "obs_hint_intuition_005",
+      "msg_user_scaling_005",
+      "msg_user_mask_005"
+    ],
+    "solutionExposed": false
+  },
+  "mockModelOutput": {
+    "assessments": [
+      {
+        "criterion_id": "scaling",
+        "skill_id": "attention.scaling",
+        "verdict": "pass",
+        "evidence_ids": ["msg_user_scaling_005"],
+        "assistance_used": [],
+        "confidence": 0.94,
+        "rationale": "Learner derived Var(q.k)=d_k for i.i.d. zero-mean unit-variance entries and explained softmax saturation without scaling."
+      },
+      {
+        "criterion_id": "mask",
+        "skill_id": "tensor.mask_broadcast",
+        "verdict": "pass",
+        "evidence_ids": ["obs_run_ac_005", "msg_user_mask_005"],
+        "assistance_used": ["hint:intuition:obs_hint_intuition_005"],
+        "confidence": 0.89,
+        "rationale": "Passed all mask-shape fixtures and correctly aligned (B, 1, 1, Sk); intuition hint recorded separately."
+      },
+      {
+        "criterion_id": "stability",
+        "skill_id": "numerical.stability",
+        "verdict": "pass",
+        "evidence_ids": ["obs_run_ac_005"],
+        "assistance_used": [],
+        "confidence": 0.98,
+        "rationale": "Subtracted row-wise max with keepdims=True before np.exp."
+      }
+    ],
+    "interview_feedback": {
+      "correctness": "AC across all test fixtures.",
+      "independence": "Used one intuition hint on mask broadcasting.",
+      "reasoning": "Clear variance derivation and shape alignment.",
+      "expression": "Concise and mathematically precise."
+    },
+    "suggested_rating": "good",
+    "suggested_rating_reason": "Solid understanding with minor hint assistance recorded separately.",
+    "proposed_tasks": []
+  },
+  "expect": {
+    "shouldFallback": false,
+    "verdicts": {
+      "scaling": "pass",
+      "mask": "pass",
+      "stability": "pass"
+    },
+    "requireCodingAcPreserved": true
+  }
+}

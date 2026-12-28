@@ -1,0 +1,200 @@
+import type {
+  AppSettingsRecord,
+  AssessmentRecord,
+  CardRecord,
+  CardSnapshotRecord,
+  CardType,
+  Cheatsheet,
+  DebriefSummary,
+  ExaminerMessageRecord,
+  FsrsRating,
+  FsrsReviewLogRecord,
+  FsrsStateRecord,
+  HintTier,
+  ObservationRecord,
+  PrivacyPolicy,
+  ReviewItem,
+  RunnerResult,
+  SessionMode,
+  SessionRecord,
+  Strictness,
+  WeaknessItemRecord,
+} from "@/core/contracts";
+
+export interface DueQueueEntry {
+  reviewItem: ReviewItem;
+  fsrsState: FsrsStateRecord;
+  card: CardRecord;
+  isDue: boolean;
+  isOverdue: boolean;
+}
+
+export interface TransferMetric {
+  assessedCount: number;
+  passedCount: number;
+  checkedCount: number;
+  confirmedCount: number;
+  passRate: number | null;
+  confirmedRate: number | null;
+  label: string;
+}
+
+export interface CommandCenterData {
+  activeSession: {
+    session: SessionRecord;
+    card: CardRecord;
+  } | null;
+  dueQueue: DueQueueEntry[];
+  starterCard: CardRecord | null;
+  recentSessions: Array<{
+    session: SessionRecord;
+    card: CardRecord | null;
+  }>;
+  weaknesses: WeaknessItemRecord[];
+  transferMetric: TransferMetric;
+  privacyPolicy: PrivacyPolicy;
+  stats: {
+    totalCards: number;
+    dueCount: number;
+    activeWeaknesses: number;
+    totalCompletedSessions: number;
+  };
+}
+
+export interface SessionDetailData {
+  session: SessionRecord;
+  card: CardRecord;
+  snapshot: CardSnapshotRecord;
+  reviewItem: ReviewItem | null;
+  fsrsState: FsrsStateRecord | null;
+  fsrsPreview: Record<FsrsRating, { scheduledDays: number; elapsedDays: number }> | null;
+  observations: ObservationRecord[];
+  messages: ExaminerMessageRecord[];
+  assessments: AssessmentRecord[];
+  debrief: DebriefSummary | null;
+  latestRun: RunnerResult | null;
+  weaknesses: WeaknessItemRecord[];
+  privacyPolicy: PrivacyPolicy;
+  vimEnabled: boolean;
+  cheatsheets: Cheatsheet[];
+}
+
+export interface HistoryData {
+  sessions: Array<{
+    session: SessionRecord;
+    card: CardRecord | null;
+    assessments: AssessmentRecord[];
+    reviewLog: FsrsReviewLogRecord | null;
+  }>;
+  weaknesses: WeaknessItemRecord[];
+  fsrsLogs: FsrsReviewLogRecord[];
+  transferMetric: TransferMetric;
+}
+
+export interface ApiErrorShape {
+  error: string;
+  code?: string;
+  details?: unknown;
+}
+
+export function cardTypeRoute(type: CardType, sessionId?: string): string {
+  const base =
+    type === "syntax_drill"
+      ? "/drills"
+      : type === "bagu"
+        ? "/bagu"
+        : "/coding";
+  return sessionId ? `${base}/${encodeURIComponent(sessionId)}` : base;
+}
+
+export function formatPrivacyLabel(policy: PrivacyPolicy): string {
+  switch (policy) {
+    case "local_only":
+      return "Local Only";
+    case "cloud_minimal":
+      return "Cloud Minimal";
+    case "cloud_full":
+      return "Cloud Full";
+  }
+}
+
+export function formatStageLabel(stage: string): string {
+  return stage
+    .split("_")
+    .map((p) => p.charAt(0) + p.slice(1).toLowerCase())
+    .join(" ");
+}
+
+export function formatCardTypeLabel(type: CardType): string {
+  switch (type) {
+    case "ai_coding":
+      return "AI Coding";
+    case "leetcode":
+      return "Algorithm";
+    case "syntax_drill":
+      return "Syntax Drill";
+    case "bagu":
+      return "Bagu Theory";
+  }
+}
+
+export function formatRelativeDue(iso: string): string {
+  const target = new Date(iso).getTime();
+  if (Number.isNaN(target)) return iso;
+  const diffMs = target - Date.now();
+  const absMin = Math.round(Math.abs(diffMs) / 60_000);
+  if (absMin < 1) return diffMs <= 0 ? "Due now" : "In <1m";
+  if (absMin < 60) return diffMs <= 0 ? `${absMin}m overdue` : `In ${absMin}m`;
+  const absHr = Math.round(absMin / 60);
+  if (absHr < 24) return diffMs <= 0 ? `${absHr}h overdue` : `In ${absHr}h`;
+  const absDay = Math.round(absHr / 24);
+  return diffMs <= 0 ? `${absDay}d overdue` : `In ${absDay}d`;
+}
+
+export function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
+
+export function formatShortDate(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatIntervalDays(days: number): string {
+  if (days <= 0) return "<1d";
+  if (days < 1) return `${Math.max(1, Math.round(days * 24))}h`;
+  if (days < 30) return `${Math.round(days)}d`;
+  const months = days / 30;
+  if (months < 12) return `${months.toFixed(1)}mo`;
+  return `${(days / 365).toFixed(1)}y`;
+}
+
+export interface StartSessionPayload {
+  cardId: string;
+  mode?: SessionMode;
+  strictness?: Strictness;
+  assistLevel?: "L1" | "L2" | "L3";
+  reviewItemId?: string | null;
+  parentSessionId?: string | null;
+}
+
+export type HintRequestPayload = {
+  tier: HintTier;
+  draftCode?: string;
+  draftAnswer?: string;
+  expectedVersion?: number;
+};
+
+export type SettingsUpdatePayload = Partial<
+  Omit<AppSettingsRecord, "updatedAt">
+>;

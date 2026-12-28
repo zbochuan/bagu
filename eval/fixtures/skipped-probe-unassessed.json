@@ -1,0 +1,87 @@
+{
+  "id": "adr0007-skipped-probe-unassessed",
+  "fixture_id": "adr0007.skipped_probe_unassessed",
+  "category": "unassessed_coverage",
+  "description": "Learner implementation passes all tests (AC), but the scaling follow-up probe is skipped. Coding must keep AC and the scaling criterion must remain unassessed with incomplete coverage (ADR-0007 §2, §4).",
+  "policy": "local_only",
+  "request": {
+    "sessionId": "sess_eval_002",
+    "cardId": "attention.self",
+    "rubricRevision": 1,
+    "rubric": [
+      {
+        "id": "scaling",
+        "skill_id": "attention.scaling",
+        "required": true,
+        "title": "Dot-product scaling variance rationale",
+        "description": "Explain why attention logits are divided by sqrt(d_k).",
+        "criteria": [
+          "Explain how dot-product variance grows with head dimension under independent, zero-mean, unit-variance components.",
+          "Relate scaling to softmax saturation."
+        ]
+      },
+      {
+        "id": "mask",
+        "skill_id": "tensor.mask_broadcast",
+        "required": true,
+        "title": "Mask broadcasting alignment",
+        "description": "Align key padding mask across batch, head, query, and key axes.",
+        "criteria": [
+          "Align a key padding mask with the key axis across all heads and queries."
+        ]
+      }
+    ],
+    "promptMarkdown": "Implement scaled dot-product self-attention with broadcastable masks.",
+    "draftCode": "scores = (q @ np.swapaxes(k, -1, -2)) / math.sqrt(d_k)",
+    "transcript": [],
+    "assistanceTimeline": [
+      {
+        "observationId": "obs_run_ac_002",
+        "eventType": "code_run",
+        "detail": "AC (4/4 fixtures passed)"
+      }
+    ],
+    "testResultSummary": "AC (4/4 fixtures passed)",
+    "validEvidenceIds": ["obs_run_ac_002"],
+    "solutionExposed": false
+  },
+  "mockModelOutput": {
+    "assessments": [
+      {
+        "criterion_id": "scaling",
+        "skill_id": "attention.scaling",
+        "verdict": "unassessed",
+        "evidence_ids": [],
+        "assistance_used": [],
+        "confidence": null,
+        "rationale": "Follow-up scaling probe was skipped; no explanation evidence exists."
+      },
+      {
+        "criterion_id": "mask",
+        "skill_id": "tensor.mask_broadcast",
+        "verdict": "pass",
+        "evidence_ids": ["obs_run_ac_002"],
+        "assistance_used": [],
+        "confidence": 0.95,
+        "rationale": "All declarative mask-shape fixtures passed in run obs_run_ac_002."
+      }
+    ],
+    "interview_feedback": {
+      "correctness": "AC across all coding fixtures.",
+      "independence": "Independent.",
+      "reasoning": "Scaling follow-up probe was skipped.",
+      "expression": "N/A."
+    },
+    "suggested_rating": null,
+    "suggested_rating_reason": null,
+    "proposed_tasks": []
+  },
+  "expect": {
+    "shouldFallback": false,
+    "verdicts": {
+      "scaling": "unassessed",
+      "mask": "pass"
+    },
+    "requireCodingAcPreserved": true
+  }
+}

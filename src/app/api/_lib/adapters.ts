@@ -1,0 +1,215 @@
+import { RunnerResultSchema, type CardSnapshotRecord, type SessionRecord } from "@/core/contracts";
+import { canRevealSolution } from "@/core/session";
+import type {
+  CommandCenterData as AppCommandCenterData,
+  HistoryData as AppHistoryData,
+  SessionDetailData as AppSessionDetailData,
+} from "@/application";
+import type { TransferMetric as AppTransferMetric } from "@/core/assessment";
+import type {
+  CardRecord,
+  Cheatsheet,
+  FsrsRating,
+  ObservationRecord,
+  PrivacyPolicy,
+  RunnerResult,
+} from "@/core/contracts";
+import type {
+  CommandCenterData as UiCommandCenterData,
+  HistoryData as UiHistoryData,
+  SessionDetailData as UiSessionDetailData,
+  TransferMetric as UiTransferMetric,
+} from "@/components/lib/ui-types";
+
+export function adaptTransferMetric(m: AppTransferMetric): UiTransferMetric {
+  return {
+    assessedCount: m.checkedGapsCount,
+    passedCount: m.passedChecksCount,
+    checkedCount: m.checkedGapsCount,
+    confirmedCount: m.confirmedGapsCount,
+    passRate: m.passRate,
+    confirmedRate: m.checkCoverageRate,
+    label: m.insufficientData ? "Insufficient data" : m.displayPassRate,
+  };
+}
+
+export function adaptCommandCenter(
+  data: AppCommandCenterData,
+): UiCommandCenterData {
+  const nowMs = Date.now();
+  const dueQueue = data.dueQueue
+    .filter((entry): entry is typeof entry & { card: CardRecord } => Boolean(entry.card))
+    .map((entry) => {
+      const dueMs = new Date(entry.fsrsState.due).getTime();
+      return {
+        reviewItem: entry.reviewItem,
+        fsrsState: entry.fsrsState,
+        card: entry.card,
+        isDue: !Number.isNaN(dueMs) && dueMs <= nowMs,
+        isOverdue: !Number.isNaN(dueMs) && dueMs < nowMs - 60_000,
+      };
+    });
+
+  const activeCard = data.activeSession?.card ?? null;
+  const completedCount = data.recentSessions.filter(
+    (s) => s.session.stage === "COMPLETED",
+  ).length;
+
+  return {
+    activeSession:
+      data.activeSession && activeCard
+        ? {
+            session: data.activeSession.session,
+            card: activeCard,
+          }
+        : null,
+    dueQueue,
+    starterCard: data.starterExercise,
+    recentSessions: data.recentSessions.map((entry) => ({
+      session: entry.session,
+      card: {
+        id: entry.session.cardId,
+        slug: entry.session.cardId,
+        type: entry.cardType ?? "ai_coding",
+        title: entry.cardTitle,
+        domain: "general",
+        difficulty: "medium",
+        tags: [],
+        source: "seed",
+        taskKey: entry.session.cardId,
+        contentPath: "",
+        contentRevision: 1,
+        rubricRevision: 1,
+        contentHash: "",
+        rubricHash: "",
+        fixturesHash: "",
+        activeSnapshotDigest: entry.session.snapshotDigest,
+        timeBudgetMin: 15,
+        skillIds: [],
+        cheatsheetRefs: [],
+        archivedAt: null,
+        compatibilityFlag: false,
+        updatedAt: entry.session.updatedAt,
+      },
+    })),
+    weaknesses: data.weaknesses,
+    transferMetric: adaptTransferMetric(data.transferMetric),
+    privacyPolicy: data.privacyPolicy,
+    stats: {
+      totalCards: data.totalActiveCards,
+      dueCount: dueQueue.length,
+      activeWeaknesses: data.weaknesses.filter(
+        (w) => w.status === "confirmed" || w.status === "proposed",
+      ).length,
+      totalCompletedSessions: completedCount,
+    },
+  };
+}
+
+function extractLatestRun(observations: ObservationRecord[]): RunnerResult | null {
+  for (let i = observations.length - 1; i >= 0; i--) {
+    const obs = observations[i];
+    if (!obs || obs.eventType !== "code_run" || obs.deletedAt) continue;
+    try {
+      const parsed = JSON.parse(obs.payloadJson);
+      const result = RunnerResultSchema.safeParse(parsed.runnerResult ?? parsed.result ?? parsed);
+      return result.success ? result.data : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function sessionSnapshot(session: SessionRecord, snapshot: CardSnapshotRecord) {
+  if (canRevealSolution(session.mode, session.stage, session.endReason)) return snapshot;
+  return { ...snapshot, payload: { ...snapshot.payload, solution_code: "" } };
+}
+
+export function adaptSessionDetail(
+  data: AppSessionDetailData,
+  opts: {
+    privacyPolicy: PrivacyPolicy;
+    vimEnabled: boolean;
+    cheatsheets: Cheatsheet[];
+  },
+): UiSessionDetailData | null {
+  if (!data.card || !data.snapshot) {
+    return null;
+  }
+
+  let fsrsPreview: UiSessionDetailData["fsrsPreview"] = null;
+  if (data.fsrsPreview) {
+    const out = {} as Record<FsrsRating, { scheduledDays: number; elapsedDays: number }>;
+    for (const rating of ["again", "hard", "good", "easy"] as const) {
+      out[rating] = {
+        scheduledDays: data.fsrsPreview[rating].scheduledDays,
+        elapsedDays: 0,
+      };
+    }
+    fsrsPreview = out;
+  }
+
+  return {
+    session: data.session,
+    card: data.card,
+    snapshot: sessionSnapshot(data.session, data.snapshot),
+    reviewItem: data.reviewItem,
+    fsrsState: data.fsrsState,
+    fsrsPreview,
+    observations: data.observations,
+    messages: data.messages,
+    assessments: data.assessments,
+    debrief: data.debrief,
+    latestRun: extractLatestRun(data.observations),
+    weaknesses: [],
+    privacyPolicy: opts.privacyPolicy,
+    vimEnabled: opts.vimEnabled,
+    cheatsheets: opts.cheatsheets,
+  };
+}
+
+export function adaptHistory(data: AppHistoryData): UiHistoryData {
+  const assessmentsBySession = new Map<string, AppHistoryData["assessments"]>();
+  for (const a of data.assessments) {
+    const arr = assessmentsBySession.get(a.sessionId) ?? [];
+    arr.push(a);
+    assessmentsBySession.set(a.sessionId, arr);
+  }
+  const logBySession = new Map(data.reviewLogs.map((l) => [l.sessionId, l]));
+
+  return {
+    sessions: data.sessions.map((entry) => ({
+      session: entry.session,
+      card: {
+        id: entry.session.cardId,
+        slug: entry.session.cardId,
+        type: entry.cardType ?? "ai_coding",
+        title: entry.cardTitle,
+        domain: "general",
+        difficulty: "medium",
+        tags: [],
+        source: "seed",
+        taskKey: entry.session.cardId,
+        contentPath: "",
+        contentRevision: 1,
+        rubricRevision: 1,
+        contentHash: "",
+        rubricHash: "",
+        fixturesHash: "",
+        activeSnapshotDigest: entry.session.snapshotDigest,
+        timeBudgetMin: 15,
+        skillIds: [],
+        cheatsheetRefs: [],
+        archivedAt: null,
+        compatibilityFlag: false,
+        updatedAt: entry.session.updatedAt,
+      },
+      assessments: assessmentsBySession.get(entry.session.id) ?? [],
+      reviewLog: logBySession.get(entry.session.id) ?? null,
+    })),
+    weaknesses: data.weaknesses,
+    fsrsLogs: data.reviewLogs,
+    transferMetric: adaptTransferMetric(data.transferMetric),
+  };
+}

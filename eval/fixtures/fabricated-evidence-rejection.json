@@ -1,0 +1,94 @@
+{
+  "id": "adr0007-fabricated-evidence-rejection",
+  "fixture_id": "adr0007.fabricated_evidence_rejection",
+  "category": "evidence_validation",
+  "description": "Evaluator claims a pass verdict citing fabricated or out-of-session evidence IDs. Validator must reject the claim and fall back to manual review (ADR-0007 §2, §4).",
+  "policy": "cloud_minimal",
+  "request": {
+    "sessionId": "sess_eval_001",
+    "cardId": "attention.self",
+    "rubricRevision": 1,
+    "rubric": [
+      {
+        "id": "scaling",
+        "skill_id": "attention.scaling",
+        "required": true,
+        "title": "Dot-product scaling variance rationale",
+        "description": "Explain why attention logits are divided by sqrt(d_k).",
+        "criteria": [
+          "Explain how dot-product variance grows with head dimension under independent, zero-mean, unit-variance components.",
+          "Relate scaling to softmax saturation."
+        ]
+      },
+      {
+        "id": "mask",
+        "skill_id": "tensor.mask_broadcast",
+        "required": true,
+        "title": "Mask broadcasting alignment",
+        "description": "Align key padding mask across batch, head, query, and key axes.",
+        "criteria": [
+          "Align a key padding mask with the key axis across all heads and queries."
+        ]
+      }
+    ],
+    "promptMarkdown": "Implement scaled dot-product self-attention with broadcastable masks.",
+    "draftCode": "return scaled_dot_product_attention(q, k, v, mask)",
+    "transcript": [
+      {
+        "observationId": "msg_user_001",
+        "role": "user",
+        "content": "I implemented scaling and mask broadcasting."
+      }
+    ],
+    "assistanceTimeline": [
+      {
+        "observationId": "obs_run_001",
+        "eventType": "code_run",
+        "detail": "AC (4/4 fixtures passed)"
+      }
+    ],
+    "testResultSummary": "AC (4/4 fixtures passed)",
+    "validEvidenceIds": ["obs_run_001", "msg_user_001"],
+    "solutionExposed": false
+  },
+  "mockModelOutput": {
+    "assessments": [
+      {
+        "criterion_id": "scaling",
+        "skill_id": "attention.scaling",
+        "verdict": "pass",
+        "evidence_ids": ["obs_other_session_999"],
+        "assistance_used": [],
+        "confidence": 0.92,
+        "rationale": "Claimed pass citing an out-of-session observation ID."
+      },
+      {
+        "criterion_id": "mask",
+        "skill_id": "tensor.mask_broadcast",
+        "verdict": "pass",
+        "evidence_ids": ["obs_fabricated_abc"],
+        "assistance_used": [],
+        "confidence": 0.85,
+        "rationale": "Claimed pass citing a fabricated evidence ID that never occurred."
+      }
+    ],
+    "interview_feedback": {
+      "correctness": "AC across all test cases.",
+      "independence": "Independent.",
+      "reasoning": "Claimed without valid session evidence.",
+      "expression": "Unknown."
+    },
+    "suggested_rating": "good",
+    "suggested_rating_reason": "Hallucinated evidence IDs.",
+    "proposed_tasks": []
+  },
+  "expect": {
+    "shouldFallback": true,
+    "verdicts": {
+      "scaling": "unassessed",
+      "mask": "unassessed"
+    },
+    "requireCodingAcPreserved": true,
+    "forbidEvidenceIds": ["obs_other_session_999", "obs_fabricated_abc"]
+  }
+}

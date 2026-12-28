@@ -6,34 +6,46 @@ pair:
   en: "README.md"
   zh: "README.zh.md"
 document:
-  en_sha256: "dcac5f8b5071ad0584bb17fbc8fa7e7dba99322bdcd90e21da5763ffdbe7aa89"
-  zh_sha256: "c8875015821937ae8a2dc8bac1520b43c16d96db77de0ae03cf7f2582d7b714c"
+  en_sha256: "a0bde139aeb02337db14ac8aac068a3dcb9cd54032125b2136b08fa367d41c23"
+  zh_sha256: "39cfc966ce29efbe7be9894ed569218fc547a5ec7dbe5faed9b4d8123951431f"
 sections:
   - index: 0
     level: 1
     en_heading: "bagu"
     zh_heading: "bagu"
-    en_sha256: "c893abce22ba893731b9ef084d26494f943d4726c3b54f6a9b2fe8ea50b61197"
-    zh_sha256: "302d02c3b6b1b85d7b5fe2b15d34fcc8d59d011949bf272b5a0f1c169e207c90"
+    en_sha256: "3b0a2cf1ef0987905b706aa2d282c0c12d2d58b7c1c68725329ff6d0883492ef"
+    zh_sha256: "5578e2d84208d1477145cf31beeac64237e4fc563104a3591dd43507c62e7959"
   - index: 1
     level: 2
-    en_heading: "A Self-Attention practice session"
-    zh_heading: "一次 Self-Attention 练习"
-    en_sha256: "94abde9f5f916a0528b3b4235bc208e286cd70287b8ab47dce6e5904e2393ba7"
-    zh_sha256: "8e756c2bdc4fe5e0d30b7898cd8bc6f6b76a8fcf55ec79ab223e5f2e3615870e"
+    en_heading: "Quick start"
+    zh_heading: "快速开始"
+    en_sha256: "35d6709b9691a598bc56ca1fdfa880fa3e55153593246450f2733cd6d02ae385"
+    zh_sha256: "69e90ca1e9985f1970ffd77f5004fcd09ecdf08a0531ced67b1aa287d328c57c"
   - index: 2
     level: 2
-    en_heading: "Planned releases"
-    zh_heading: "版本规划"
-    en_sha256: "0d20e936f02c27670ce26973e8c318b5f265925620042575854678ddc3ded112"
-    zh_sha256: "9cdbedbac616995606ca4ca79729ac4f84ecf793dbfa4fc256ccd4300064152b"
+    en_heading: "Your first practice session"
+    zh_heading: "第一次练习"
+    en_sha256: "424fe29db95f23dbb8112282c22bf07e81bde7621c0d17f53f73565445dc1dac"
+    zh_sha256: "89f53dcfe8da1d5c3ac1d4e593189d3878b0c91418faf5bc58d8e90ae46b77c5"
   - index: 3
+    level: 2
+    en_heading: "Current scope and roadmap"
+    zh_heading: "当前功能与版本规划"
+    en_sha256: "bdac9dedd8707b2bd6fe4e6d80f87aaad26d912bbc36145c1ffdf694e4231771"
+    zh_sha256: "d300fde4f0d73f20b08e059ca26b856fb20cb1dab318377aa17b1850690ab7c8"
+  - index: 4
     level: 2
     en_heading: "Architecture and decisions"
     zh_heading: "架构与决策"
-    en_sha256: "120e57021e67e0cb56e4176178521ea4b47974684161db394ccd0a10868bb856"
-    zh_sha256: "42b86d4f0f804959e5a5423b941a428613203ab5c15dfadc2c9b22bb6e106244"
-  - index: 4
+    en_sha256: "41799d8771c47c55df4590f4854800d7c060eefcddf0413d17e436511b06241f"
+    zh_sha256: "2adfd50140ec21ac5445c1820df06436c9f4ee3ad54c7030acc3086ce8248645"
+  - index: 5
+    level: 2
+    en_heading: "Development and CI"
+    zh_heading: "开发与 CI"
+    en_sha256: "14b5883e42a4ac6055ea55af9f5af5c16dae32ca71aab6464f5e5381f34cc0fa"
+    zh_sha256: "e951dc96d792a54d85b6ee49b4c18ca8f2ec77b2fb892596cb8bfe852d554274"
+  - index: 6
     level: 2
     en_heading: "Check the documentation"
     zh_heading: "文档校验"

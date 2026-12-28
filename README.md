@@ -2,25 +2,39 @@
 
 English | [中文](README.zh.md)
 
-**bagu** is a self-hosted, local-first workspace for AI engineering interviews. It helps you write code without assistance, explain it under questioning and revisit specific gaps on a different problem.
+**bagu** is a local-first workspace for AI engineering interview practice. Implement self-attention in NumPy, run it against mask and shape tests, then explain your choices and schedule a review with FSRS.
 
-> **Design stage.** The repository contains product and architecture decisions and a working documentation check. The application, seed cards and Python runner are planned. There is no `pnpm dev` entry yet.
+**v0.1 alpha** includes 20 cards and 3 reference sheets. You can complete a session without a model or API key. The default application uses built-in questions and a static rubric. Settings saves model provider details, but the examiner and evaluator do not yet use them.
 
-## A Self-Attention practice session
+## Quick start
 
-1. **Start from the Command Center.** Resume a draft, open a due review or pick a starter exercise. Choose Learning for guided work or Practice for an independent attempt.
-2. **Write and test.** The Coding Arena pairs CodeMirror 6 and Vim with three editor settings (L1 Rehab, L2 OA, L3 Bare). Ask the examiner for intuition, a key API or pseudocode separately.
-3. **Explain or recover.** After tests pass, the examiner might ask why scores are scaled. If a padding mask fails to broadcast, you can end the attempt and use Guided Review to find the first incorrect dimension. A timeout also leads to debriefing.
-4. **Check the evidence.** View the answer or test behind each judgment. Untested criteria stay unassessed. Rate recall only for the attempted review item. A separate mask exercise can wait for another day.
-5. **Try a variation.** On a later attempt, handle a different mask shape without hints. Track the share of previously failed skills passed on independent variants alongside the share actually retested.
+Use macOS or Linux with Node.js 24, pnpm 12, uv and Python 3.12. Run these commands from the repository root.
 
-The text-based Bagu Grilling Arena uses the same evidence and review rules. It can probe an unclear explanation over 2–4 rounds before showing the checklist. Short Syntax Drills target individual Python or PyTorch operations.
+```bash
+pnpm install --frozen-lockfile
+uv sync --project runner --python 3.12 --locked
+pnpm sync-content
+pnpm dev
+```
 
-## Planned releases
+Open [the Command Center](http://127.0.0.1:3000). After editing cards in [content/](content/), run `pnpm sync-content` again or click **Sync Content**. Existing sessions retain their original card snapshot.
+
+> **Run only code you trust.** Submitted Python runs with your local account permissions. The virtual environment isolates dependencies but provides no security sandbox. Keep the service bound to loopback. The bundled cards use Python and NumPy. For optional PyTorch support, run `uv sync --project runner --locked --extra torch`.
+
+## Your first practice session
+
+1. **Choose a card.** Open [Coding Arena](http://127.0.0.1:3000/coding), search for `attention.self`, select **Practice** and click **Start**. Learning Mode lets you consult the solution and skips FSRS grading.
+2. **Write and test.** CodeMirror 6 supports Vim and three assistance levels. Click **Run Code** to see each case. Code, draft replies and test results survive a reload after saving.
+3. **Explain your approach.** Answer the follow-up after the tests pass. If you get stuck, choose **Give Up / Reveal Solution** to save your attempt and open Guided Review.
+4. **Review and schedule.** Choose **Offline / Static Rubric**, grade each criterion and leave anything untested unassessed. Confirm a recall rating to update FSRS, or finish without changing the schedule.
+
+The [Bagu Grilling Arena](http://127.0.0.1:3000/bagu) supports written answers and follow-ups. [Syntax Drills](http://127.0.0.1:3000/drills) cover short Python and NumPy tasks. Use [History](http://127.0.0.1:3000/history) to reopen sessions or delete raw evidence while keeping your review schedule.
+
+## Current scope and roadmap
 
 | Stage | Product scope |
 | :--- | :--- |
-| v0.1 | Daily queue, local editor and tests, coding and theory interviews, manual fallback, session recovery and FSRS. Target 20 curated cards across AI coding (6), algorithms (4), theory (6) and syntax (4). |
+| v0.1 alpha | 6 AI coding cards, 4 algorithms, 6 theory questions and 4 syntax drills. Includes a daily queue, local testing, draft recovery, manual review and FSRS. |
 | v0.2 | Automatic Syntax Drill suggestions, cross-card skill profiles, Mock Interview Mode and daily plans based on time, target role and interview date. |
 | v0.3 | AI-assisted Intake with review before publication, skill radar, activity heatmap and workload forecasts. |
 
@@ -28,7 +42,7 @@ Project interviews will need a separate decision on source permissions and evalu
 
 ## Architecture and decisions
 
-The design keeps a modular Next.js and TypeScript application. Markdown/YAML owns published content. SQLite and Drizzle store local attempts and review history. The application controls transitions and writes. Models suggest questions and assessments. Local Only is the default. Manual debriefing remains available without a model.
+Next.js and TypeScript serve the workspace. Markdown and YAML in `content/` define the cards. Drizzle stores sessions, assessments and review history in SQLite at `data/bagu.db`. Set `BAGU_DB_PATH` to use another database. The default privacy policy is Local Only. Workspace exports can contain code and answers, so keep them private.
 
 | Decision | What it defines |
 | :--- | :--- |
@@ -39,6 +53,22 @@ The design keeps a modular Next.js and TypeScript application. Markdown/YAML own
 | [ADR-0008](doc/ADR/0008-content-revisions-and-index-sync.md) | Stable IDs, revision snapshots, archival and candidate publication. |
 
 See the [full ADR index](doc/ADR/README.md) for the [original product design](doc/ADR/0001-product-shape-and-examiner-centric-workspace.md), [technical baseline](doc/ADR/0002-local-first-dual-store-and-core-architecture.md) and [bilingual documentation contract](doc/ADR/0003-bilingual-documentation-parity-contract.md).
+
+## Development and CI
+
+Run the following checks after setup. Playwright builds the production app with Webpack, starts it on port 3197 and uses an isolated SQLite database. On macOS it uses Google Chrome when available.
+
+```bash
+pnpm check:lines
+pnpm typecheck
+runner/.venv/bin/python -m pytest runner
+pnpm test
+pnpm eval:check
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+[Application CI](.github/workflows/ci.yml) runs on pushes and pull requests. Each text file may contain up to 500 lines, including blanks and comments. The generated lockfiles `pnpm-lock.yaml` and `runner/uv.lock` are exempt.
 
 ## Check the documentation
 
