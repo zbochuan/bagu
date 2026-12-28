@@ -1,0 +1,85 @@
+name: Docs Bilingual Parity CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "doc/**"
+      - "README.md"
+      - "README.zh.md"
+      - "README.i18n.yaml"
+      - "scripts/verify-translation-pairing.mjs"
+      - ".github/workflows/docs-i18n.yml"
+  pull_request:
+    paths:
+      - "doc/**"
+      - "README.md"
+      - "README.zh.md"
+      - "README.i18n.yaml"
+      - "scripts/verify-translation-pairing.mjs"
+      - ".github/workflows/docs-i18n.yml"
+
+jobs:
+  verify-translation-pairing:
+    name: Verify EN/ZH Documentation Parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify bilingual triplets, structure, and section hashes
+        run: node scripts/verify-translation-pairing.mjs
+
+      - name: Guard PR bilingual triplet completeness
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHANGED_FILES
+          CHANGED_FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}")
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          node -e '
+            const changed = new Set((process.env.CHANGED_FILES || "").split("\n").filter(Boolean));
+            const exempt = new Set(["doc/i18n/terminology.md"]);
+            const touchedBases = new Map();
+
+            for (const f of changed) {
+              if (exempt.has(f)) continue;
+              if (!f.startsWith("doc/") && !f.startsWith("README.")) continue;
+              let base = null, kind = null;
+              if (f.endsWith(".zh.md")) { base = f.slice(0, -6); kind = "zh"; }
+              else if (f.endsWith(".i18n.yaml")) { base = f.slice(0, -10); kind = "yaml"; }
+              else if (f.endsWith(".md")) { base = f.slice(0, -3); kind = "en"; }
+              if (!base) continue;
+              if (!touchedBases.has(base)) touchedBases.set(base, new Set());
+              touchedBases.get(base).add(kind);
+            }
+
+            const errors = [];
+            for (const [base, kinds] of touchedBases.entries()) {
+              if ((kinds.has("en") || kinds.has("zh")) && !kinds.has("yaml")) {
+                errors.push(`${base}: markdown changed without updating ${base}.i18n.yaml`);
+              }
+              if (kinds.has("en") && !kinds.has("zh")) {
+                console.log(`::warning::${base}: EN changed without ZH in this PR. Confirm this is a pure typo/phrasing fix and semantic parity still holds.`);
+              }
+              if (kinds.has("zh") && !kinds.has("en")) {
+                console.log(`::warning::${base}: ZH changed without EN in this PR. Confirm this is a pure typo/phrasing fix and semantic parity still holds.`);
+              }
+            }
+
+            if (errors.length) {
+              console.error(errors.join("\n"));
+              process.exit(1);
+            }
+            console.log("PR triplet merge guard passed.");
+          '

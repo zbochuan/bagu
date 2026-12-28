@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js & build outputs
+.next/
+out/
+dist/
+build/
+
+# Local runtime state & databases
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Python runner virtual environment
+runner/.venv/
+__pycache__/
+*.py[cod]
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
