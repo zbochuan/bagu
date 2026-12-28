@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       search,
       includeArchived,
     });
-    return NextResponse.json({ cards });
+    return NextResponse.json({ cards, passedIds: type === "leetcode" ? await app.passedCardIds() : [] });
   } catch (err) {
     return handleApiError(err);
   }

@@ -1,0 +1,127 @@
+# 训练会话与间隔重复排期子系统
+
+[English](session-and-scheduling.md) | 中文
+
+**session-and-scheduling** 子系统负责管理训练会话状态机转移、防抖草稿乐观并发检查点、单次事务结算、`ts-fsrs` 间隔重复排期、SQLite 仓储实现以及整库 JSON 备份恢复（遵循 [ADR-0004](../ADR/0004-card-skill-review-item-and-assessment.zh.md) 与 [ADR-0005](../ADR/0005-session-lifecycle-and-recovery.zh.md)）。
+
+## 1. 归属源码范围
+
+- **核心契约与端口**：`src/core/contracts/common.ts`、`src/core/contracts/session.ts`、`src/core/contracts/backup.ts`、`src/core/ports.ts`
+- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/scheduling/policy.ts`
+- **应用编排服务**：`src/application/sessions.ts`、`src/application/execution.ts`、`src/application/completion.ts`、`src/application/queries.ts`、`src/application/workspace.ts`、`src/application/container.ts`
+- **SQLite 与 FSRS 适配器**：`src/infrastructure/db/schema.ts`、`src/infrastructure/db/client.ts`、`src/infrastructure/db/repositories/unit-of-work.ts`、`src/infrastructure/db/repositories/backup.ts`、`src/infrastructure/fsrs/ts-fsrs-adapter.ts`
+- **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`
+
+## 2. 权威类型契约
+
+来源：`src/core/contracts/common.ts`
+
+```ts type-equiv
+const SessionStageSchema = z.enum([
+  "CODING",
+  "FOLLOW_UP",
+  "PROMPT",
+  "DRILL_DOWN",
+  "CHECKLIST_DIFF",
+  "GUIDED_REVIEW",
+  "DEBRIEF",
+  "PAUSED",
+  "COMPLETED",
+]);
+type SessionStage = z.infer<typeof SessionStageSchema>;
+
+const FsrsRatingSchema = z.enum(["again", "hard", "good", "easy"]);
+type FsrsRating = z.infer<typeof FsrsRatingSchema>;
+```
+
+来源：`src/core/session/fsm.ts`
+
+```ts type-equiv
+const ALLOWED_TRANSITIONS: Record<SessionStage, readonly SessionStage[]> = {
+  CODING: ["CODING", "FOLLOW_UP", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  FOLLOW_UP: ["FOLLOW_UP", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  PROMPT: ["PROMPT", "DRILL_DOWN", "CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  DRILL_DOWN: ["DRILL_DOWN", "CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  CHECKLIST_DIFF: ["CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  GUIDED_REVIEW: ["GUIDED_REVIEW", "CODING", "PROMPT", "DEBRIEF", "PAUSED"],
+  DEBRIEF: ["DEBRIEF", "GUIDED_REVIEW", "COMPLETED", "PAUSED"],
+  PAUSED: [
+    "CODING",
+    "FOLLOW_UP",
+    "PROMPT",
+    "DRILL_DOWN",
+    "CHECKLIST_DIFF",
+    "GUIDED_REVIEW",
+    "DEBRIEF",
+  ],
+  COMPLETED: [],
+};
+```
+
+来源：`src/core/ports.ts`
+
+```ts type-equiv
+interface FsrsPort {
+  readonly schedulerVersion: string;
+  readonly schedulerConfigJson: string;
+  createInitialState(reviewItemId: string, now: Date): FsrsStateRecord;
+  schedule(
+    current: FsrsStateRecord,
+    rating: FsrsRating,
+    now: Date,
+  ): FsrsScheduleResult;
+  previewRatings(
+    current: FsrsStateRecord,
+    now: Date,
+  ): Record<FsrsRating, FsrsScheduleResult>;
+}
+```
+
+来源：`src/core/contracts/backup.ts`
+
+```ts type-equiv
+const BackupSchema = z.strictObject({
+  format: z.literal("bagu-workspace"),
+  version: z.literal(1),
+  exportedAt: z.iso.datetime(),
+  settings: AppSettingsRecordSchema,
+  skills: z.array(SkillRecordSchema),
+  cards: z.array(CardRecordSchema),
+  snapshots: z.array(CardSnapshotRecordSchema),
+  reviewItems: z.array(ReviewItemSchema),
+  fsrsStates: z.array(FsrsStateRecordSchema),
+  fsrsReviewLogs: z.array(FsrsReviewLogRecordSchema),
+  sessions: z.array(SessionRecordSchema),
+  observations: z.array(ObservationRecordSchema),
+  messages: z.array(ExaminerMessageRecordSchema),
+  assessments: z.array(AssessmentRecordSchema),
+  weaknesses: z.array(WeaknessItemRecordSchema),
+  syncMeta: z.array(SyncMetaRecordSchema),
+});
+type WorkspaceBackup = z.infer<typeof BackupSchema>;
+```
+
+## 3. 生命周期、排期与备份规则
+
+1. **乐观并发与异步结果保鲜**：每次写入会话状态均递增 `sessions.version`；事务外运行的评测器与模型调用绑定 `(pending_operation_id, version)`，过期响应自动丢弃。
+2. **幂等单次结算**：`completeSession` 在 `UnitOfWorkPort.runInTransaction` 单事务中提交；唯一索引 `uq_fsrs_review_logs_session_item` 保证同一 `(session_id, review_item_id)` 最多只写入一次 FSRS 排期，且 `src/core/scheduling/policy.ts` 禁止学习模式或已查看答案的会话冒充无辅助回忆成功。
+3. **原子整库备份与恢复**：导出生成包含题卡快照的 `bagu-workspace` v1 JSON；导入在单事务替换前校验引用完整性，并将云端面试助手重置回 `local_only`。
+
+## 4. 可编译调用示例
+
+```ts check
+import { canTransition, initialStageForCardType, resolveTransitionAfterRun } from "@/core/session";
+import { evaluateRatingPolicy } from "@/core/scheduling";
+
+const startStage = initialStageForCardType("ai_coding");
+const nextStage = resolveTransitionAfterRun("ai_coding", "AC", startStage);
+const allowed = canTransition(nextStage, "DEBRIEF");
+const policyCheck = evaluateRatingPolicy({
+  mode: "practice",
+  targetReviewItemId: "ri_card_attention.self",
+  requestedRating: "good",
+  solutionExposed: true,
+});
+void allowed;
+void policyCheck.effectiveRating;
+```

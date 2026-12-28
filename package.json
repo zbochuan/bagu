@@ -15,7 +15,14 @@
     "sync-content": "tsx src/infrastructure/content/cli.ts",
     "eval:check": "tsx src/infrastructure/llm/eval-check.ts",
     "verify-translation-pairing": "node scripts/verify-translation-pairing.mjs",
-    "verify-translation-pairing:write": "node scripts/verify-translation-pairing.mjs --write"
+    "verify-translation-pairing:write": "node scripts/verify-translation-pairing.mjs --write",
+    "verify-doc-links": "node scripts/verify-doc-links.mjs",
+    "verify-doc-catalog": "node scripts/verify-doc-catalog.mjs",
+    "verify-type-equiv": "node scripts/verify-type-equiv.mjs",
+    "verify-doc-typecheck": "node scripts/verify-doc-typecheck.mjs",
+    "verify-doc-code-coupling": "node scripts/verify-doc-code-coupling.mjs",
+    "doc:sync": "node scripts/run-doc-gates.mjs",
+    "doc:sync:stamp": "node scripts/verify-translation-pairing.mjs --write && node scripts/verify-doc-code-coupling.mjs --write"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

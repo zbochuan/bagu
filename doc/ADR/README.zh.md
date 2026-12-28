@@ -16,6 +16,7 @@
 | [ADR-0006](0006-runner-trust-boundary-and-data-privacy.zh.md) | 执行器信任边界与本地数据隐私 | Accepted | 代码执行、张量判题与数据访问 |
 | [ADR-0007](0007-rubrics-evidence-and-evaluation.zh.md) | 评分标准、证据与评估质量 | Accepted | 评分、验证与校准 |
 | [ADR-0008](0008-content-revisions-and-index-sync.zh.md) | 题库版本管理与索引同步 | Accepted | 题卡身份、快照与发布 |
+| [ADR-0009](0009-bidirectional-doc-code-sync-and-ci-gates.zh.md) | 代码与文档双向同步契约及 CI 门禁体系 | Accepted | 实时架构目录、契约等价与协同变更 CI |
 
 ## 生命周期规则
 

@@ -10,6 +10,7 @@ import {
   FlaskConical,
   Flag,
 } from "lucide-react";
+import { hot100 } from "@/core/hot100";
 import { type SessionDetailData } from "@/components/lib/ui-types";
 import { RunVerdictBadge } from "@/components/ui/Badges";
 import { MarkdownView } from "@/components/ui/MarkdownView";
@@ -23,6 +24,7 @@ export function ProblemPanel({ data, leftTab, setLeftTab, onReveal }: {
   onReveal: () => void;
 }) {
   const { session, snapshot, latestRun } = data;
+  const problem = hot100.get(session.cardId);
   const isCompleted = session.stage === "COMPLETED";
   const isLearning = session.mode === "learning";
   return (
@@ -57,6 +59,12 @@ export function ProblemPanel({ data, leftTab, setLeftTab, onReveal }: {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {leftTab === "problem" ? (
           <div className="space-y-4">
+            {problem && (
+              <a className="text-xs text-accent-cyan hover:underline" target="_blank" rel="noreferrer"
+                href={`https://leetcode.cn/problems/${problem.slug}/`}>
+                LeetCode #{problem.number} · {problem.title} ↗
+              </a>
+            )}
             <MarkdownView content={snapshot.payload.prompt_markdown} />
             {snapshot.payload.entrypoint ? (
               <div className="rounded-lg border border-border-subtle bg-canvas px-3 py-2 font-mono text-[11px] text-fg-secondary">

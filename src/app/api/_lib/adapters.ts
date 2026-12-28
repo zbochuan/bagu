@@ -46,15 +46,11 @@ export function adaptCommandCenter(
         fsrsState: entry.fsrsState,
         card: entry.card,
         isDue: !Number.isNaN(dueMs) && dueMs <= nowMs,
-        isOverdue: !Number.isNaN(dueMs) && dueMs < nowMs - 60_000,
+        isOverdue: entry.fsrsState.reps > 0 && !Number.isNaN(dueMs) && dueMs < nowMs - 60_000,
       };
     });
 
   const activeCard = data.activeSession?.card ?? null;
-  const completedCount = data.recentSessions.filter(
-    (s) => s.session.stage === "COMPLETED",
-  ).length;
-
   return {
     activeSession:
       data.activeSession && activeCard
@@ -101,7 +97,8 @@ export function adaptCommandCenter(
       activeWeaknesses: data.weaknesses.filter(
         (w) => w.status === "confirmed" || w.status === "proposed",
       ).length,
-      totalCompletedSessions: completedCount,
+      totalCompletedSessions: data.totalCompletedSessions,
+      hotPassed: data.hotPassed,
     },
   };
 }

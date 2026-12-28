@@ -2,11 +2,11 @@
 card_id: drill.numpy_broadcast_mask
 slug: drill-numpy-broadcast-mask
 type: syntax_drill
-title: Broadcast Key Padding Mask to 4D Scores
+title: Hide padding tokens in attention scores
 domain: ai_coding
 difficulty: easy
 tags: [syntax-drill, numpy, broadcasting, mask]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -60,6 +60,10 @@ hints:
     content: key_mask[:, None, None, :] and np.where(expanded_mask, scores, mask_value).
 ---
 
-# Broadcast Key Padding Mask to 4D Scores
+# Hide padding tokens in attention scores
 
-3-minute drill: given attention `scores` of shape `(B, H, Sq, Sk)` and a boolean `key_mask` of shape `(B, Sk)` (`True` = valid key, `False` = padding), return masked scores with invalid keys filled by `mask_value`.
+A batch can contain sentences of different lengths. Padding fills the unused positions. Before softmax, replace each padding position with a large negative score so it gets almost no attention.
+
+For example, scores `[3, 5, 8]` with mask `[True, True, False]` and fill value `-1000` become `[3, 5, -1000]`.
+
+The four axes are batch, head, query and key. Return the same shape `(B, H, Sq, Sk)`. Apply each sentence’s mask `(B, Sk)` to every head and query. Keep valid scores and replace all others with `mask_value`.

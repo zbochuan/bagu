@@ -1,4 +1,4 @@
-import { lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
+import { count, lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
 import type {
   AssistLevel,
   EndReason,
@@ -89,6 +89,18 @@ export class DrizzleSessionRepository implements SessionRepository {
       .where(eq(sessions.id, sessionId))
       .limit(1);
     return rows[0] ? mapSessionRow(rows[0]) : null;
+  }
+
+  async countCompleted(): Promise<number> {
+    const [row] = await this.db.select({ total: count() }).from(sessions)
+      .where(eq(sessions.stage, "COMPLETED"));
+    return row?.total ?? 0;
+  }
+
+  async passedCardIds(): Promise<string[]> {
+    const rows = await this.db.selectDistinct({ cardId: sessions.cardId }).from(sessions)
+      .where(and(eq(sessions.mode, "practice"), eq(sessions.endReason, "ac")));
+    return rows.map(row => row.cardId);
   }
 
   async findActive(): Promise<SessionRecord | null> {

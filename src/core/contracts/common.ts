@@ -1,3 +1,4 @@
+// @see doc/subsystems/session-and-scheduling.md
 import { z } from "zod";
 
 export const CardTypeSchema = z.enum([

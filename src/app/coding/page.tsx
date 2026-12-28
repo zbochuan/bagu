@@ -4,7 +4,7 @@ export default function CodingPage() {
   return (
     <ArenaCardPicker
       title="Coding Arena"
-      subtitle="AI core implementations and classic algorithms with CodeMirror 6 + Vim, hot-swappable L1/L2/L3 training wheels, local Python runner, and Socratic Examiner."
+      subtitle="Practice the LeetCode Hot 100 by topic, or switch to AI implementations. Run Python tests locally."
       cardTypes={["ai_coding", "leetcode"]}
       defaultAssistLevel="L2"
       showAssistPicker

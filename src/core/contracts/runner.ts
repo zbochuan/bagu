@@ -1,3 +1,4 @@
+// @see doc/subsystems/runner-and-privacy.md
 import { z } from "zod";
 import { ApprovedComparatorIdSchema, RunVerdictSchema } from "./common";
 import { ComparatorConfigSchema, InputBackendSchema } from "./card";

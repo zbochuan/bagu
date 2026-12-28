@@ -1,4 +1,5 @@
 "use client";
+// @see doc/subsystems/web-arenas.md
 
 import React, { useEffect, useRef, useState } from "react";
 import { Compartment, EditorState, Prec, type Extension } from "@codemirror/state";

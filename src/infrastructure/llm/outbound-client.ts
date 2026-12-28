@@ -1,3 +1,7 @@
+import { readAssistantStream } from "./http-stream";
+import { subscriptions, isSubscription } from "@/core/subscriptions";
+import { askClaude } from "./claude";
+import { askCodex } from "./codex";
 import type { PrivacyPolicy } from "@/core/contracts/common";
 import {
   isLoopbackHost,
@@ -65,6 +69,7 @@ export function loadLlmEndpointFromEnv(
 }
 
 function buildTargetUrl(endpoint: LlmEndpointConfig): string {
+  if (isSubscription(endpoint.kind)) return subscriptions[endpoint.kind].baseUrl;
   const trimmed = endpoint.baseUrl.replace(/\/+$/, "");
   if (endpoint.kind === "local_ollama") {
     if (trimmed.endsWith("/api/chat")) return trimmed;
@@ -192,7 +197,7 @@ export class OutboundLlmClient {
     if (!this.endpoint) {
       return true;
     }
-    return isLoopbackHost(this.endpoint.baseUrl);
+    return !isSubscription(this.endpoint.kind) && isLoopbackHost(this.endpoint.baseUrl);
   }
 
   getTokenBudget(): number {
@@ -269,7 +274,7 @@ export class OutboundLlmClient {
       };
     }
 
-    const endpointIsLocal = isLoopbackHost(this.endpoint.baseUrl);
+    const endpointIsLocal = this.isLocalEndpoint();
 
     // Hard boundary: local_only strictly blocks ANY non-loopback host.
     if (policy === "local_only" && !endpointIsLocal) {
@@ -323,6 +328,25 @@ export class OutboundLlmClient {
       });
     }
 
+    if (isSubscription(this.endpoint.kind)) {
+      const kind = this.endpoint.kind;
+      const ask = kind === "claude" ? askClaude : askCodex;
+      const { name, cli } = subscriptions[kind];
+      const started = Date.now();
+      try {
+        const content = await ask(sanitizedMessages, this.endpoint.model, request.signal, request.outputSchema, request.onText);
+        return {
+          ok: true, content, destination, latencyMs: Date.now() - started,
+          model: (kind === "claude" ? "claude-code/" : "codex/") + this.endpoint.model,
+        };
+      } catch {
+        return {
+          ok: false, destination, code: "NETWORK_ERROR", manualFallback: true,
+          reason: `${name} unavailable. Check ${cli} login, model access and usage limits in Settings.`,
+        };
+      }
+    }
+
     const targetUrl = buildTargetUrl(this.endpoint);
     const isOllamaNative =
       this.endpoint.kind === "local_ollama" && targetUrl.endsWith("/api/chat");
@@ -338,7 +362,7 @@ export class OutboundLlmClient {
       ? {
           model: this.endpoint.model,
           messages: sanitizedMessages,
-          stream: false,
+          stream: !!request.onText,
           ...(request.jsonMode ? { format: "json" } : {}),
           options: {
             ...(request.temperature !== undefined
@@ -352,6 +376,7 @@ export class OutboundLlmClient {
           ...(request.temperature !== undefined
             ? { temperature: request.temperature }
             : {}),
+          ...(request.onText ? { stream: true } : {}),
           ...(request.maxTokens !== undefined
             ? { max_tokens: request.maxTokens }
             : {}),
@@ -370,12 +395,12 @@ export class OutboundLlmClient {
     try {
       const response = await this.fetchImpl(targetUrl, {
         method: "POST",
+        redirect: "error",
         headers,
         body: JSON.stringify(body),
         signal,
       });
 
-      const latencyMs = Date.now() - startedAt;
 
       if (!response.ok) {
         this.safeLog(
@@ -390,8 +415,10 @@ export class OutboundLlmClient {
         };
       }
 
-      const json: unknown = await response.json();
-      const content = extractResponseContent(this.endpoint.kind, targetUrl, json);
+      const mime = response.headers.get("content-type") ?? "";
+      const content = request.onText && response.body && /event-stream|ndjson/.test(mime)
+        ? await readAssistantStream(response.body, isOllamaNative, request.onText)
+        : extractResponseContent(this.endpoint.kind, targetUrl, await response.json());
       if (!content) {
         this.safeLog(
           `[llm] invalid response shape from ${targetUrl} for role=${request.role}`,
@@ -410,7 +437,7 @@ export class OutboundLlmClient {
         content,
         model: this.endpoint.model,
         destination,
-        latencyMs,
+        latencyMs: Date.now() - startedAt,
       };
     } catch (err) {
       if (didTimeout()) {

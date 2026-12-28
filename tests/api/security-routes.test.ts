@@ -24,6 +24,9 @@ import { GET as getCards } from "@/app/api/cards/route";
 import { GET as getCheatsheets } from "@/app/api/cheatsheets/route";
 import { GET as getHistory } from "@/app/api/history/route";
 import { GET as getSettings, POST as postSettings } from "@/app/api/settings/route";
+import { POST as postImport } from "@/app/api/import/route";
+import { POST as postSignIn } from "@/app/api/chatgpt/route";
+import { POST as postClaude } from "@/app/api/claude/route";
 import { GET as getExport } from "@/app/api/export/route";
 import { POST as postSync } from "@/app/api/sync/route";
 import { POST as postStartSession } from "@/app/api/sessions/route";
@@ -117,6 +120,9 @@ describe("BFF API security & mutating route guards", () => {
     invoke: (req: Request) => Promise<Response>;
     body?: Record<string, unknown>;
   }> = [
+    { name: "POST /api/import", path: "/api/import", invoke: postImport, body: {} },
+    { name: "POST /api/chatgpt", path: "/api/chatgpt", invoke: postSignIn, body: {} },
+    { name: "POST /api/claude", path: "/api/claude", invoke: postClaude, body: {} },
     { name: "POST /api/sync", path: "/api/sync", invoke: (r) => postSync(r), body: {} },
     {
       name: "POST /api/sessions",
@@ -477,6 +483,14 @@ describe("BFF API security & mutating route guards", () => {
 
     const expRes = await getExport(makeRequest("/api/export"));
     expect(expRes.status).toBe(200);
+    const backup = await expRes.json();
+    backup.sessions = [];
+    const damaged = await postImport(makeRequest("/api/import", {
+      method: "POST", origin: LOCAL_ORIGIN, cookie: sessionCookie, csrf: csrfToken,
+      body: { backup, replace: true },
+    }));
+    expect(damaged.status).toBe(400);
+    expect((await testContainer.app.getSessionDetail(sid)).session.id).toBe(sid);
     expect(expRes.headers.get("content-type")).toContain("application/json");
   });
 });

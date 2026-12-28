@@ -58,6 +58,7 @@ export interface CommandCenterData {
     dueCount: number;
     activeWeaknesses: number;
     totalCompletedSessions: number;
+    hotPassed: number;
   };
 }
 
@@ -110,11 +111,11 @@ export function cardTypeRoute(type: CardType, sessionId?: string): string {
 export function formatPrivacyLabel(policy: PrivacyPolicy): string {
   switch (policy) {
     case "local_only":
-      return "Local Only";
+      return "On this device";
     case "cloud_minimal":
-      return "Cloud Minimal";
+      return "Current answer";
     case "cloud_full":
-      return "Cloud Full";
+      return "With conversation";
   }
 }
 

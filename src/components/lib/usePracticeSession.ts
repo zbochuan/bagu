@@ -1,8 +1,10 @@
 "use client";
+// @see doc/subsystems/web-arenas.md
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { FsrsRating, HintTier, SessionRecord } from "@/core/contracts";
 import type { ManualAssessmentDraft } from "@/components/coding/DebriefPanel";
+import type { AssistantTask } from "./AssistantProgress";
 import type { SessionDetailData } from "./ui-types";
 import { apiGet, apiPost } from "./api-client";
 
@@ -26,6 +28,16 @@ export function usePracticeSession(sessionId: string) {
   const locked = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null);
   const stage = data?.session.stage;
+  const [task, setTask] = useState<AssistantTask | null>(null);
+  const [retry, setRetry] = useState<{ action: Action; fields: Record<string, unknown> } | null>(null);
+  const active = useRef<AbortController | null>(null);
+  const firstPaint = useRef<number | null>(null);
+  useEffect(() => {
+    if (task?.text && firstPaint.current === null) {
+      firstPaint.current = performance.now();
+      performance.measure("assistant.first-visible", { start: task.start, end: firstPaint.current });
+    }
+  }, [task]);
 
   function restore(detail: SessionDetailData) {
     const { draftCode, draftAnswer, assistLevel, version: current, elapsedSeconds } = detail.session;
@@ -44,6 +56,7 @@ export function usePracticeSession(sessionId: string) {
       });
     return () => {
       controller.abort();
+      active.current?.abort();
       clearTimeout(timer.current);
     };
   }, [url]);
@@ -85,6 +98,7 @@ export function usePracticeSession(sessionId: string) {
 
   function edit(change: Partial<Draft>) {
     if (locked.current || stage === "COMPLETED" || stage === "PAUSED") return;
+    setRetry(null);
     dirty.current = { ...(dirty.current ?? draft), ...change };
     setDraft(dirty.current);
     setLastSavedAt(null);
@@ -99,22 +113,68 @@ export function usePracticeSession(sessionId: string) {
     if (stage === "PAUSED" && action !== "resume") return;
     locked.current = true;
     setPending(action);
+    setRetry(null);
+    const assistant = action === "hint" || action === "answer" || (action === "evaluate" && !fields.preferManual);
+    const controller = new AbortController();
+    active.current = controller;
+    const operationId = crypto.randomUUID();
+    let start = 0;
+    let expected = 0;
+    let committed = false;
     setError(null);
     if (action === "hint") setHintLoading(fields.tier as HintTier);
     try {
       await flush();
+      expected = version.current;
+      if (assistant) {
+        start = performance.now();
+        performance.mark("assistant.start", { startTime: start });
+        firstPaint.current = null;
+        setTask({ action, start, phase: "starting", text: "" });
+      }
       const result = await apiPost<{ stale?: boolean; session: SessionRecord }>(url + "/" + action, {
         ...fields,
+        ...(assistant ? { operationId } : {}),
         [action === "complete" ? "expectedSessionVersion" : "expectedVersion"]: version.current,
-      });
+      }, assistant ? {
+        signal: controller.signal,
+        onEvent: event => setTask(prev => prev && {
+          ...prev, text: prev.text + (event.text ?? ""), phase: event.phase ?? prev.phase,
+        }),
+      } : undefined);
+      committed = true;
       if (result.stale) throw new Error("Session changed. Reload to review the latest draft.");
-      version.current = result.session.version;
       const detail = await apiGet<SessionDetailData>(url);
       restore(detail);
+      if (assistant) performance.measure("assistant.complete", { start });
       return detail;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Session update failed");
+      if (start) performance.measure(controller.signal.aborted ? "assistant.cancelled" : "assistant.failed", { start });
+      if (assistant && expected && !committed) {
+        // A disconnect can race the final commit. Reconcile before offering
+        // retry, and never re-submit an answer that reached the transcript.
+        let latest = await apiGet<SessionDetailData>(url).catch(() => null);
+        for (let i = 0; latest?.session.pendingOperationId === operationId && i < 10; i++) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          latest = await apiGet<SessionDetailData>(url).catch(() => null);
+        }
+        if (latest && !latest.session.pendingOperationId &&
+          latest.messages.length === data.messages.length && latest.session.assistLevel === draft.assistLevel &&
+          latest.session.stage === stage && latest.session.debriefSummaryJson === data.session.debriefSummaryJson &&
+          latest.session.draftCode === draft.draftCode && latest.session.draftAnswer === draft.draftAnswer) {
+          version.current = latest.session.version;
+          setData(latest);
+          setRetry({ action, fields });
+        } else {
+          setError("Session changed or still processing. Reload to check the latest result.");
+          return;
+        }
+      }
+      setError(controller.signal.aborted ? "Cancelled. Your draft is saved." :
+        err instanceof Error ? err.message : "Session update failed");
     } finally {
+      active.current = null;
+      setTask(null);
       locked.current = false;
       setPending(null);
       setHintLoading(null);
@@ -123,12 +183,16 @@ export function usePracticeSession(sessionId: string) {
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
-    const answer = draft.draftAnswer.trim();
-    if (answer) return command("answer", { answer });
+    const answer = draft.draftAnswer;
+    if (answer.trim()) return command("answer", { answer });
   }
 
   return {
     data, draft, edit, command, error: error ?? saveError, elapsedSeconds, savingDraft, lastSavedAt,
+    progress: {
+      task, cancel: () => active.current?.abort(),
+      retry: retry ? () => void command(retry.action, retry.fields) : null,
+    },
     loading: !data && !error,
     busy: pending !== null,
     running: pending === "run",

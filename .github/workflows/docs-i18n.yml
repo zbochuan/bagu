@@ -21,20 +21,29 @@ on:
       - "scripts/translation-markdown.mjs"
       - ".github/workflows/docs-i18n.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-translation-pairing:
     name: Verify EN/ZH Documentation Parity
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: 24
 
       - name: Verify bilingual triplets, structure, and section hashes
         run: node scripts/verify-translation-pairing.mjs
@@ -42,16 +51,19 @@ jobs:
       - name: Guard PR bilingual triplet completeness
         if: github.event_name == 'pull_request'
         shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           export CHANGED_FILES
-          CHANGED_FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}")
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
           echo "Changed files:"
           echo "$CHANGED_FILES"
 
           node -e '
             const changed = new Set((process.env.CHANGED_FILES || "").split("\n").filter(Boolean));
-            const exempt = new Set(["doc/i18n/terminology.md"]);
+            const exempt = new Set(["doc/i18n/terminology.md", "doc/code-doc-sync.yaml"]);
             const touchedBases = new Map();
 
             for (const f of changed) {

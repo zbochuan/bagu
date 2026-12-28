@@ -1,0 +1,48 @@
+# CI 与文档双向治理子系统
+
+[English](ci-and-governance.md) | 中文
+
+**ci-and-governance** 子系统负责执行 500 行文件上限、中英文双语一致性、代码与文档双向同步校验，以及 [ADR-0003](../ADR/0003-bilingual-documentation-parity-contract.zh.md) 和 [ADR-0009](../ADR/0009-bidirectional-doc-code-sync-and-ci-gates.zh.md) 定义的 GitHub Actions 流水线。
+
+## 1. 归属源码范围
+
+- **并行门禁调度器与扫描基础库**：`scripts/run-doc-gates.mjs`、`scripts/doc-sync-shared.mjs`、`scripts/ts-source-scan.mjs`、`scripts/translation-markdown.mjs`
+- **专项校验门禁**：`scripts/check-file-lines.mjs`、`scripts/verify-translation-pairing.mjs`、`scripts/verify-doc-links.mjs`、`scripts/verify-doc-catalog.mjs`、`scripts/verify-type-equiv.mjs`、`scripts/verify-doc-typecheck.mjs`、`scripts/verify-doc-code-coupling.mjs`
+- **归属与契约清单**：`scripts/doc-code-map.json`、`scripts/type-equiv.manifest.json`、`package.json`
+- **GitHub Actions 工作流**：`.github/workflows/ci.yml`、`.github/workflows/doc-code-sync.yml`、`.github/workflows/docs-i18n.yml`
+
+## 2. 门禁执行矩阵
+
+`pnpm run doc:sync` 并行执行以下七项确定性校验：
+
+| 门禁标识 | 执行脚本 | 阻断条件 |
+| :--- | :--- | :--- |
+| `file-lines` | `scripts/check-file-lines.mjs` | 任意非锁文件文本超过 500 行 |
+| `translation-pairing` | `scripts/verify-translation-pairing.mjs` | 缺失中英文或 YAML 兄弟文件、结构不对称或 `.i18n.yaml` 章节哈希未重签发 |
+| `doc-links` | `scripts/verify-doc-links.mjs` | Markdown 相对链接或锚点失效、含 `#L123` 行号引用、行内仓库路径不存在、源码 `doc/` 引用失效或入口缺少 `@see` 标注 |
+| `doc-catalog` | `scripts/verify-doc-catalog.mjs` | 代码与 `doc/architecture.zh.md` 在 API 路由、HTTP 方法、页面、SQLite 表字段、脚本、题卡数量或源码归属上出现任何偏差 |
+| `type-equiv` | `scripts/verify-type-equiv.mjs` | 任意 `ts type-equiv` 代码块与 TypeScript 源码声明或 1:1 清单不一致 |
+| `doc-typecheck` | `scripts/verify-doc-typecheck.mjs` | 任意 `ts check` 代码块无法通过 `tsconfig.json` 的 `tsc --noEmit` 类型检查 |
+| `doc-code-coupling` | `scripts/verify-doc-code-coupling.mjs` | 改了子系统代码未改配对文档、改了文档未改配对代码，或未重签发 `doc/code-doc-sync.yaml` |
+
+## 3. 开发者协同工作流
+
+```bash
+# 1. 同步修改源码与配对的中英文文档
+# 2. 一键重签发全部 .i18n.yaml 记录与 doc/code-doc-sync.yaml 账本
+pnpm run doc:sync:stamp
+
+# 3. 在本地运行与 CI 完全一致的并行门禁图
+pnpm run doc:sync
+```
+
+若某次提交确属不改变外部行为的纯内部重构或纯文案错别字修正，无需改动另一侧文件时，可在 Git 提交说明末尾添加具名声明，例如 `Doc-Sync-Ack: runner-and-privacy -- internal variable rename with no contract or behavior change`。结构、契约等价、目录双射、链接与代码片段编译门禁不接受任何豁免。
+
+## 4. 可编译调用示例
+
+```ts check
+import { SafeIdentifierSchema } from "@/core/contracts/common";
+
+const subsystemId = SafeIdentifierSchema.parse("ci-and-governance");
+void subsystemId;
+```

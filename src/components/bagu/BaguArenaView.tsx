@@ -17,10 +17,11 @@ import { DifficultyBadge } from "@/components/ui/Badges";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { DebriefPanel } from "@/components/coding/DebriefPanel";
 
+import { AssistantProgress } from "@/components/lib/AssistantProgress";
 import { usePracticeSession } from "@/components/lib/usePracticeSession";
 export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const {
-    data, draft, edit, command, error, loading, busy, sending, hintLoading, evaluating,
+    data, draft, edit, command, error, loading, busy, progress, sending, hintLoading, evaluating,
     completing, submit: handleSubmitAnswer, handleHint, handlePauseResume,
     handleEvaluate, handleComplete,
   } = usePracticeSession(sessionId);
@@ -60,9 +61,9 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const userTurnCount = data.messages.filter((m) => m.role === "user").length;
 
   return (
-    <div inert={busy} className="mx-auto w-full max-w-4xl px-6 py-6 space-y-5">
+    <div className="mx-auto w-full max-w-4xl px-6 py-6 space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+      <div inert={busy} className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/bagu"
@@ -149,9 +150,11 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         ))}
       </div>
 
+      <AssistantProgress {...progress} />
+
       {/* Answer Input */}
       {!isCompleted ? (
-        <form
+        <form inert={busy}
           onSubmit={(e) => void handleSubmitAnswer(e)}
           className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3"
         >
@@ -207,7 +210,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
 
       {/* Checklist Diff & Debrief */}
       {showDebrief ? (
-        <div className="rounded-xl border border-border-subtle bg-surface p-5">
+        <div inert={busy} className="rounded-xl border border-border-subtle bg-surface p-5">
           <DebriefPanel
             mode={session.mode}
             rubric={snapshot.payload.rubric}

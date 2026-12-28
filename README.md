@@ -4,7 +4,7 @@ English | [中文](README.zh.md)
 
 **bagu** is a local-first workspace for AI engineering interview practice. Implement self-attention in NumPy, run it against mask and shape tests, then explain your choices and schedule a review with FSRS.
 
-**v0.1 alpha** includes 20 cards and 3 reference sheets. You can complete a session without a model or API key. The default application uses built-in questions and a static rubric. Settings saves model provider details, but the examiner and evaluator do not yet use them.
+**v0.1 alpha** includes 116 cards and 3 reference sheets. You can complete a session without a model or API key. The default application uses built-in questions and a static rubric. The [Coding Arena](http://127.0.0.1:3000/coding) opens on the [LeetCode Hot 100](https://leetcode.cn/studyplan/top-100-liked/). Search by number or English or Chinese title, filter by topic and difficulty, and track local practice passes.
 
 ## Quick start
 
@@ -23,18 +23,28 @@ Open [the Command Center](http://127.0.0.1:3000). After editing cards in [conten
 
 ## Your first practice session
 
-1. **Choose a card.** Open [Coding Arena](http://127.0.0.1:3000/coding), search for `attention.self`, select **Practice** and click **Start**. Learning Mode lets you consult the solution and skips FSRS grading.
+1. **Choose a card.** Open [Coding Arena](http://127.0.0.1:3000/coding), select **AI coding** and search for `attention.self`, select **Practice** and click **Start**. Learning Mode lets you consult the solution and skips FSRS grading.
 2. **Write and test.** CodeMirror 6 supports Vim and three assistance levels. Click **Run Code** to see each case. Code, draft replies and test results survive a reload after saving.
 3. **Explain your approach.** Answer the follow-up after the tests pass. If you get stuck, choose **Give Up / Reveal Solution** to save your attempt and open Guided Review.
 4. **Review and schedule.** Choose **Offline / Static Rubric**, grade each criterion and leave anything untested unassessed. Confirm a recall rating to update FSRS, or finish without changing the schedule.
 
 The [Bagu Grilling Arena](http://127.0.0.1:3000/bagu) supports written answers and follow-ups. [Syntax Drills](http://127.0.0.1:3000/drills) cover short Python and NumPy tasks. Use [History](http://127.0.0.1:3000/history) to reopen sessions or delete raw evidence while keeping your review schedule.
 
+New cards enter the review queue after their first rating. Each algorithm exercise has local examples, a Python solution and a link to the original problem. The examples are independent practice checks. Some tasks use adapters for nodes, in-place mutation or a sequence of operations.
+
+## Assistant and backups
+
+[Settings](http://127.0.0.1:3000/settings) defaults to **Offline**. Under **Interview assistant**, choose **ChatGPT subscription** with a current [Codex CLI](https://developers.openai.com/codex/auth/) or **Claude subscription** with [Claude Code](https://code.claude.com/docs/en/setup). Install the tool on the machine running Bagu. If needed, set its path with `BAGU_CODEX_BIN` or `BAGU_CLAUDE_BIN` and restart. Bagu detects existing logins. Otherwise click **Sign in**, follow the tool’s browser link on the same machine, choose what to share and click **Save Settings**. The official tool manages credentials. Plan access and limits apply. Choosing Offline stops sharing without signing out of the tool.
+
+Hints and follow-ups appear as text arrives. **Cancel** keeps the saved draft. **Retry** starts a new attempt. Grading displays progress and checks the full response and evidence before showing results. The first sharing option sends the current problem, rubric, code, answer, verdict and evidence IDs. The second also allows conversation and assistance history for this session. Manual grading stays local.
+
+**Export all records** downloads an unencrypted JSON file containing all saved sessions, drafts, test runs, messages, assessments, review logs and schedules, weaknesses, settings and card snapshots. Keep your Markdown sources and cheatsheets separately. **Import JSON** previews a complete backup and requires confirmation before replacing the database. Close other practice tabs. Bagu requests a download of your current data before restoring and resets the assistant to offline. Only restore trusted files because they can contain Python code. Earlier partial exports lack the snapshots required for recovery.
+
 ## Current scope and roadmap
 
 | Stage | Product scope |
 | :--- | :--- |
-| v0.1 alpha | 6 AI coding cards, 4 algorithms, 6 theory questions and 4 syntax drills. Includes a daily queue, local testing, draft recovery, manual review and FSRS. |
+| v0.1 alpha | 6 AI coding cards, 100 algorithms, 6 theory questions and 4 syntax drills. Includes a daily queue, local testing, draft recovery, manual review and FSRS. |
 | v0.2 | Automatic Syntax Drill suggestions, cross-card skill profiles, Mock Interview Mode and daily plans based on time, target role and interview date. |
 | v0.3 | AI-assisted Intake with review before publication, skill radar, activity heatmap and workload forecasts. |
 
@@ -51,8 +61,9 @@ Next.js and TypeScript serve the workspace. Markdown and YAML in `content/` defi
 | [ADR-0006](doc/ADR/0006-runner-trust-boundary-and-data-privacy.md) | Trusted local Python/NumPy/PyTorch execution, tensor checks and opt-in cloud access. A virtual environment only isolates dependencies. |
 | [ADR-0007](doc/ADR/0007-rubrics-evidence-and-evaluation.md) | Rubrics, evidence, user corrections and evaluation regression tests. |
 | [ADR-0008](doc/ADR/0008-content-revisions-and-index-sync.md) | Stable IDs, revision snapshots, archival and candidate publication. |
+| [ADR-0009](doc/ADR/0009-bidirectional-doc-code-sync-and-ci-gates.md) | Bidirectional code-documentation coupling, contract equivalence and parallel CI gates. |
 
-See the [full ADR index](doc/ADR/README.md) for the [original product design](doc/ADR/0001-product-shape-and-examiner-centric-workspace.md), [technical baseline](doc/ADR/0002-local-first-dual-store-and-core-architecture.md) and [bilingual documentation contract](doc/ADR/0003-bilingual-documentation-parity-contract.md).
+See the [system architecture catalog](doc/architecture.md), [subsystem reference pages](doc/subsystems/README.md), and the [full ADR index](doc/ADR/README.md) for the [original product design](doc/ADR/0001-product-shape-and-examiner-centric-workspace.md), [technical baseline](doc/ADR/0002-local-first-dual-store-and-core-architecture.md) and [bilingual documentation contract](doc/ADR/0003-bilingual-documentation-parity-contract.md).
 
 ## Development and CI
 
@@ -68,15 +79,15 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-[Application CI](.github/workflows/ci.yml) runs on pushes and pull requests. Each text file may contain up to 500 lines, including blanks and comments. The generated lockfiles `pnpm-lock.yaml` and `runner/uv.lock` are exempt.
+[Application CI](.github/workflows/ci.yml) and [Doc-Code Bidirectional Sync CI](.github/workflows/doc-code-sync.yml) run on pushes and pull requests. Each text file may contain up to 500 lines, including blanks and comments. The generated lockfiles `pnpm-lock.yaml` and `runner/uv.lock` are exempt.
 
-## Check the documentation
+## Check documentation and code sync
 
 ```bash
-# Check all document pairs and section hashes
-pnpm run verify-translation-pairing
+# Run all 7 bidirectional doc-code and bilingual gates in parallel
+pnpm run doc:sync
 
-# After editing both languages, regenerate records and check again
-pnpm run verify-translation-pairing --write
-pnpm run verify-translation-pairing
+# After updating paired code and EN/ZH docs, re-stamp records and verify
+pnpm run doc:sync:stamp
+pnpm run doc:sync
 ```

@@ -1,3 +1,4 @@
+// @see doc/subsystems/runner-and-privacy.md
 import crypto from "node:crypto";
 
 export const SESSION_COOKIE_NAME = "bagu_sid";

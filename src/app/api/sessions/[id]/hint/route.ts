@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { assistantResponse } from "@/app/api/_lib/assistant";
 import { z } from "zod";
 import { getAppContainer } from "@/application";
 import { HintTierSchema } from "@/core/contracts";
@@ -42,13 +42,13 @@ export async function POST(
       });
       expectedVersion = checkpoint.version;
     }
-    const result = await app.requestHint({
+    return await assistantResponse(request, options => app.requestHint({
+      ...options,
       expectedVersion,
       sessionId: id,
       tier: body.tier,
       operationId: body.operationId,
-    });
-    return NextResponse.json(result);
+    }));
   } catch (err) {
     return handleApiError(err);
   }

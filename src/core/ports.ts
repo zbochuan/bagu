@@ -1,3 +1,5 @@
+// @see doc/subsystems/session-and-scheduling.md
+import type { WorkspaceBackup } from "./contracts/backup";
 import type {
   AppSettingsRecord,
   AssessmentRecord,
@@ -14,6 +16,7 @@ import type {
   FsrsStateRecord,
   ObservationRecord,
   PrivacyPolicy,
+  ProviderConfig,
   ReviewItem,
   ReviewItemStatus,
   RunnerRequest,
@@ -59,9 +62,11 @@ export interface FsrsPort {
 }
 
 export interface LlmAdapterOptions {
+  provider?: ProviderConfig;
   effectivePolicy: PrivacyPolicy;
   sessionId?: string;
   signal?: AbortSignal;
+  onText?: (delta: string) => void;
 }
 
 export interface LlmExaminerPort {
@@ -133,6 +138,8 @@ export interface FsrsRepository {
 }
 
 export interface SessionRepository {
+  countCompleted(): Promise<number>;
+  passedCardIds(): Promise<string[]>;
   listIdsUpdatedThrough(cutoffIso: string): Promise<string[]>;
   findById(sessionId: string): Promise<SessionRecord | null>;
   findActive(): Promise<SessionRecord | null>;
@@ -187,6 +194,10 @@ export interface SyncMetaRepository {
 }
 
 export interface RepositoryBundle {
+  backup: {
+    read(exportedAt: string): Promise<WorkspaceBackup>;
+    replace(data: WorkspaceBackup): Promise<void>;
+  };
   cards: CardRepository;
   snapshots: CardSnapshotRepository;
   skills: SkillRepository;

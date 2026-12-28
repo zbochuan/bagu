@@ -1,0 +1,127 @@
+# Session and Scheduling Subsystem
+
+English | [中文](session-and-scheduling.zh.md)
+
+The **session-and-scheduling** subsystem governs attempt state transitions, optimistic concurrency checkpoints, single-shot completion transactions, `ts-fsrs` spaced-repetition scheduling, SQLite repositories, and full workspace JSON backups ([ADR-0004](../ADR/0004-card-skill-review-item-and-assessment.md), [ADR-0005](../ADR/0005-session-lifecycle-and-recovery.md)).
+
+## 1. Owned Source Scope
+
+- **Core Contracts & Ports**: `src/core/contracts/common.ts`, `src/core/contracts/session.ts`, `src/core/contracts/backup.ts`, `src/core/ports.ts`
+- **Domain Engines**: `src/core/session/fsm.ts`, `src/core/scheduling/policy.ts`
+- **Application Services**: `src/application/sessions.ts`, `src/application/execution.ts`, `src/application/completion.ts`, `src/application/queries.ts`, `src/application/workspace.ts`, `src/application/container.ts`
+- **SQLite & FSRS Adapters**: `src/infrastructure/db/schema.ts`, `src/infrastructure/db/client.ts`, `src/infrastructure/db/repositories/unit-of-work.ts`, `src/infrastructure/db/repositories/backup.ts`, `src/infrastructure/fsrs/ts-fsrs-adapter.ts`
+- **BFF Endpoints**: `src/app/api/sessions/route.ts`, `src/app/api/command-center/route.ts`, `src/app/api/history/route.ts`, `src/app/api/export/route.ts`, `src/app/api/import/route.ts`, `src/app/api/evidence/delete/route.ts`, `src/app/api/weaknesses/[id]/route.ts`
+
+## 2. Authoritative Contracts
+
+Source: `src/core/contracts/common.ts`
+
+```ts type-equiv
+const SessionStageSchema = z.enum([
+  "CODING",
+  "FOLLOW_UP",
+  "PROMPT",
+  "DRILL_DOWN",
+  "CHECKLIST_DIFF",
+  "GUIDED_REVIEW",
+  "DEBRIEF",
+  "PAUSED",
+  "COMPLETED",
+]);
+type SessionStage = z.infer<typeof SessionStageSchema>;
+
+const FsrsRatingSchema = z.enum(["again", "hard", "good", "easy"]);
+type FsrsRating = z.infer<typeof FsrsRatingSchema>;
+```
+
+Source: `src/core/session/fsm.ts`
+
+```ts type-equiv
+const ALLOWED_TRANSITIONS: Record<SessionStage, readonly SessionStage[]> = {
+  CODING: ["CODING", "FOLLOW_UP", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  FOLLOW_UP: ["FOLLOW_UP", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  PROMPT: ["PROMPT", "DRILL_DOWN", "CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  DRILL_DOWN: ["DRILL_DOWN", "CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  CHECKLIST_DIFF: ["CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
+  GUIDED_REVIEW: ["GUIDED_REVIEW", "CODING", "PROMPT", "DEBRIEF", "PAUSED"],
+  DEBRIEF: ["DEBRIEF", "GUIDED_REVIEW", "COMPLETED", "PAUSED"],
+  PAUSED: [
+    "CODING",
+    "FOLLOW_UP",
+    "PROMPT",
+    "DRILL_DOWN",
+    "CHECKLIST_DIFF",
+    "GUIDED_REVIEW",
+    "DEBRIEF",
+  ],
+  COMPLETED: [],
+};
+```
+
+Source: `src/core/ports.ts`
+
+```ts type-equiv
+interface FsrsPort {
+  readonly schedulerVersion: string;
+  readonly schedulerConfigJson: string;
+  createInitialState(reviewItemId: string, now: Date): FsrsStateRecord;
+  schedule(
+    current: FsrsStateRecord,
+    rating: FsrsRating,
+    now: Date,
+  ): FsrsScheduleResult;
+  previewRatings(
+    current: FsrsStateRecord,
+    now: Date,
+  ): Record<FsrsRating, FsrsScheduleResult>;
+}
+```
+
+Source: `src/core/contracts/backup.ts`
+
+```ts type-equiv
+const BackupSchema = z.strictObject({
+  format: z.literal("bagu-workspace"),
+  version: z.literal(1),
+  exportedAt: z.iso.datetime(),
+  settings: AppSettingsRecordSchema,
+  skills: z.array(SkillRecordSchema),
+  cards: z.array(CardRecordSchema),
+  snapshots: z.array(CardSnapshotRecordSchema),
+  reviewItems: z.array(ReviewItemSchema),
+  fsrsStates: z.array(FsrsStateRecordSchema),
+  fsrsReviewLogs: z.array(FsrsReviewLogRecordSchema),
+  sessions: z.array(SessionRecordSchema),
+  observations: z.array(ObservationRecordSchema),
+  messages: z.array(ExaminerMessageRecordSchema),
+  assessments: z.array(AssessmentRecordSchema),
+  weaknesses: z.array(WeaknessItemRecordSchema),
+  syncMeta: z.array(SyncMetaRecordSchema),
+});
+type WorkspaceBackup = z.infer<typeof BackupSchema>;
+```
+
+## 3. Lifecycle, Scheduling, and Backup Rules
+
+1. **Optimistic Concurrency & Async Freshness**: Every session mutation increments `sessions.version`. Out-of-transaction runner and assistant calls pin `(pending_operation_id, version)` and discard stale replies.
+2. **Idempotent Single-Shot Completion**: `completeSession` runs inside `UnitOfWorkPort.runInTransaction`. `uq_fsrs_review_logs_session_item` guarantees at most one FSRS update per `(session_id, review_item_id)`. Learning Mode and solution-exposed attempts guard recall upgrades via `evaluateRatingPolicy` in `src/core/scheduling/policy.ts`.
+3. **Atomic Full-Workspace Backup**: Export emits `bagu-workspace` v1 JSON including card snapshots; import validates referential integrity, resets active cloud assistant connections to `local_only`, and swaps all tables in one SQLite transaction.
+
+## 4. Verified Usage Example
+
+```ts check
+import { canTransition, initialStageForCardType, resolveTransitionAfterRun } from "@/core/session";
+import { evaluateRatingPolicy } from "@/core/scheduling";
+
+const startStage = initialStageForCardType("ai_coding");
+const nextStage = resolveTransitionAfterRun("ai_coding", "AC", startStage);
+const allowed = canTransition(nextStage, "DEBRIEF");
+const policyCheck = evaluateRatingPolicy({
+  mode: "practice",
+  targetReviewItemId: "ri_card_attention.self",
+  requestedRating: "good",
+  solutionExposed: true,
+});
+void allowed;
+void policyCheck.effectiveRating;
+```

@@ -2,21 +2,21 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Download,
   Loader2,
   Plus,
   RefreshCw,
   Save,
   Settings as SettingsIcon,
-  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import type {
   AppSettingsRecord,
-  PrivacyPolicy,
   ProviderConfig,
 } from "@/core/contracts";
 import { apiGet, apiPost } from "@/components/lib/api-client";
+import { SubscriptionConnection } from "./SubscriptionConnection";
+import { subscriptions, isSubscription } from "@/core/subscriptions";
+import { BackupPanel } from "./BackupPanel";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 
 export function SettingsView() {
@@ -52,6 +52,10 @@ export function SettingsView() {
     setError(null);
     setMessage(null);
     try {
+      const selected = settings.providers.find(p => p.providerId === settings.activeProviderId);
+      if (selected && isSubscription(selected.kind) && (await apiGet<{ status: string }>("/api/" + selected.kind)).status !== "connected") {
+        throw new Error(`Sign in with ${subscriptions[selected.kind].name} before saving, or choose Offline.`);
+      }
       const updated = await apiPost<AppSettingsRecord>("/api/settings", {
         privacyPolicy: settings.privacyPolicy,
         defaultMode: settings.defaultMode,
@@ -59,7 +63,10 @@ export function SettingsView() {
         defaultAssistLevel: settings.defaultAssistLevel,
         retentionDays: settings.retentionDays,
         activeProviderId: settings.activeProviderId,
-        providers: settings.providers,
+        providers: settings.providers.map(p => ({
+          ...p, optedIn: p.providerId === selected?.providerId,
+          optedInAt: p.providerId === selected?.providerId ? new Date().toISOString() : null,
+        })),
         vimEnabled: settings.vimEnabled,
       });
       setSettings(updated);
@@ -121,7 +128,8 @@ export function SettingsView() {
     setSettings({
       ...settings,
       providers: [...settings.providers, next],
-      activeProviderId: settings.activeProviderId ?? id,
+      activeProviderId: id,
+      privacyPolicy: kind === "local_ollama" ? "local_only" : "cloud_minimal",
     });
   };
 
@@ -141,22 +149,34 @@ export function SettingsView() {
     setSettings({
       ...settings,
       providers,
+      privacyPolicy: settings.activeProviderId === id ? "local_only" : settings.privacyPolicy,
       activeProviderId:
         settings.activeProviderId === id
-          ? (providers[0]?.providerId ?? null)
+          ? null
           : settings.activeProviderId,
     });
   };
 
-  if (loading || !settings) {
+  if (!settings) {
     return (
       <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
         <Loader2 className="h-4 w-4 animate-spin mr-2" />
-        Loading settings...
+        {loading ? "Loading settings..." : error}
       </div>
     );
   }
 
+  const active = settings.providers.find(p => p.providerId === settings.activeProviderId);
+  const selectProvider = (provider: ProviderConfig | null) => {
+    setMessage(null);
+    setError(null);
+    setSettings({
+      ...settings, activeProviderId: provider?.providerId ?? null,
+      privacyPolicy: !provider || provider.kind === "local_ollama" ? "local_only" : "cloud_minimal",
+      providers: provider && !settings.providers.includes(provider)
+        ? [...settings.providers, provider] : settings.providers,
+    });
+  };
   return (
     <div className="mx-auto w-full max-w-4xl px-6 py-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
@@ -166,7 +186,7 @@ export function SettingsView() {
             Settings &amp; Privacy
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">
-            Control outbound privacy policy, LLM endpoints, retention, and local backups.
+            Choose how to practice and back up your records.
           </p>
         </div>
         <button
@@ -192,149 +212,145 @@ export function SettingsView() {
         </div>
       ) : null}
 
-      {/* Privacy Policy */}
-      <section className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-pass" />
-          <h2 className="text-sm font-semibold text-fg-primary">
-            Data Privacy Policy
-          </h2>
-        </div>
+      <BackupPanel onRestore={async () => { setMessage(null); await load(); }} />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {(
-            [
-              {
-                value: "local_only" as PrivacyPolicy,
-                title: "Local Only (Default)",
-                desc: "Zero outbound network calls. Only loopback (127.0.0.1 / localhost) endpoints or offline static debrief.",
-              },
-              {
-                value: "cloud_minimal" as PrivacyPolicy,
-                title: "Cloud Minimal",
-                desc: "Redacts secrets & local paths. Sends current prompt, rubric, and selected code only (no prior history).",
-              },
-              {
-                value: "cloud_full" as PrivacyPolicy,
-                title: "Cloud Full",
-                desc: "Redacts secrets & local paths. Includes approved history and diagnostics within token budget.",
-              },
-            ] as const
-          ).map((opt) => {
-            const active = settings.privacyPolicy === opt.value;
+      <section className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
+        <h2 className="text-sm font-semibold">Interview assistant</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button type="button" aria-pressed={!active} onClick={() => selectProvider(null)}
+            className="rounded-lg border border-border-strong p-4 text-left aria-pressed:border-accent aria-pressed:bg-accent/10">
+            <span className="block text-sm font-medium">Offline</span>
+            <span className="text-xs text-fg-secondary">Built-in hints and manual grading. Answers stay on this device.</span>
+          </button>
+          {(["chatgpt", "claude"] as const).map(kind => {
+            const { name, cli, baseUrl } = subscriptions[kind];
+            const saved = settings.providers.find(p => p.kind === kind);
             return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setSettings({ ...settings, privacyPolicy: opt.value })}
-                className={`rounded-lg border p-3.5 text-left transition-colors ${
-                  active
-                    ? "border-accent bg-accent/10"
-                    : "border-border-subtle bg-canvas hover:border-border-strong"
-                }`}
-              >
-                <div className="text-xs font-semibold text-fg-primary mb-1">
-                  {opt.title}
-                </div>
-                <p className="text-[11px] text-fg-secondary leading-relaxed">
-                  {opt.desc}
-                </p>
+              <button key={kind} type="button" aria-pressed={active?.kind === kind}
+                onClick={() => selectProvider(saved ?? {
+                  kind, providerId: kind, displayName: name + " subscription",
+                  baseUrl, model: "default", tokenBudget: 6000, optedIn: false, optedInAt: null,
+                })}
+                className="rounded-lg border border-border-strong p-4 text-left aria-pressed:border-accent aria-pressed:bg-accent/10">
+                <span className="block text-sm font-medium">{name} subscription</span>
+                <span className="text-xs text-fg-secondary">Use your plan through {cli}. No API key needed.</span>
               </button>
             );
           })}
         </div>
-      </section>
-
-      {/* Model Endpoints */}
-      <section className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-fg-primary">
-            Model Endpoints (Optional)
-          </h2>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleAddProvider("local_ollama")}
-              className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs text-fg-primary hover:bg-hover"
-            >
-              <Plus className="h-3 w-3" /> Local Ollama
-            </button>
-            <button
-              type="button"
-              onClick={() => handleAddProvider("openai_compatible")}
-              className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs text-fg-primary hover:bg-hover"
-            >
-              <Plus className="h-3 w-3" /> Cloud Endpoint
-            </button>
-          </div>
-        </div>
-
-        {settings.providers.length === 0 ? (
-          <p className="text-xs text-fg-muted rounded-lg border border-border-subtle bg-canvas p-4">
-            No LLM endpoints configured. Bagu operates cleanly in offline/manual static-rubric mode.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {settings.providers.map((p) => (
-              <div
-                key={p.providerId}
-                className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-fg-primary">
-                    <input
-                      type="radio"
-                      name="activeProvider"
-                      checked={settings.activeProviderId === p.providerId}
-                      onChange={() =>
-                        setSettings({ ...settings, activeProviderId: p.providerId })
-                      }
-                    />
-                    {p.displayName}
-                    <span className="font-mono text-[10px] text-fg-muted">({p.kind})</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => removeProvider(p.providerId)}
-                    className="text-fg-muted hover:text-fail"
-                    title="Remove provider"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-mono text-[10px] text-fg-muted mb-1">
-                      Base URL
-                    </label>
-                    <input
-                      type="text"
-                      value={p.baseUrl}
-                      onChange={(e) =>
-                        updateProvider(p.providerId, { baseUrl: e.target.value })
-                      }
-                      className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-mono text-[10px] text-fg-muted mb-1">
-                      Model ID
-                    </label>
-                    <input
-                      type="text"
-                      value={p.model}
-                      onChange={(e) =>
-                        updateProvider(p.providerId, { model: e.target.value })
-                      }
-                      className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+        {active && isSubscription(active.kind) && (
+          <SubscriptionConnection key={active.kind} kind={active.kind} model={active.model}
+            onModel={model => updateProvider(active.providerId, { model })} />
         )}
+        {active && active.kind !== "local_ollama" && (
+          <fieldset className="space-y-2 text-xs">
+            <legend className="mb-2 font-medium">What can Bagu send to {active.displayName}?</legend>
+            {(["cloud_minimal", "cloud_full"] as const).map(policy => (
+              <label className="flex items-start gap-2 text-fg-secondary" key={policy}>
+                <input type="radio" name="sharing" checked={settings.privacyPolicy === policy}
+                  onChange={() => setSettings({ ...settings, privacyPolicy: policy })} />
+                {policy === "cloud_minimal"
+                  ? "Current answer only — problem, rubric, code, answer, test verdict and evidence IDs."
+                  : "Also include conversation and assistance history from this practice session."}
+              </label>
+            ))}
+            <p className="text-fg-muted leading-relaxed">
+              Saving enables sharing when you request AI help, reply to the interviewer or ask for AI grading.
+              Avoid pasting secrets. Choose Offline to stop sharing.
+            </p>
+          </fieldset>
+        )}
+        <details className="space-y-3" open={!!active && !isSubscription(active.kind)}>
+          <summary className="cursor-pointer text-xs text-fg-secondary">Advanced · Ollama and custom providers</summary>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-fg-primary">
+              Custom providers
+            </h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleAddProvider("local_ollama")}
+                className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs text-fg-primary hover:bg-hover"
+              >
+                <Plus className="h-3 w-3" /> Local Ollama
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAddProvider("openai_compatible")}
+                className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs text-fg-primary hover:bg-hover"
+              >
+                <Plus className="h-3 w-3" /> Cloud Endpoint
+              </button>
+            </div>
+          </div>
+
+          {!settings.providers.some(p => !isSubscription(p.kind)) ? (
+            <p className="text-xs text-fg-muted rounded-lg border border-border-subtle bg-canvas p-4">
+              Ollama runs locally. Cloud providers use HTTPS and may bill separately. Set BAGU_LLM_BASE_URL and BAGU_LLM_API_KEY on the server for authenticated requests.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {settings.providers.filter(p => !isSubscription(p.kind)).map((p) => (
+                <div
+                  key={p.providerId}
+                  className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-fg-primary">
+                      <input
+                        type="radio"
+                        name="activeProvider"
+                        checked={settings.activeProviderId === p.providerId}
+                        onChange={() =>
+                          selectProvider(p)
+                        }
+                      />
+                      {p.displayName}
+                      <span className="font-mono text-[10px] text-fg-muted">({p.kind})</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => removeProvider(p.providerId)}
+                      className="text-fg-muted hover:text-fail"
+                      title="Remove provider"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-mono text-[10px] text-fg-muted mb-1">
+                        Base URL
+                      </label>
+                      <input
+                        type="text"
+                        value={p.baseUrl}
+                        onChange={(e) =>
+                          updateProvider(p.providerId, { baseUrl: e.target.value })
+                        }
+                        className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10px] text-fg-muted mb-1">
+                        Model ID
+                      </label>
+                      <input
+                        type="text"
+                        value={p.model}
+                        onChange={(e) =>
+                          updateProvider(p.providerId, { model: e.target.value })
+                        }
+                        className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </details>
       </section>
 
       {/* Workspace Defaults & Retention */}
@@ -412,36 +428,15 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* Data Tools */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface p-5">
-        <div>
-          <h2 className="text-sm font-semibold text-fg-primary">
-            Content Sync &amp; Local Export
-          </h2>
-          <p className="text-xs text-fg-secondary">
-            Rescan local Markdown cards or download your full workspace state as JSON.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={syncing}
-            onClick={() => void handleSync()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-            Sync Content
-          </button>
-          <a
-            href="/api/export"
-            download="bagu-workspace-export.json"
-            className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 px-3 py-1.5 text-xs font-medium text-accent-hover hover:bg-accent/25"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export JSON
-          </a>
-        </div>
-      </section>
+      <div className="flex items-center justify-between gap-4 text-xs text-fg-secondary">
+        <button type="button" disabled={syncing} onClick={handleSync} className="inline-flex items-center gap-2 hover:text-fg-primary">
+          <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> Sync Content
+        </button>
+        <button type="button" onClick={handleSave} disabled={saving}
+          className="rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
+          Save changes
+        </button>
+      </div>
     </div>
   );
 }

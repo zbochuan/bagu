@@ -1,4 +1,7 @@
 "use client";
+// @see doc/subsystems/web-arenas.md
+
+import { streamLines } from "@/core/stream-lines";
 
 let cachedCsrfToken: string | null = null;
 let inflightCsrfPromise: Promise<string> | null = null;
@@ -87,7 +90,10 @@ export async function apiGet<T>(url: string, signal?: AbortSignal): Promise<T> {
 export async function apiPost<T>(
   url: string,
   body?: unknown,
-  options?: { signal?: AbortSignal; retryOnCsrf?: boolean },
+  options?: {
+    signal?: AbortSignal; retryOnCsrf?: boolean;
+    onEvent?: (event: { text?: string; phase?: string }) => void;
+  },
 ): Promise<T> {
   const token = await ensureCsrfToken();
   const res = await fetch(url, {
@@ -95,6 +101,7 @@ export async function apiPost<T>(
     credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
+      ...(options?.onEvent ? { Accept: "application/x-ndjson" } : {}),
       "x-bagu-csrf": token,
     },
     body: body === undefined ? "{}" : JSON.stringify(body),
@@ -117,6 +124,15 @@ export async function apiPost<T>(
 
   if (!res.ok) {
     throw await parseErrorResponse(res);
+  }
+  if (options?.onEvent && res.body && res.headers.get("content-type")?.includes("application/x-ndjson")) {
+    for await (const line of streamLines(res.body)) {
+      const event = JSON.parse(line);
+      if (event.error) throw new Error(event.error);
+      if (event.result) return event.result as T;
+      options.onEvent(event);
+    }
+    throw new Error("The assistant connection ended early.");
   }
   return (await res.json()) as T;
 }

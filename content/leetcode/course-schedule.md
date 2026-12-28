@@ -5,8 +5,8 @@ type: leetcode
 title: Course Schedule (Topological Cycle Detection)
 domain: algorithms
 difficulty: medium
-tags: [graph, topological-sort, bfs, cycle-detection]
-content_revision: 1
+tags: [graph, topological-sort, bfs, cycle-detection, "hot-100", "lc-207", "图论", "课程表", "course-schedule", "depth-first-search", "breadth-first-search", "graph", "topological-sort", "directed-acyclic-graph"]
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:

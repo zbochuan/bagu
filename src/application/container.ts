@@ -1,3 +1,4 @@
+import { configuredClient } from "@/infrastructure/llm/configured-client";
 import type {
   ClockPort,
   FsrsPort,
@@ -45,8 +46,12 @@ export async function createAppContainer(
   const clock = overrides.clock ?? new SystemClock();
   const ids = overrides.ids ?? new RandomIdGenerator();
   const runner = overrides.runner ?? new PythonRunner();
-  const examiner = overrides.examiner ?? new ExaminerAdapter();
-  const evaluator = overrides.evaluator ?? new EvaluatorAdapter();
+  const examiner: LlmExaminerPort = overrides.examiner ?? {
+    respond: (request, options) => new ExaminerAdapter(configuredClient(options.provider)).respond(request, options),
+  };
+  const evaluator: LlmEvaluatorPort = overrides.evaluator ?? {
+    evaluate: (request, options) => new EvaluatorAdapter(configuredClient(options.provider)).evaluate(request, options),
+  };
 
   const app = createBaguApplication({
     repos,

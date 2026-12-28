@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "architectureDocs": [
+    "doc/architecture.md",
+    "doc/architecture.zh.md"
+  ],
+  "subsystems": [
+    {
+      "id": "content-and-cards",
+      "docs": [
+        "doc/subsystems/content-and-cards.md",
+        "doc/subsystems/content-and-cards.zh.md"
+      ],
+      "entrypoints": [
+        "src/core/contracts/card.ts",
+        "src/core/content/index.ts",
+        "src/infrastructure/content/sync.ts"
+      ],
+      "codeGlobs": [
+        "src/core/contracts/card.ts",
+        "src/core/content/**",
+        "src/core/hot100.ts",
+        "src/infrastructure/content/**",
+        "src/app/api/cards/**",
+        "src/app/api/cheatsheets/**",
+        "src/app/api/sync/**"
+      ],
+      "excludeGlobs": []
+    },
+    {
+      "id": "session-and-scheduling",
+      "docs": [
+        "doc/subsystems/session-and-scheduling.md",
+        "doc/subsystems/session-and-scheduling.zh.md"
+      ],
+      "entrypoints": [
+        "src/core/contracts/common.ts",
+        "src/core/contracts/session.ts",
+        "src/core/session/fsm.ts",
+        "src/core/ports.ts",
+        "src/infrastructure/db/schema.ts"
+      ],
+      "codeGlobs": [
+        "src/core/contracts.ts",
+        "src/core/contracts/common.ts",
+        "src/core/contracts/session.ts",
+        "src/core/contracts/backup.ts",
+        "src/core/ports.ts",
+        "src/core/session/**",
+        "src/core/scheduling/**",
+        "src/application/completion.ts",
+        "src/application/container.ts",
+        "src/application/context.ts",
+        "src/application/errors.ts",
+        "src/application/execution.ts",
+        "src/application/facade.ts",
+        "src/application/index.ts",
+        "src/application/ports-defaults.ts",
+        "src/application/queries.ts",
+        "src/application/sessions.ts",
+        "src/application/types.ts",
+        "src/application/workspace.ts",
+        "src/infrastructure/db/**",
+        "src/infrastructure/fsrs/**",
+        "src/app/api/_lib/adapters.ts",
+        "src/app/api/command-center/**",
+        "src/app/api/evidence/**",
+        "src/app/api/export/**",
+        "src/app/api/history/**",
+        "src/app/api/import/**",
+        "src/app/api/sessions/**",
+        "src/app/api/weaknesses/**"
+      ],
+      "excludeGlobs": []
+    },
+    {
+      "id": "runner-and-privacy",
+      "docs": [
+        "doc/subsystems/runner-and-privacy.md",
+        "doc/subsystems/runner-and-privacy.zh.md"
+      ],
+      "entrypoints": [
+        "src/core/contracts/runner.ts",
+        "src/infrastructure/runner/python-runner.ts",
+        "src/infrastructure/security/request-guard.ts",
+        "runner/execute.py"
+      ],
+      "codeGlobs": [
+        "src/core/contracts/runner.ts",
+        "src/core/privacy/**",
+        "src/infrastructure/runner/**",
+        "src/infrastructure/security/**",
+        "src/app/api/_lib/http.ts",
+        "src/app/api/csrf/**",
+        "runner/*.py",
+        "runner/pyproject.toml"
+      ],
+      "excludeGlobs": [
+        "runner/test_*.py"
+      ]
+    },
+    {
+      "id": "examiner-and-assistant",
+      "docs": [
+        "doc/subsystems/examiner-and-assistant.md",
+        "doc/subsystems/examiner-and-assistant.zh.md"
+      ],
+      "entrypoints": [
+        "src/core/contracts/llm.ts",
+        "src/core/subscriptions.ts",
+        "src/application/examiner.ts",
+        "src/application/evaluation.ts"
+      ],
+      "codeGlobs": [
+        "src/core/contracts/llm.ts",
+        "src/core/assessment/**",
+        "src/core/stream-lines.ts",
+        "src/core/subscriptions.ts",
+        "src/application/assistant.ts",
+        "src/application/evaluation.ts",
+        "src/application/examiner.ts",
+        "src/infrastructure/llm/**",
+        "src/app/api/_lib/assistant.ts",
+        "src/app/api/_lib/subscription.ts",
+        "src/app/api/chatgpt/**",
+        "src/app/api/claude/**",
+        "src/app/api/settings/**"
+      ],
+      "excludeGlobs": []
+    },
+    {
+      "id": "web-arenas",
+      "docs": [
+        "doc/subsystems/web-arenas.md",
+        "doc/subsystems/web-arenas.zh.md"
+      ],
+      "entrypoints": [
+        "src/components/lib/api-client.ts",
+        "src/components/lib/usePracticeSession.ts",
+        "src/components/editor/CodeEditor.tsx"
+      ],
+      "codeGlobs": [
+        "src/app/*.tsx",
+        "src/app/*.css",
+        "src/app/bagu/**",
+        "src/app/coding/**",
+        "src/app/drills/**",
+        "src/app/history/**",
+        "src/app/settings/**",
+        "src/components/**",
+        "next.config.ts"
+      ],
+      "excludeGlobs": []
+    },
+    {
+      "id": "ci-and-governance",
+      "docs": [
+        "doc/subsystems/ci-and-governance.md",
+        "doc/subsystems/ci-and-governance.zh.md"
+      ],
+      "entrypoints": [
+        "scripts/run-doc-gates.mjs",
+        "scripts/verify-doc-code-coupling.mjs",
+        "scripts/verify-type-equiv.mjs"
+      ],
+      "codeGlobs": [
+        "scripts/*.mjs",
+        "scripts/*.json",
+        ".github/workflows/*.yml",
+        "package.json"
+      ],
+      "excludeGlobs": []
+    }
+  ]
+}

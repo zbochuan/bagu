@@ -1,3 +1,5 @@
+// @see doc/subsystems/examiner-and-assistant.md
+import { checkAssistant, releaseClaim } from "./assistant";
 import type { DebriefSummary, SessionRecord } from "@/core/contracts";
 import { isOperationReplyFresh, validateCommandGuard } from "@/core/session";
 import {
@@ -23,7 +25,9 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
     async evaluateSession(
       input: EvaluateSessionInput,
     ): Promise<EvaluateSessionResult> {
+      let claim: string | undefined;
       try {
+        input.signal?.throwIfAborted();
         const session = await requireSession(input.sessionId);
         validateCommandGuard({
           session,
@@ -99,6 +103,9 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           session.version,
         );
 
+        claim = operationId;
+        input.onPhase?.("generating");
+
         let evalResult: Awaited<ReturnType<LlmEvaluatorPort["evaluate"]>> | null =
           null;
         let evalError: string | null = null;
@@ -111,7 +118,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
               rubric: snapshot.payload.rubric,
               promptMarkdown: snapshot.payload.prompt_markdown,
               draftCode: session.draftCode || undefined,
-              draftAnswer: session.draftAnswer || undefined,
+              draftAnswer: session.draftAnswer || messages.findLast(m => m.role === "user")?.content,
               transcript: messages
                 .filter((m) => m.role === "examiner" || m.role === "user")
                 .map((m) => ({
@@ -134,7 +141,9 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
               solutionExposed: session.solutionExposed,
             },
             {
+              signal: input.signal,
               effectivePolicy: settings.privacyPolicy,
+              provider: settings.providers.find(p => p.providerId === settings.activeProviderId),
               sessionId: session.id,
             },
           );
@@ -143,6 +152,8 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
             err instanceof Error ? err.message : "Evaluator failed unexpectedly.";
         }
 
+        input.onPhase?.("validating");
+        checkAssistant(input, settings, !evalResult || evalResult.model === "manual-fallback");
         return await unitOfWork.runInTransaction(async (txRepos) => {
           const latest = await requireSession(input.sessionId, txRepos);
           const freshness = isOperationReplyFresh({
@@ -164,7 +175,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           let debrief: DebriefSummary;
           let usedFallback = false;
 
-          if (!evalResult) {
+          if (!evalResult || evalResult.model === "manual-fallback") {
             usedFallback = true;
             debrief = buildStaticRubricDebrief({
               sessionId: latest.id,
@@ -178,7 +189,8 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
               mode: latest.mode,
               hasTargetReviewItem: latest.reviewItemId !== null,
               warnings: [
-                `Evaluator unavailable (${evalError ?? "unknown error"}); fell back to static rubric debrief.`,
+                evalResult?.interview_feedback.reasoning ??
+                  `Evaluator unavailable (${evalError ?? "unknown error"}); fell back to static rubric debrief.`,
               ],
               createdAt: clock.nowIso(),
               nextId: (p) => ids.nextId(p),
@@ -199,6 +211,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
             });
 
             if (!validated.valid) {
+              checkAssistant(input, settings, true);
               usedFallback = true;
               debrief = buildStaticRubricDebrief({
                 sessionId: latest.id,
@@ -257,6 +270,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
             version: latest.version + 1,
             updatedAt: clock.nowIso(),
           };
+          input.signal?.throwIfAborted();
           await saveUpdatedSession(nextSession, latest.version, txRepos);
 
           return {
@@ -267,6 +281,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           };
         });
       } catch (err) {
+        await releaseClaim(deps, input.sessionId, claim);
         mapDomainError(err);
       }
     },

@@ -1,0 +1,82 @@
+# Content and Cards Subsystem
+
+English | [中文](content-and-cards.zh.md)
+
+The **content-and-cards** subsystem parses Git-authored Markdown/YAML cards and cheatsheets under `content/`, computes deterministic component digests, and synchronizes active revisions and snapshots into SQLite per [ADR-0008](../ADR/0008-content-revisions-and-index-sync.md).
+
+## 1. Owned Source Scope
+
+- **Contracts & Metadata**: `src/core/contracts/card.ts`, `src/core/hot100.ts`
+- **Pure Parsing & Diff Planning**: `src/core/content/index.ts`, `src/core/content/parser.ts`, `src/core/content/validation.ts`, `src/core/content/hash.ts`, `src/core/content/planner.ts`
+- **Filesystem Scanner & Transactional Sync**: `src/infrastructure/content/sync.ts`, `src/infrastructure/content/scanner.ts`, `src/infrastructure/content/cheatsheets.ts`, `src/infrastructure/content/cli.ts`
+- **BFF Endpoints**: `src/app/api/cards/route.ts`, `src/app/api/cheatsheets/route.ts`, `src/app/api/sync/route.ts`
+
+## 2. Authoritative Contracts
+
+Source: `src/core/contracts/common.ts`
+
+```ts type-equiv
+const CardTypeSchema = z.enum([
+  "leetcode",
+  "ai_coding",
+  "syntax_drill",
+  "bagu",
+]);
+type CardType = z.infer<typeof CardTypeSchema>;
+
+const CardSourceSchema = z.enum(["seed", "manual", "generated"]);
+type CardSource = z.infer<typeof CardSourceSchema>;
+```
+
+Source: `src/core/contracts/card.ts`
+
+```ts type-equiv
+const SyncReportSchema = z.object({
+  ok: z.boolean(),
+  added: z.number().int().nonnegative(),
+  updated: z.number().int().nonnegative(),
+  moved: z.number().int().nonnegative(),
+  archived: z.number().int().nonnegative(),
+  restored: z.number().int().nonnegative(),
+  unchanged: z.number().int().nonnegative(),
+  compatibilityFlagged: z.number().int().nonnegative(),
+  errors: z.array(SyncErrorItemSchema),
+  syncedAt: z.string(),
+  manifestHash: z.string().optional(),
+});
+type SyncReport = z.infer<typeof SyncReportSchema>;
+```
+
+## 3. Synchronization Invariants
+
+1. **Immutable Card Identity**: Moving or renaming a Markdown file updates `content_path` by `card_id` without resetting review schedules or session history.
+2. **Component Digest Separation**: Prompt body, fixtures, and rubric criteria are hashed independently (`content_hash`, `fixtures_hash`, `rubric_hash`) and combined into `active_snapshot_digest`. Reusing a revision integer after changing material raises `REVISION_CONFLICT`.
+3. **Fail-Closed Scan**: Duplicate `card_id` values, path traversal outside `content/`, unapproved comparator IDs, or empty-library scans without `confirmEmptyArchive` abort before mutating SQLite.
+
+## 4. Verified Usage Example
+
+```ts check
+import { parseCardMarkdown } from "@/core/content";
+import { CardFrontmatterSchema } from "@/core/contracts/card";
+
+const sampleFrontmatter = CardFrontmatterSchema.parse({
+  card_id: "drill.slice",
+  slug: "drill-slice",
+  type: "syntax_drill",
+  title: "Slice reversal",
+  domain: "python",
+  difficulty: "easy",
+  content_revision: 1,
+  rubric_revision: 1,
+  skill_ids: ["python.slicing"],
+  task_key: "drill.slice",
+});
+
+const parsed = parseCardMarkdown(
+  `---\ncard_id: ${sampleFrontmatter.card_id}\nslug: drill-slice\ntype: syntax_drill\ntitle: Slice reversal\ndomain: python\ndifficulty: easy\ncontent_revision: 1\nrubric_revision: 1\nskill_ids: [python.slicing]\ntask_key: drill.slice\n---\nReverse an array slice.\n`,
+  "content/syntax-drills/drill-slice.md",
+);
+if (parsed.ok) {
+  void parsed.card.snapshotDigest;
+}
+```

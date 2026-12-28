@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lte, or } from "drizzle-orm";
 import type {
   FsrsCardState,
   FsrsRating,
@@ -101,7 +101,7 @@ export class DrizzleReviewItemRepository implements ReviewItemRepository {
 
   async listDue(
     nowIso: string,
-    limit = 50,
+    limit = -1,
   ): Promise<Array<ReviewItem & { fsrsState: FsrsStateRecord }>> {
     const rows = await this.db
       .select({
@@ -110,7 +110,13 @@ export class DrizzleReviewItemRepository implements ReviewItemRepository {
       })
       .from(reviewItems)
       .innerJoin(fsrsStates, eq(reviewItems.id, fsrsStates.reviewItemId))
-      .where(and(eq(reviewItems.status, "active"), lte(fsrsStates.due, nowIso)))
+      // Sync gives every new card a due timestamp. Only explicit skill tasks
+      // and graded cards belong in the queue. Filter before applying the limit.
+      .where(and(
+        eq(reviewItems.status, "active"),
+        lte(fsrsStates.due, nowIso),
+        or(gt(fsrsStates.reps, 0), eq(reviewItems.targetType, "skill_task")),
+      ))
       .orderBy(asc(fsrsStates.due))
       .limit(limit);
 

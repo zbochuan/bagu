@@ -5,8 +5,8 @@ type: leetcode
 title: LRU Cache (O(1) Operations)
 domain: algorithms
 difficulty: medium
-tags: [lru-cache, hash-map, doubly-linked-list, design]
-content_revision: 1
+tags: [lru-cache, hash-map, doubly-linked-list, design, "hot-100", "lc-146", "链表", "LRU 缓存", "lru-cache", "design", "hash-table", "linked-list", "doubly-linked-list"]
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:

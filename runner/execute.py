@@ -1,5 +1,6 @@
 """Single-shot Python execution harness for Bagu (ADR-0006).
 
+@see doc/subsystems/runner-and-privacy.md
 Reads one JSON request from stdin and writes one RFC 8259 JSON response to
 stdout. User stdout/stderr are captured separately with strict byte limits.
 """

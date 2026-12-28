@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "comment": "1:1 registry mapping primary `ts type-equiv` Markdown blocks to their authoritative TypeScript declarations in src/. Paired .zh.md blocks are verified automatically as exact structural derivatives.",
+  "entries": [
+    {
+      "doc": "doc/subsystems/content-and-cards.md",
+      "symbols": ["CardTypeSchema", "CardType", "CardSourceSchema", "CardSource"],
+      "source": "src/core/contracts/common.ts"
+    },
+    {
+      "doc": "doc/subsystems/content-and-cards.md",
+      "symbols": ["SyncReportSchema", "SyncReport"],
+      "source": "src/core/contracts/card.ts"
+    },
+    {
+      "doc": "doc/subsystems/session-and-scheduling.md",
+      "symbols": ["SessionStageSchema", "SessionStage", "FsrsRatingSchema", "FsrsRating"],
+      "source": "src/core/contracts/common.ts"
+    },
+    {
+      "doc": "doc/subsystems/session-and-scheduling.md",
+      "symbols": ["ALLOWED_TRANSITIONS"],
+      "source": "src/core/session/fsm.ts"
+    },
+    {
+      "doc": "doc/subsystems/session-and-scheduling.md",
+      "symbols": ["BackupSchema", "WorkspaceBackup"],
+      "source": "src/core/contracts/backup.ts"
+    },
+    {
+      "doc": "doc/subsystems/session-and-scheduling.md",
+      "symbols": ["FsrsPort"],
+      "source": "src/core/ports.ts"
+    },
+    {
+      "doc": "doc/subsystems/runner-and-privacy.md",
+      "symbols": ["RunVerdictSchema", "RunVerdict", "PrivacyPolicySchema", "PrivacyPolicy"],
+      "source": "src/core/contracts/common.ts"
+    },
+    {
+      "doc": "doc/subsystems/runner-and-privacy.md",
+      "symbols": ["RunnerRequestSchema", "RunnerRequest", "RunnerResultSchema", "RunnerResult"],
+      "source": "src/core/contracts/runner.ts"
+    },
+    {
+      "doc": "doc/subsystems/runner-and-privacy.md",
+      "symbols": ["GuardResult"],
+      "source": "src/infrastructure/security/request-guard.ts"
+    },
+    {
+      "doc": "doc/subsystems/examiner-and-assistant.md",
+      "symbols": ["PayloadPreviewSchema", "PayloadPreview", "EvaluatorResponseSchema", "EvaluatorResponse"],
+      "source": "src/core/contracts/llm.ts"
+    },
+    {
+      "doc": "doc/subsystems/examiner-and-assistant.md",
+      "symbols": ["subscriptions", "Connection"],
+      "source": "src/core/subscriptions.ts"
+    },
+    {
+      "doc": "doc/subsystems/web-arenas.md",
+      "symbols": ["StartSessionPayload", "HintRequestPayload"],
+      "source": "src/components/lib/ui-types.ts"
+    }
+  ]
+}

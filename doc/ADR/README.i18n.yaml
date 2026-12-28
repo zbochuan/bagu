@@ -6,8 +6,8 @@ pair:
   en: "doc/ADR/README.md"
   zh: "doc/ADR/README.zh.md"
 document:
-  en_sha256: "9b6e50b1489f1bb5c39beed4f78d3561d278b3af0f27540455772bb7a0fde91f"
-  zh_sha256: "d1d159f77360b5896ae2f1e4d7814e42b1cac70e22a61f08d77ba1524752344f"
+  en_sha256: "095c99bf41a0b531702721e0d6d92e98e880caec947eee56874d9bb297bd813c"
+  zh_sha256: "32d1c5a5c0cc98310a5d5c942fe9be24b8979c63873630597e1b5bd0b14b67f8"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "ADR index"
     zh_heading: "ADR 索引"
-    en_sha256: "3acc14ee2a0438f16e2461fe74c59642d97a4a797c7fca302bbbef60293950bc"
-    zh_sha256: "7b48832cf333a372c851a3fe640a186203116f7b44c9050432da955c715465a6"
+    en_sha256: "51d3fb37f6d55e66825c80311dd5be4b30d82cd6f0b0f49f8648e8f4af1187c9"
+    zh_sha256: "68953698b2d493ea251c98960bc133a9dcb7a1a6e2897678c9a55b08301849e6"
   - index: 2
     level: 2
     en_heading: "Lifecycle rules"

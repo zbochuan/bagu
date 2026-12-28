@@ -22,7 +22,7 @@ import {
 } from "@/core/privacy";
 import { OutboundLlmClient } from "./outbound-client";
 
-export const EVALUATOR_PROMPT_VERSION = "evaluator-v0.1.0";
+export const EVALUATOR_PROMPT_VERSION = "evaluator-v0.1.1";
 
 /**
  * Full contract schema for validated Evaluator results.
@@ -51,6 +51,16 @@ export const EvaluatorModelOutputSchema = z.object({
     .default([]),
 });
 export type EvaluatorModelOutput = z.infer<typeof EvaluatorModelOutputSchema>;
+
+// Constrain the CLI response to the same shape we validate locally. Keep
+// defaults and field-level refinements in the local parser.
+const outputSchema = z.toJSONSchema(EvaluatorModelOutputSchema, {
+  override({ jsonSchema }) {
+    for (const key of ["default", "minLength", "maxLength", "pattern", "minimum", "maximum"]) {
+      delete jsonSchema[key];
+    }
+  },
+});
 
 export interface EvaluatorAdapterOptions extends LlmAdapterOptions {
   workspacePolicy?: PrivacyPolicy;
@@ -107,7 +117,13 @@ function buildEvaluatorSystemPrompt(): string {
     "1. Every `pass`, `partial`, or `fail` verdict MUST cite one or more exact IDs from `valid_evidence_ids`.",
     "2. Never invent or modify evidence IDs. If a probe was skipped or lacks valid evidence, use verdict `unassessed` with `evidence_ids: []`.",
     "3. Never override deterministic test results (e.g., if coding tests returned AC, keep coding AC intact even if a follow-up explanation probe is `unassessed`).",
-    "4. Output strict JSON matching the schema: { assessments, interview_feedback, suggested_rating, suggested_rating_reason, proposed_tasks }.",
+    "4. Return only JSON. Use one assessment per criterion. Use again, hard, good, easy or null for suggested_rating.",
+    JSON.stringify({
+      assessments: [{ criterion_id: "id", skill_id: "skill", verdict: "unassessed",
+        evidence_ids: [], rationale: "reason", assistance_used: [], confidence: null }],
+      interview_feedback: { correctness: "", independence: "", reasoning: "", expression: "" },
+      suggested_rating: null, suggested_rating_reason: null, proposed_tasks: [],
+    }),
   ].join("\n");
 }
 
@@ -157,12 +173,12 @@ function buildEvaluatorSections(isolated: EvaluatorRequest): PayloadSection[] {
     },
     {
       name: "session_transcript",
-      tier: "core",
+      tier: "history",
       content: transcriptText,
     },
     {
       name: "assistance_summary",
-      tier: "core",
+      tier: "history",
       content: `solution_exposed=${isolated.solutionExposed}\n${assistanceText}`.trim(),
     },
     {
@@ -448,6 +464,7 @@ export class EvaluatorAdapter implements LlmEvaluatorPort {
         { role: "user", content: built.userPrompt },
       ],
       jsonMode: true,
+      outputSchema,
       temperature: 0.1,
       maxTokens: 1200,
       signal: options.signal,

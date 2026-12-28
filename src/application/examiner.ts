@@ -1,3 +1,5 @@
+// @see doc/subsystems/examiner-and-assistant.md
+import { checkAssistant, releaseClaim } from "./assistant";
 import type {
   ExaminerMessageRecord,
   ObservationRecord,
@@ -26,7 +28,9 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
 
   return {
     async requestHint(input: RequestHintInput): Promise<RequestHintResult> {
+      let claim: string | undefined;
       try {
+        input.signal?.throwIfAborted();
         const session = await requireSession(input.sessionId);
         validateCommandGuard({
           session,
@@ -58,7 +62,10 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           session.version,
         );
 
-        // Prefer card's authored static hint if present, else call Examiner port
+        claim = operationId;
+        input.onPhase?.("generating");
+
+        // Use built-in hints offline and as a fallback if the chosen assistant is unavailable.
         const staticHint = snapshot.payload.hints.find(
           (h) => h.tier === input.tier,
         );
@@ -68,7 +75,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
         let model = "static-card-hint";
         let promptVersion = "card-hint-v1";
 
-        if (staticHint) {
+        if (staticHint && !settings.providers.some(p => p.providerId === settings.activeProviderId && p.optedIn)) {
           responseMessage = staticHint.content;
         } else {
           const reply = await examiner.respond(
@@ -94,17 +101,21 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
               probeCountSoFar: messages.filter((m) => m.role === "examiner").length,
             },
             {
+              signal: input.signal,
+              onText: input.onText,
               effectivePolicy: settings.privacyPolicy,
+              provider: settings.providers.find(p => p.providerId === settings.activeProviderId),
               sessionId: session.id,
             },
           );
-          responseMessage = reply.message;
+          responseMessage = reply.isFallback && staticHint ? staticHint.content : reply.message;
           isFallback = reply.isFallback;
           model = reply.model;
           promptVersion = reply.promptVersion;
         }
 
         // Re-check freshness before committing
+        checkAssistant(input, settings, isFallback);
         return await unitOfWork.runInTransaction(async (txRepos) => {
           const latest = await requireSession(input.sessionId, txRepos);
           const freshness = isOperationReplyFresh({
@@ -162,6 +173,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
             version: latest.version + 1,
             updatedAt: endIso,
           };
+          input.signal?.throwIfAborted();
           await saveUpdatedSession(nextSession, latest.version, txRepos);
 
           return {
@@ -175,12 +187,15 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           };
         });
       } catch (err) {
+        await releaseClaim(deps, input.sessionId, claim);
         mapDomainError(err);
       }
     },
 
     async submitAnswer(input: SubmitAnswerInput): Promise<SubmitAnswerResult> {
+      let claim: string | undefined;
       try {
+        input.signal?.throwIfAborted();
         const session = await requireSession(input.sessionId);
         validateCommandGuard({
           session,
@@ -213,7 +228,12 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           session.version,
         );
 
-        const priorUserProbes = existingMessages.filter((m) => m.role === "user").length;
+        claim = operationId;
+        input.onPhase?.("generating");
+
+        const priorUserProbes = existingMessages.filter(m =>
+          m.role === "user" && (session.stage !== "FOLLOW_UP" || m.stage === "FOLLOW_UP")
+        ).length;
         const probeCount = priorUserProbes + 1;
 
         let examinerReplyText: string | null = null;
@@ -221,7 +241,9 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
         let model = "offline";
         let promptVersion = "v1";
 
-        if (!input.skipRemainingProbes) {
+        let awaitingFollowUp = false;
+        const lastCodingReply = session.stage === "FOLLOW_UP" && probeCount >= 2;
+        if (!input.skipRemainingProbes && !lastCodingReply) {
           const nextFollowUp =
             snapshot.payload.follow_up_prompts[probeCount] ??
             snapshot.payload.follow_up_prompts[probeCount - 1];
@@ -251,10 +273,15 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
               probeCountSoFar: probeCount,
             },
             {
+              signal: input.signal,
+              onText: input.onText,
               effectivePolicy: settings.privacyPolicy,
+              provider: settings.providers.find(p => p.providerId === settings.activeProviderId),
               sessionId: session.id,
             },
           );
+          awaitingFollowUp = session.stage === "FOLLOW_UP" &&
+            !reply.isFallback && reply.suggestedAction === "continue";
           examinerReplyText =
             reply.isFallback && nextFollowUp && probeCount < 3
               ? nextFollowUp
@@ -264,6 +291,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           promptVersion = reply.promptVersion;
         }
 
+        checkAssistant(input, settings, isFallback);
         return await unitOfWork.runInTransaction(async (txRepos) => {
           const latest = await requireSession(input.sessionId, txRepos);
           const freshness = isOperationReplyFresh({
@@ -317,14 +345,11 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           };
           await txRepos.observations.insert(obs);
 
-          const nextStage = input.skipRemainingProbes
-            ? "DEBRIEF"
-            : resolveTransitionAfterSubmit(
-                snapshot.payload.type,
-                latest.stage,
-                probeCount,
-                2,
-              );
+          const nextStage = awaitingFollowUp
+            ? "FOLLOW_UP"
+            : input.skipRemainingProbes
+              ? "DEBRIEF"
+              : resolveTransitionAfterSubmit(snapshot.payload.type, latest.stage, probeCount, 2);
           assertTransition(latest.stage, nextStage);
 
           let examinerMsg: ExaminerMessageRecord | null = null;
@@ -354,6 +379,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
             version: latest.version + 1,
             updatedAt: endIso,
           };
+          input.signal?.throwIfAborted();
           await saveUpdatedSession(nextSession, latest.version, txRepos);
 
           return {
@@ -368,6 +394,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           };
         });
       } catch (err) {
+        await releaseClaim(deps, input.sessionId, claim);
         mapDomainError(err);
       }
     },

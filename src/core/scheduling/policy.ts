@@ -1,3 +1,4 @@
+import { hot100 } from "../hot100";
 import type {
   CardRecord,
   FsrsRating,
@@ -102,13 +103,19 @@ export function orderDueQueue(
 
 /**
  * Picks a starter exercise when the due queue is empty (ADR-0004 §3.4).
- * Prefers `attention.self` (ADR-0005 §4 acceptance card), else first active card.
+ * Suggest the next unpassed Hot 100 problem, then the AI starter.
  */
 export function selectStarterExercise(
   cards: readonly CardRecord[],
+  passedIds: readonly string[] = [],
 ): CardRecord | null {
   const active = cards.filter((c) => c.archivedAt === null);
   if (active.length === 0) return null;
+  const passed = new Set(passedIds);
+  const byId = new Map(active.map(c => [c.id, c]));
+  for (const id of hot100.keys()) {
+    if (!passed.has(id) && byId.has(id)) return byId.get(id)!;
+  }
   const preferred = active.find((c) => c.id === "attention.self");
   if (preferred) return preferred;
   const coding = active.find((c) => c.type === "ai_coding");

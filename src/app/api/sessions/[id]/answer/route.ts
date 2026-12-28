@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { assistantResponse } from "@/app/api/_lib/assistant";
 import { z } from "zod";
 import { getAppContainer } from "@/application";
 import {
@@ -40,14 +40,14 @@ export async function POST(
       });
       expectedVersion = checkpoint.version;
     }
-    const result = await app.submitAnswer({
+    return await assistantResponse(request, options => app.submitAnswer({
+      ...options,
       expectedVersion,
       sessionId: id,
       answer: body.answer,
       operationId: body.operationId,
       skipRemainingProbes: body.skipRemainingProbes,
-    });
-    return NextResponse.json(result);
+    }));
   } catch (err) {
     return handleApiError(err);
   }

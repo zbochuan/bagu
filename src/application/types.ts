@@ -79,7 +79,13 @@ export interface RunCodeResult {
   observation: ObservationRecord | null;
 }
 
-export interface RequestHintInput {
+export interface AssistantOptions {
+  signal?: AbortSignal;
+  onText?: (delta: string) => void;
+  onPhase?: (phase: "generating" | "validating") => void;
+}
+
+export interface RequestHintInput extends AssistantOptions {
   sessionId: string;
   tier: HintTier;
   expectedVersion?: number;
@@ -97,7 +103,7 @@ export interface RequestHintResult {
   isFallback: boolean;
 }
 
-export interface SubmitAnswerInput {
+export interface SubmitAnswerInput extends AssistantOptions {
   sessionId: string;
   answer: string;
   expectedVersion?: number;
@@ -142,7 +148,7 @@ export interface ResumeSessionInput {
   deadlineAtMs?: number | null;
 }
 
-export interface EvaluateSessionInput {
+export interface EvaluateSessionInput extends AssistantOptions {
   sessionId: string;
   expectedVersion?: number;
   operationId?: string;
@@ -220,6 +226,8 @@ export interface CommandCenterData {
   transferMetric: TransferMetric;
   privacyPolicy: PrivacyPolicy;
   totalActiveCards: number;
+  totalCompletedSessions: number;
+  hotPassed: number;
 }
 
 export interface SessionDetailData {
@@ -258,17 +266,7 @@ export interface HistoryData {
   transferMetric: TransferMetric;
 }
 
-export interface WorkspaceExportData {
-  exportedAt: string;
-  settings: AppSettingsRecord;
-  cards: CardRecord[];
-  reviewItems: ReviewItem[];
-  fsrsStates: FsrsStateRecord[];
-  fsrsReviewLogs: FsrsReviewLogRecord[];
-  sessions: SessionRecord[];
-  assessments: AssessmentRecord[];
-  weaknesses: WeaknessItemRecord[];
-}
+export type WorkspaceExportData = import("@/core/contracts/backup").WorkspaceBackup;
 
 export interface BaguApplication {
   // Commands
@@ -288,10 +286,12 @@ export interface BaguApplication {
     input: DeleteRawEvidenceInput,
   ): Promise<DeleteRawEvidenceResult>;
   listEvidenceSessionIds(cutoffIso: string): Promise<string[]>;
+  restoreWorkspaceData(data: WorkspaceExportData): Promise<void>;
   exportWorkspaceData(): Promise<WorkspaceExportData>;
   updateSettings(input: UpdateSettingsInput): Promise<AppSettingsRecord>;
 
   // Queries
+  passedCardIds(): Promise<string[]>;
   getCommandCenter(): Promise<CommandCenterData>;
   getSessionDetail(sessionId: string): Promise<SessionDetailData>;
   listCards(filter?: {

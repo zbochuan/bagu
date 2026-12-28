@@ -26,6 +26,8 @@ export default defineConfig({
       BAGU_DB_PATH: path.resolve(".next", `e2e-${randomUUID()}.db`),
       BAGU_LLM_BASE_URL: "",
       BAGU_LLM_API_KEY: "",
+      BAGU_CLAUDE_BIN: path.resolve("e2e/assistant.mjs"),
+      BAGU_CODEX_BIN: path.resolve("e2e/assistant.mjs"),
     },
   },
 });

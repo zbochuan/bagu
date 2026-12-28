@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { assistantResponse } from "@/app/api/_lib/assistant";
 import { z } from "zod";
 import { getAppContainer } from "@/application";
 import { AssessmentVerdictSchema, SafeIdentifierSchema } from "@/core/contracts";
@@ -40,8 +40,7 @@ export async function POST(
     const { id } = await context.params;
     const body = EvaluateBodySchema.parse(parsed.data);
     const { app } = await getAppContainer();
-    const result = await app.evaluateSession({ sessionId: id, ...body });
-    return NextResponse.json(result);
+    return await assistantResponse(request, options => app.evaluateSession({ ...options, sessionId: id, ...body }));
   } catch (err) {
     return handleApiError(err);
   }

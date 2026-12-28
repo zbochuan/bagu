@@ -1,3 +1,4 @@
+// @see doc/subsystems/runner-and-privacy.md
 import { spawn } from "node:child_process";
 import { constants as fsConstants } from "node:fs";
 import { access, mkdtemp, realpath, rm } from "node:fs/promises";

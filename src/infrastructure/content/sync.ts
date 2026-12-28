@@ -1,3 +1,4 @@
+// @see doc/subsystems/content-and-cards.md
 import path from "node:path";
 import { and, eq, inArray } from "drizzle-orm";
 import type { SyncErrorItem, SyncReport } from "../../core/contracts/card";

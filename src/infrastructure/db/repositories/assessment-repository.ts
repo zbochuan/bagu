@@ -10,7 +10,7 @@ import type { AssessmentRepository, WeaknessRepository } from "@/core/ports";
 import { assessments, weaknessItems } from "../schema";
 import { safeStringArray, type DbExecutor } from "./utils";
 
-function mapAssessmentRow(
+export function mapAssessmentRow(
   row: typeof assessments.$inferSelect,
 ): AssessmentRecord {
   return {
@@ -34,7 +34,7 @@ function mapAssessmentRow(
   };
 }
 
-function mapWeaknessRow(
+export function mapWeaknessRow(
   row: typeof weaknessItems.$inferSelect,
 ): WeaknessItemRecord {
   return {

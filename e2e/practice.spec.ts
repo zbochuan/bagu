@@ -35,10 +35,22 @@ async function replaceCode(page: Page, code: string) {
   await page.keyboard.insertText(code);
 }
 
-test("Starter → real Python runner → follow-up → manual grade → FSRS → delete evidence", async ({ page }) => {
+test("Hot 100 starter → local sample checks", async ({ page }) => {
   await page.goto("/");
-  const start = page.waitForResponse(r => r.url().endsWith("/api/sessions") && r.status() === 201);
+  await expect(page.getByText(/\d+[mhd] overdue/)).toHaveCount(0);
   await button(page, "Launch Starter").click();
+  await expect(page.locator(".cm-content")).toContainText("two_sum");
+  await replaceCode(page, "def two_sum(nums, target):\n    return next([i,j] for i,x in enumerate(nums) for j in range(i) if x+nums[j]==target)");
+  await button(page, "Run Code").click();
+  await expect(page.getByText("3/3 passed")).toBeVisible();
+});
+
+test("AI coding → real Python runner → follow-up → manual grade → FSRS → delete evidence", async ({ page }) => {
+  await page.goto("/coding");
+  await button(page, "AI coding").click();
+  await page.getByPlaceholder(/Search by title/).fill("attention.self");
+  const start = page.waitForResponse(r => r.url().endsWith("/api/sessions") && r.status() === 201);
+  await button(page, "Start").first().click();
   const { session, snapshot } = await (await start).json();
   expect(session.cardId).toBe("attention.self");
   expect(session.reviewItemId).toBeTruthy();
@@ -153,4 +165,107 @@ test("a failed checkpoint keeps the unsaved draft and blocks give-up until retry
   await button(page, "End & Reveal Checklist").click();
   await expect(button(page, "Offline / Static Rubric")).toBeVisible();
   expect((await detail(page, id)).session.draftAnswer).toBe("keep this on failed writes");
+});
+
+test("Hot 100 filters and full workspace restore", async ({ page }) => {
+  await page.goto("/coding");
+  await expect(page.getByText("100 problems")).toBeVisible();
+  await page.getByLabel("Topic", { exact: true }).selectOption("哈希");
+  await expect(page.getByText("3 problems")).toBeVisible();
+  await page.getByPlaceholder(/Search by title/).fill("两数之和");
+  await expect(button(page, "Start")).toHaveCount(1);
+  await page.goto("/settings");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Export all records" }).click();
+  const file = await (await download).path();
+  const backup = JSON.parse(readFileSync(file, "utf8"));
+  expect(backup.cards).toHaveLength(116);
+  expect(backup.messages.length).toBeGreaterThan(0);
+  expect(backup.observations.length).toBeGreaterThan(0);
+  await page.locator('input[type="file"]').setInputFiles(file);
+  const safetyCopy = page.waitForEvent("download");
+  await button(page, "Back up & replace workspace").click();
+  expect((await safetyCopy).suggestedFilename()).toContain("before-restore");
+  await expect(page.getByText(/Restored .* sessions/)).toBeVisible();
+  const restored = await (await page.request.get("/api/export")).json();
+  for (const key of ["messages", "observations", "sessions", "assessments", "snapshots", "fsrsReviewLogs"]) {
+    expect(restored[key]).toEqual(backup[key]);
+  }
+});
+
+test("subscription setup makes sharing explicit and allows going offline again", async ({ page }) => {
+  let connected = false;
+  let signInStarted = false;
+  await page.route("**/api/chatgpt", route => {
+    if (route.request().method() === "POST") {
+      signInStarted = true;
+      return route.fulfill({ json: { status: "pending", url: "https://auth.openai.com/oauth/authorize?state=test" } });
+    }
+    if (!connected && signInStarted) return route.fulfill({ json: { status: "pending" } });
+    return route.fulfill({ json: { status: connected ? "connected" : "signed_out" } });
+  });
+  await page.goto("/settings");
+  await button(page, /ChatGPT subscription/).click();
+  await expect(page.getByLabel(/Current answer only/)).toBeChecked();
+  await button(page, /Sign in with ChatGPT/).click();
+  await expect(page.getByRole("link", { name: /Open ChatGPT sign-in/ })).toHaveAttribute("href", /^https:\/\/auth.openai.com/);
+  connected = true;
+  await expect(page.getByText(/Signed in with ChatGPT/)).toBeVisible();
+  await button(page, "Save Settings").click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await page.reload();
+  await expect(button(page, /ChatGPT subscription/)).toHaveAttribute("aria-pressed", "true");
+  await button(page, /Offline/).click();
+  await button(page, "Save Settings").click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  const settings = await (await page.request.get("/api/settings")).json();
+  expect(settings.activeProviderId).toBeNull();
+  expect(settings.privacyPolicy).toBe("local_only");
+});
+
+test("Claude subscription streams before commit, cancels, retries and validates grading", async ({ page }) => {
+  await page.goto("/settings");
+  await button(page, /Claude subscription/).click();
+  await expect(page.getByText(/Signed in with Claude/)).toBeVisible();
+  await button(page, "Save Settings").click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  const id = await launch(page, "algo.two_sum");
+  const preview = page.getByTestId("stream-preview");
+  await button(page, "Intuition").click();
+  await expect(preview).toHaveText("Look for a complement.");
+  await button(page, "Cancel").click();
+  await expect(button(page, "Retry")).toBeVisible();
+  expect((await detail(page, id)).messages).toHaveLength(0);
+  await button(page, "Retry").click();
+  await expect(preview).toContainText("Look for a complement.");
+  await expect(preview).toBeHidden();
+  expect((await detail(page, id)).messages).toHaveLength(1);
+  const answer = page.locator("textarea").first();
+  await answer.fill("I would store previous indices.");
+  await answer.press("ControlOrMeta+Enter");
+  await expect(preview).toHaveText("What about duplicates?");
+  await button(page, "Cancel").click();
+  await expect(button(page, "Retry")).toBeVisible();
+  await expect(answer).toHaveValue("I would store previous indices.");
+  await button(page, "Retry").click();
+  await expect(preview).toContainText("What about duplicates?");
+  await expect(preview).toBeHidden();
+  expect((await detail(page, id)).messages.filter(m => m.role === "user")).toHaveLength(1);
+  await button(page, "Debrief").click();
+  await button(page, "Evaluate (AI)").click();
+  await expect(page.getByText(/Grading against rubric/)).toBeVisible();
+  await expect(preview).toBeHidden();
+  await button(page, "Cancel").click();
+  await expect(button(page, "Retry")).toBeVisible();
+  expect((await detail(page, id)).debrief).toBeNull();
+  await button(page, "Retry").click();
+  await expect(page.getByText(/Evaluated via LLM/)).toBeVisible();
+  const timings = await page.evaluate(() => performance.getEntriesByType("measure")
+    .filter(entry => entry.name.startsWith("assistant.")).map(e => [e.name, e.duration]));
+  expect(timings.some(([name]) => name === "assistant.first-visible")).toBeTruthy();
+  expect(timings.some(([name]) => name === "assistant.complete")).toBeTruthy();
+  await page.goto("/settings");
+  await button(page, /Offline/).click();
+  await button(page, "Save Settings").click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
 });

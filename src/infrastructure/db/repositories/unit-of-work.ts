@@ -1,3 +1,4 @@
+import { backupRepository } from "./backup";
 import type { RepositoryBundle, UnitOfWorkPort } from "@/core/ports";
 import type { BaguDb } from "../client";
 import {
@@ -26,6 +27,7 @@ import type { DbExecutor } from "./utils";
 
 export function createRepositoryBundle(db: DbExecutor): RepositoryBundle {
   return {
+    backup: backupRepository(db),
     cards: new DrizzleCardRepository(db),
     snapshots: new DrizzleCardSnapshotRepository(db),
     skills: new DrizzleSkillRepository(db),

@@ -1,6 +1,4 @@
 import type {
-  AssessmentRecord,
-  FsrsStateRecord,
   PrivacyPolicy,
   ReviewItem,
   WeaknessItemRecord,
@@ -18,7 +16,7 @@ import type {
 import { type ApplicationContext, mapDomainError } from "./context";
 
 export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplication,
-  "manageWeakness" | "deleteRawEvidence" | "listEvidenceSessionIds" | "exportWorkspaceData" | "updateSettings"
+  "manageWeakness" | "deleteRawEvidence" | "listEvidenceSessionIds" | "exportWorkspaceData" | "restoreWorkspaceData" | "updateSettings"
 > {
   const { repos, unitOfWork, fsrs, clock, ids, requireSession } = deps;
 
@@ -210,48 +208,11 @@ export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplicatio
     },
 
     async exportWorkspaceData(): Promise<WorkspaceExportData> {
-      const [
-        settings,
-        cards,
-        reviewLogs,
-        sessions,
-        weaknesses,
-      ] = await Promise.all([
-        repos.settings.get(),
-        repos.cards.list({ includeArchived: true }),
-        repos.fsrs.listLogs({ limit: 5000 }),
-        repos.sessions.listRecent(1000),
-        repos.weaknesses.list(),
-      ]);
+      return unitOfWork.runInTransaction(tx => tx.backup.read(clock.nowIso()));
+    },
 
-      const reviewItems: ReviewItem[] = [];
-      const fsrsStates: FsrsStateRecord[] = [];
-      for (const c of cards) {
-        const items = await repos.reviewItems.listByCardId(c.id);
-        reviewItems.push(...items);
-        for (const item of items) {
-          const state = await repos.fsrs.getState(item.id);
-          if (state) fsrsStates.push(state);
-        }
-      }
-
-      const assessments: AssessmentRecord[] = [];
-      for (const s of sessions) {
-        const list = await repos.assessments.listBySessionId(s.id);
-        assessments.push(...list);
-      }
-
-      return {
-        exportedAt: clock.nowIso(),
-        settings,
-        cards,
-        reviewItems,
-        fsrsStates,
-        fsrsReviewLogs: reviewLogs,
-        sessions,
-        assessments,
-        weaknesses,
-      };
+    async restoreWorkspaceData(data) {
+      await unitOfWork.runInTransaction(tx => tx.backup.replace(data));
     },
 
     async updateSettings(input: UpdateSettingsInput) {

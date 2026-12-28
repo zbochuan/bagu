@@ -4,9 +4,9 @@ slug: merge-intervals
 type: leetcode
 title: Merge Overlapping Intervals
 domain: algorithms
-difficulty: easy
-tags: [intervals, sorting, sweep-line]
-content_revision: 1
+difficulty: medium
+tags: [intervals, sorting, sweep-line, "hot-100", "lc-56", "普通数组", "合并区间", "merge-intervals", "array", "sorting", "quicksort"]
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:

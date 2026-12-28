@@ -15,6 +15,7 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
+import { hot100 } from "@/core/hot100";
 import type { SessionMode } from "@/core/contracts";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import {
@@ -141,7 +142,7 @@ export function CommandCenterView() {
             href="/coding"
             className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover transition-colors"
           >
-            Open Coding Arena
+            LeetCode Hot 100
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -200,7 +201,7 @@ export function CommandCenterView() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border-subtle bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>Due Today</span>
+            <span>Reviews due now</span>
             <Clock className="h-3.5 w-3.5 text-accent-cyan" />
           </div>
           <div className="font-mono text-2xl font-semibold text-fg-primary">
@@ -211,22 +212,17 @@ export function CommandCenterView() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border-subtle bg-surface p-4">
+        <Link href="/coding" className="rounded-xl border border-border-subtle bg-surface p-4 hover:border-accent">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>Transfer Metric</span>
+            <span>LeetCode Hot 100</span>
             <Target className="h-3.5 w-3.5 text-pass" />
           </div>
-          <div className="font-mono text-lg font-semibold text-fg-primary leading-8">
-            {data && data.transferMetric.assessedCount > 0 && data.transferMetric.passRate !== null
-              ? `${Math.round(data.transferMetric.passRate * 100)}%`
-              : "Insufficient data"}
+          <div className="font-mono text-2xl font-semibold text-fg-primary">
+            {data?.stats.hotPassed ?? 0}<span className="text-sm text-fg-muted"> / 100 passed</span>
           </div>
-          <div className="mt-1 font-mono text-[10px] text-fg-muted">
-            {data
-              ? `${data.transferMetric.passedCount}/${data.transferMetric.assessedCount} assessed · ${data.transferMetric.confirmedCount}/${data.transferMetric.checkedCount} confirmed`
-              : "0/0 assessed"}
-          </div>
-        </div>
+          <progress aria-label="Hot 100 passed" className="h-1 w-full accent-pass"
+            value={data?.stats.hotPassed ?? 0} max={100} />
+        </Link>
 
         <div className="rounded-xl border border-border-subtle bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
@@ -250,7 +246,7 @@ export function CommandCenterView() {
             {data?.stats.totalCompletedSessions ?? 0}
           </div>
           <div className="mt-1 font-mono text-[10px] text-fg-muted">
-            full-journey telemetry
+            practice and learning
           </div>
         </div>
       </div>
@@ -265,7 +261,7 @@ export function CommandCenterView() {
               Due Review Queue
             </h2>
             <span className="font-mono text-[11px] text-fg-muted">
-              Sorted by FSRS due timestamp
+              Earliest due first
             </span>
           </div>
 
@@ -275,12 +271,12 @@ export function CommandCenterView() {
                 <Sparkles className="h-5 w-5 text-accent-cyan shrink-0 mt-0.5" />
                 <div>
                   <h3 className="text-sm font-semibold text-fg-primary">
-                    Queue is clear
+                    No reviews due
                   </h3>
                   <p className="mt-1 text-xs text-fg-secondary leading-relaxed">
                     {data?.starterCard
-                      ? "Launch the recommended starter exercise below, or sync new Markdown cards from content/."
-                      : "No cards indexed yet. Click Sync Content to load the curated AI interview seed pack."}
+                      ? "Rate a practice attempt to schedule its first review. New problems can wait until you’re ready."
+                      : "No cards indexed yet. Click Sync Content to load Hot 100 and the interview exercises."}
                   </p>
                 </div>
               </div>
@@ -292,14 +288,14 @@ export function CommandCenterView() {
                       <CardTypeBadge type={data.starterCard.type} />
                       <DifficultyBadge difficulty={data.starterCard.difficulty} />
                       <span className="font-mono text-[10px] text-accent-cyan">
-                        STARTER
+                        {data.starterCard.type === "leetcode" ? "HOT 100" : "STARTER"}
                       </span>
                     </div>
                     <div className="text-sm font-semibold text-fg-primary">
                       {data.starterCard.title}
                     </div>
                     <div className="font-mono text-[11px] text-fg-muted">
-                      {data.starterCard.id}
+                      {hot100.get(data.starterCard.id)?.title ?? data.starterCard.id}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -369,7 +365,7 @@ export function CommandCenterView() {
                             entry.isOverdue ? "text-fail" : "text-accent-cyan"
                           }`}
                         >
-                          {formatRelativeDue(entry.fsrsState.due)}
+                          {entry.fsrsState.reps ? formatRelativeDue(entry.fsrsState.due) : "New task"}
                         </span>
                       </div>
                       <div className="truncate text-sm font-medium text-fg-primary">
@@ -378,7 +374,7 @@ export function CommandCenterView() {
                           : entry.card.title}
                       </div>
                       <div className="font-mono text-[11px] text-fg-muted">
-                        {entry.card.id}
+                        {hot100.get(entry.card.id)?.title ?? entry.card.domain}
                         {entry.reviewItem.skillId
                           ? ` · skill: ${entry.reviewItem.skillId}`
                           : ""}

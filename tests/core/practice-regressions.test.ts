@@ -160,3 +160,19 @@ describe("practice session read and write consistency", () => {
     expect(detail.messages.filter(m => m.role === "user").map(m => m.content)).toEqual(["scaling"]);
   });
 });
+
+it("keeps a live coding follow-up visible until the second answer", async () => {
+  const { app } = await setupHarness();
+  const { session: { id } } = await app.startSession(practice);
+  await app.runCode({ sessionId: id, code: "pass" });
+  const first = await app.submitAnswer({ sessionId: id, answer: "Here is my invariant." });
+  expect(first.session.stage).toBe("FOLLOW_UP");
+  expect(first.examinerMessage?.content).toContain("Examiner probe");
+  const detail = await app.getSessionDetail(id);
+  expect(detail.messages.at(-1)?.id).toBe(first.examinerMessage?.id);
+  expect(detail.solutionCodeVisible).toBeNull();
+  const second = await app.submitAnswer({ sessionId: id, answer: "Here is the cost." });
+  expect(second.session.stage).toBe("DEBRIEF");
+  expect(second.examinerMessage).toBeNull();
+  expect((await app.getSessionDetail(id)).messages.at(-1)?.content).toBe("Here is the cost.");
+});

@@ -1,0 +1,59 @@
+# Web Arenas and Editor Subsystem
+
+English | [中文](web-arenas.zh.md)
+
+The **web-arenas** subsystem delivers the browser UI across the Command Center, Coding Arena, Bagu Grilling Arena, Syntax Drills, History, and Settings, including the CodeMirror 6 + Vim editor with Compartment-swapped Training Wheels ([ADR-0001](../ADR/0001-product-shape-and-examiner-centric-workspace.md), [ADR-0002](../ADR/0002-local-first-dual-store-and-core-architecture.md)).
+
+## 1. Owned Source Scope
+
+- **Next.js App Router Pages**: `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/coding/page.tsx`, `src/app/coding/[sessionId]/page.tsx`, `src/app/bagu/page.tsx`, `src/app/bagu/[sessionId]/page.tsx`, `src/app/drills/page.tsx`, `src/app/drills/[sessionId]/page.tsx`, `src/app/history/page.tsx`, `src/app/settings/page.tsx`, `next.config.ts`
+- **Client Transport & Session State**: `src/components/lib/api-client.ts`, `src/components/lib/usePracticeSession.ts`, `src/components/lib/ui-types.ts`, `src/components/lib/AssistantProgress.tsx`
+- **CodeMirror 6 Editor**: `src/components/editor/CodeEditor.tsx`, `src/components/editor/python-completions.ts`
+- **Arena & Settings Views**: `src/components/command-center/CommandCenterView.tsx`, `src/components/coding/CodingArenaView.tsx`, `src/components/coding/ArenaCardPicker.tsx`, `src/components/bagu/BaguArenaView.tsx`, `src/components/history/HistoryView.tsx`, `src/components/settings/SettingsView.tsx`, `src/components/settings/SubscriptionConnection.tsx`, `src/components/settings/BackupPanel.tsx`
+
+## 2. Authoritative Contracts
+
+Source: `src/components/lib/ui-types.ts`
+
+```ts type-equiv
+interface StartSessionPayload {
+  cardId: string;
+  mode?: SessionMode;
+  strictness?: Strictness;
+  assistLevel?: "L1" | "L2" | "L3";
+  reviewItemId?: string | null;
+  parentSessionId?: string | null;
+}
+
+type HintRequestPayload = {
+  tier: HintTier;
+  draftCode?: string;
+  draftAnswer?: string;
+  expectedVersion?: number;
+};
+```
+
+## 3. Client and Editor Invariants
+
+1. **Compartment-Based Training Wheels**: `CodeEditor.tsx` reconfigures `L1` (curated NumPy/PyTorch/stdlib completions + lint), `L2` (keywords + buffer identifiers), and `L3` (bare Vim/Python highlighting) in place via CodeMirror `Compartment` instances without remounting or losing Vim registers.
+2. **Automatic CSRF Handshake & Retry**: `api-client.ts` lazily fetches `/api/csrf`, deduplicates concurrent token requests, attaches `x-bagu-csrf` on every `POST`, and retries once on a `403` CSRF expiration.
+3. **Debounced Draft Checkpoints & Stream Cancel**: `usePracticeSession.ts` checkpoints dirty drafts with optimistic `expectedVersion` tracking, flushes pending edits before stage-changing actions, and supports cancelling active assistant streams without losing local text.
+
+## 4. Verified Usage Example
+
+```ts check
+import { cardTypeRoute, formatDuration, formatPrivacyLabel, type StartSessionPayload } from "@/components/lib/ui-types";
+
+const payload: StartSessionPayload = {
+  cardId: "attention.self",
+  mode: "practice",
+  assistLevel: "L2",
+};
+const route = cardTypeRoute("ai_coding", "sess_01");
+const timerText = formatDuration(125);
+const badge = formatPrivacyLabel("local_only");
+void payload;
+void route;
+void timerText;
+void badge;
+```

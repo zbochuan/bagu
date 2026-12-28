@@ -1,0 +1,113 @@
+# 考官追问与面试助手子系统
+
+[English](examiner-and-assistant.md) | 中文
+
+**examiner-and-assistant** 子系统负责将苏格拉底式考官追问与评分标准评估职责解耦，强制校验会话内证据引用，提供确定性离线静态评分回退，并支持接入本机 ChatGPT（Codex CLI）或 Claude（Claude Code）订阅（遵循 [ADR-0006](../ADR/0006-runner-trust-boundary-and-data-privacy.zh.md) 与 [ADR-0007](../ADR/0007-rubrics-evidence-and-evaluation.zh.md)）。
+
+## 1. 归属源码范围
+
+- **契约与订阅注册表**：`src/core/contracts/llm.ts`、`src/core/subscriptions.ts`、`src/core/stream-lines.ts`
+- **评分标准与弱点引擎**：`src/core/assessment/rubric.ts`、`src/core/assessment/weakness.ts`
+- **应用编排服务**：`src/application/examiner.ts`、`src/application/evaluation.ts`、`src/application/assistant.ts`
+- **模型与 CLI 适配器**：`src/infrastructure/llm/outbound-client.ts`、`src/infrastructure/llm/configured-client.ts`、`src/infrastructure/llm/codex.ts`、`src/infrastructure/llm/codex-stream.ts`、`src/infrastructure/llm/claude.ts`、`src/infrastructure/llm/cli.ts`、`src/infrastructure/llm/subscription-login.ts`、`src/infrastructure/llm/examiner.ts`、`src/infrastructure/llm/evaluator.ts`、`src/infrastructure/llm/eval-check.ts`
+- **BFF 接口路由**：`src/app/api/chatgpt/route.ts`、`src/app/api/claude/route.ts`、`src/app/api/settings/route.ts`、`src/app/api/_lib/assistant.ts`、`src/app/api/_lib/subscription.ts`
+
+## 2. 权威类型契约
+
+来源：`src/core/contracts/llm.ts`
+
+```ts type-equiv
+const PayloadPreviewSchema = z.object({
+  role: LlmRoleSchema,
+  policyApplied: PrivacyPolicySchema,
+  destination: z.string(),
+  includedSections: z.array(z.string()),
+  excludedSections: z.array(z.string()),
+  redactions: z.array(RedactionFindingSchema),
+  estimatedTokens: z.number().int().nonnegative(),
+  sanitizedPayload: z.string(),
+  blocked: z.boolean(),
+  blockReason: z.string().nullable(),
+});
+type PayloadPreview = z.infer<typeof PayloadPreviewSchema>;
+
+const EvaluatorResponseSchema = z.object({
+  assessments: z.array(EvaluatorCriterionOutputSchema),
+  interview_feedback: InterviewFeedbackSchema,
+  suggested_rating: FsrsRatingSchema.nullable(),
+  suggested_rating_reason: z.string().nullable(),
+  proposed_tasks: z
+    .array(
+      z.object({
+        skill_id: SafeIdentifierSchema,
+        task_key: SafeIdentifierSchema,
+        title: z.string().min(1),
+        prompt: z.string().min(1),
+        success_condition: z.string().min(1),
+      }),
+    )
+    .default([]),
+  model: z.string(),
+  prompt_version: z.string(),
+});
+type EvaluatorResponse = z.infer<typeof EvaluatorResponseSchema>;
+```
+
+来源：`src/core/subscriptions.ts`
+
+```ts type-equiv
+const subscriptions = {
+  chatgpt: {
+    name: "ChatGPT", cli: "Codex", baseUrl: "https://chatgpt.com",
+    bin: "BAGU_CODEX_BIN", help: "https://developers.openai.com/codex/auth/",
+  },
+  claude: {
+    name: "Claude", cli: "Claude Code", baseUrl: "https://claude.ai",
+    bin: "BAGU_CLAUDE_BIN", help: "https://code.claude.com/docs/en/setup",
+  },
+} as const;
+
+type Connection = {
+  status: "connected" | "missing" | "api_key" | "signed_out" | "pending" | "failed";
+  url?: string;
+};
+```
+
+## 3. 考官、评估器与订阅连接不变量
+
+1. **角色隔离与证据审计**：`LlmEvaluatorPort` 不接收考官的主观结论暗示；每条评分点判定均须通过 `validateAssessmentsAgainstRubric` 核验会话内真实 `evidence_ids`，任何伪造证据或推翻确定性测试失败的输出都会自动降级为离线静态/手动复盘。
+2. **官方 CLI 凭据托管**：`bagu` 不落盘任何订阅 OAuth 令牌，浏览器登录授权完全由本机官方 `codex` 与 `claude` CLI 管理（支持通过 `BAGU_CODEX_BIN` / `BAGU_CLAUDE_BIN` 指定路径）；切回 `local_only` 即刻停止外发共享且不影响 CLI 登录态。
+3. **流式进度与安全取消**：提示与追问通过 `src/core/stream-lines.ts` 传输 NDJSON 增量文本；中途取消会立即释放会话占用锁并完整保留已保存草稿。
+
+## 4. 可编译调用示例
+
+```ts check
+import { isSubscription, subscriptions } from "@/core/subscriptions";
+import { validateAssessmentsAgainstRubric } from "@/core/assessment";
+
+const hasCodex = isSubscription("chatgpt") && subscriptions.chatgpt.bin === "BAGU_CODEX_BIN";
+const validated = validateAssessmentsAgainstRubric({
+  sessionId: "sess_demo",
+  cardId: "attention.self",
+  rubricRevision: 1,
+  rubric: [
+    {
+      id: "scaling",
+      skill_id: "attention.scaling",
+      required: true,
+      title: "Dot-product scaling",
+      description: "",
+      criteria: ["Scale by 1/sqrt(d_k) before softmax."],
+    },
+  ],
+  outputs: [],
+  validEvidenceIds: new Set(["obs_run_1"]),
+  evaluatorType: "static",
+  evaluatorModel: null,
+  promptVersion: null,
+  createdAt: "2026-12-28T00:00:00.000Z",
+  nextId: (prefix) => `${prefix}_1`,
+});
+void hasCodex;
+void validated.coverageComplete;
+```

@@ -1,3 +1,4 @@
+// @see doc/subsystems/examiner-and-assistant.md
 import { z } from "zod";
 import {
   AssessmentVerdictSchema,

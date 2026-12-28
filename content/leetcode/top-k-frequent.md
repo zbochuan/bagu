@@ -5,8 +5,8 @@ type: leetcode
 title: Top K Frequent Elements
 domain: algorithms
 difficulty: medium
-tags: [heap, hash-map, bucket-sort, frequency]
-content_revision: 1
+tags: [heap, hash-map, bucket-sort, frequency, "hot-100", "lc-347", "堆", "前 K 个高频元素", "top-k-frequent-elements", "array", "hash-table", "divide-and-conquer", "bucket-sort", "counting", "quickselect", "sorting", "heap-priority-queue"]
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:

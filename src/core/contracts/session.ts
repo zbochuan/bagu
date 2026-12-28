@@ -1,3 +1,4 @@
+// @see doc/subsystems/session-and-scheduling.md
 import { z } from "zod";
 import {
   AssessmentVerdictSchema,
@@ -163,7 +164,7 @@ export type WeaknessItemRecord = z.infer<typeof WeaknessItemRecordSchema>;
 export const ProviderConfigSchema = z.object({
   providerId: z.string().min(1),
   displayName: z.string().min(1),
-  kind: z.enum(["local_ollama", "openai_compatible"]),
+  kind: z.enum(["local_ollama", "openai_compatible", "chatgpt", "claude"]),
   baseUrl: z.string().url(),
   model: z.string().min(1),
   optedIn: z.boolean().default(false),

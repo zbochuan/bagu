@@ -1,7 +1,7 @@
 import type { LlmRole, PrivacyPolicy } from "@/core/contracts/common";
 import type { PayloadPreview } from "@/core/contracts/llm";
 
-export type LlmProviderKind = "local_ollama" | "openai_compatible";
+export type LlmProviderKind = "local_ollama" | "openai_compatible" | "chatgpt" | "claude";
 
 export interface LlmEndpointConfig {
   kind: LlmProviderKind;
@@ -29,9 +29,11 @@ export interface OutboundCallRequest {
   messages: ChatMessage[];
   preview?: PayloadPreview;
   jsonMode?: boolean;
+  outputSchema?: object;
   temperature?: number;
   maxTokens?: number;
   signal?: AbortSignal;
+  onText?: (delta: string) => void;
 }
 
 export type OutboundFailureCode =

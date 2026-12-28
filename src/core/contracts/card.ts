@@ -1,3 +1,4 @@
+// @see doc/subsystems/content-and-cards.md
 import { z } from "zod";
 import {
   ApprovedComparatorIdSchema,
@@ -30,6 +31,7 @@ export const ComparatorConfigSchema = z
     mask_shape: z.array(z.number().int().nonnegative()).optional(),
     input_min: z.number().optional(),
     input_max: z.number().optional(),
+    inner_unordered: z.boolean().optional(),
     unordered_depth: z.number().int().min(1).max(3).optional(),
     sum_to_one: z.boolean().optional(),
     axis_sum: z.number().optional(),

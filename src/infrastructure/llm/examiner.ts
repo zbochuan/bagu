@@ -158,6 +158,14 @@ function getFallbackHintMessage(
     ? ` Focus on "${firstCriterion.title}".`
     : "";
 
+  const reasoning = request.rubricSummary.find(c => c.id === "reasoning");
+  if (reasoning?.skill_id.startsWith("algo.")) {
+    const hint = reasoning.criteria[0]?.replace(" Explain why your approach works and bound its time and space.", "");
+    if (tier === "key_api") return hint ?? reasoning.title;
+    if (tier === "pseudocode") {
+      return [hint, "Trace your state after each step of the first example. Check the second example before returning the result."].join("\n");
+    }
+  }
   if (tier === "intuition") {
     return `[Offline Examiner — Intuition] Step back from syntax and trace the shapes/invariants on a tiny example for "${request.cardTitle}".${criterionHint} Ask yourself what breaks first under extreme values or empty inputs.`;
   }
@@ -348,6 +356,7 @@ export class ExaminerAdapter implements LlmExaminerPort {
       temperature: request.strictness === "pressure" ? 0.4 : 0.6,
       maxTokens: 512,
       signal: options.signal,
+      onText: options.onText,
     });
 
     if (!result.ok) {

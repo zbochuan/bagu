@@ -1,3 +1,4 @@
+import { hot100 } from "@/core/hot100";
 import type { AssessmentRecord } from "@/core/contracts";
 import { canRevealSolution, computeCrashRecoveryState } from "@/core/session";
 import { computeTransferMetric, type TransferCheckRecord } from "@/core/assessment";
@@ -60,14 +61,17 @@ async function computeWorkspaceTransferMetric(
 }
 
 export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication,
-  "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail" | "getHistory" | "getSettings"
+  "passedCardIds" | "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail" | "getHistory" | "getSettings"
 > {
   const { repos, fsrs, clock, requireSession } = deps;
 
   return {
+    passedCardIds: () => repos.sessions.passedCardIds(),
     async getCommandCenter(): Promise<CommandCenterData> {
       const nowIso = clock.nowIso();
       const [
+        passedIds,
+        totalCompletedSessions,
         activeSessionRow,
         dueRaw,
         allCards,
@@ -76,8 +80,10 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         settings,
         transferMetric,
       ] = await Promise.all([
+        repos.sessions.passedCardIds(),
+        repos.sessions.countCompleted(),
         repos.sessions.findActive(),
-        repos.reviewItems.listDue(nowIso, 50),
+        repos.reviewItems.listDue(nowIso),
         repos.cards.list(),
         repos.sessions.listRecent(10),
         repos.weaknesses.list({
@@ -112,7 +118,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       );
 
       const starterExercise =
-        dueQueue.length === 0 ? selectStarterExercise(allCards) : null;
+        dueQueue.length === 0 ? selectStarterExercise(allCards, passedIds) : null;
 
       return {
         activeSession,
@@ -127,6 +133,8 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         transferMetric,
         privacyPolicy: settings.privacyPolicy,
         totalActiveCards: allCards.length,
+        totalCompletedSessions,
+        hotPassed: passedIds.filter(id => hot100.has(id) && cardById.has(id)).length,
       };
     },
 

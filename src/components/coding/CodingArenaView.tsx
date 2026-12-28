@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import { CodeEditor } from "@/components/editor/CodeEditor";
 import { CheatsheetDrawer } from "@/components/coding/CheatsheetDrawer";
 import { DebriefPanel } from "@/components/coding/DebriefPanel";
 
+import { AssistantProgress } from "@/components/lib/AssistantProgress";
 import { usePracticeSession } from "@/components/lib/usePracticeSession";
 import { ProblemPanel, type ProblemTab } from "./ProblemPanel";
 
@@ -35,7 +36,7 @@ export function CodingArenaView({
 }) {
   const isDrill = variant === "drill";
   const {
-    data, draft, edit, command, error, loading, busy, elapsedSeconds, savingDraft,
+    data, draft, edit, command, error, loading, busy, progress, elapsedSeconds, savingDraft,
     lastSavedAt, running, sending: sendingAnswer, evaluating, completing, hintLoading,
     submit: handleSendAnswer, handlePauseResume, handleHint, handleEvaluate, handleComplete,
   } = usePracticeSession(sessionId);
@@ -49,6 +50,12 @@ export function CodingArenaView({
   useEffect(() => {
     if (data) setVimEnabled(data.vimEnabled);
   }, [data?.vimEnabled]);
+
+  const thread = useRef<HTMLDivElement>(null);
+  const lastMessage = data?.messages.at(-1)?.id;
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [lastMessage, rightTab]);
 
   const stage = data?.session.stage;
   useEffect(() => {
@@ -118,9 +125,9 @@ export function CodingArenaView({
   const remainingSeconds = Math.max(0, budgetSeconds - elapsedSeconds);
 
   return (
-    <div inert={busy} className="flex flex-1 flex-col min-h-0 h-[calc(100vh-3rem)]">
+    <div className="flex flex-1 flex-col min-h-0 h-[calc(100vh-3rem)]">
       {/* Top Arena Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 py-1.5 shrink-0">
+      <div inert={busy} className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 py-1.5 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href={isDrill ? "/drills" : "/coding"}
@@ -261,12 +268,14 @@ export function CodingArenaView({
 
       {/* Main Split-Pane Workspace */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <ProblemPanel
-          data={data}
-          leftTab={leftTab}
-          setLeftTab={setLeftTab}
-          onReveal={() => isLearning ? void handleGiveUp() : setGiveUpModalOpen(true)}
-        />
+        <div className="contents" inert={busy}>
+          <ProblemPanel
+            data={data}
+            leftTab={leftTab}
+            setLeftTab={setLeftTab}
+            onReveal={() => isLearning ? void handleGiveUp() : setGiveUpModalOpen(true)}
+          />
+        </div>
 
         {/* Center Pane: CodeMirror 6 + Vim Editor */}
         <section className="flex flex-1 min-w-0 flex-col bg-[#0d0d10]">
@@ -275,7 +284,7 @@ export function CodingArenaView({
             onChange={(draftCode) => edit({ draftCode })}
             assistLevel={assistLevel}
             vimEnabled={vimEnabled}
-            readOnly={isCompleted || isPaused}
+            readOnly={isCompleted || isPaused || busy}
             onRun={() => void handleRun()}
             className="flex-1 min-h-0"
           />
@@ -283,7 +292,7 @@ export function CodingArenaView({
 
         {/* Right Pane: Examiner & Debrief */}
         <section className="flex w-[28%] min-w-[270px] max-w-[420px] flex-col border-l border-border-subtle bg-surface min-h-0">
-          <div className="flex shrink-0 items-center justify-between border-b border-border-subtle bg-canvas/50 px-1">
+          <div inert={busy} className="flex shrink-0 items-center justify-between border-b border-border-subtle bg-canvas/50 px-1">
             <div className="flex">
               <button
                 type="button"
@@ -312,8 +321,9 @@ export function CodingArenaView({
             </div>
           </div>
 
+          <AssistantProgress {...progress} />
           {rightTab === "examiner" ? (
-            <div className="flex flex-1 min-h-0 flex-col">
+            <div inert={busy} className="flex flex-1 min-h-0 flex-col">
               {/* Hint Buttons */}
               {!isCompleted ? (
                 <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle bg-elevated/30 px-3 py-2 shrink-0">
@@ -342,7 +352,7 @@ export function CodingArenaView({
               ) : null}
 
               {/* Message thread */}
-              <div className="min-h-0 flex-1 overflow-y-auto p-3 space-y-3">
+              <div ref={thread} className="min-h-0 flex-1 overflow-y-auto p-3 space-y-3">
                 {data.messages.length === 0 ? (
                   <div className="rounded-lg border border-border-subtle bg-canvas/60 p-4 text-xs text-fg-muted leading-relaxed">
                     Examiner stays quiet while you code. Request a progressive hint above,
@@ -418,7 +428,7 @@ export function CodingArenaView({
               ) : null}
             </div>
           ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div inert={busy} className="min-h-0 flex-1 overflow-y-auto p-3">
               <DebriefPanel
                 mode={session.mode}
                 rubric={snapshot.payload.rubric}

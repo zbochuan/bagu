@@ -16,6 +16,7 @@ English | [中文](README.zh.md)
 | [ADR-0006](0006-runner-trust-boundary-and-data-privacy.md) | Runner trust boundary and local data privacy | Accepted | Execution, tensor checks and data access |
 | [ADR-0007](0007-rubrics-evidence-and-evaluation.md) | Rubrics, evidence and evaluation quality | Accepted | Scoring, verification and calibration |
 | [ADR-0008](0008-content-revisions-and-index-sync.md) | Content revisions and index synchronization | Accepted | Content identity, snapshots and publication |
+| [ADR-0009](0009-bidirectional-doc-code-sync-and-ci-gates.md) | Bidirectional code-documentation synchronization and CI gates | Accepted | Living architecture catalogs, contract equivalence and co-change CI |
 
 ## Lifecycle rules
 

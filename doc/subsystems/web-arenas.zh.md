@@ -1,0 +1,59 @@
+# Web 训练工作台与编辑器子系统
+
+[English](web-arenas.md) | 中文
+
+**web-arenas** 子系统承载今日作战台、手撕代码工作台、AI 八股拷打室、语法微操、历史记录与设置页面的前端交互，以及基于 CodeMirror 6 `Compartment` 热切换三档辅助轮的 Vim 代码编辑器（遵循 [ADR-0001](../ADR/0001-product-shape-and-examiner-centric-workspace.zh.md) 与 [ADR-0002](../ADR/0002-local-first-dual-store-and-core-architecture.zh.md)）。
+
+## 1. 归属源码范围
+
+- **Next.js 页面与配置**：`src/app/layout.tsx`、`src/app/page.tsx`、`src/app/coding/page.tsx`、`src/app/coding/[sessionId]/page.tsx`、`src/app/bagu/page.tsx`、`src/app/bagu/[sessionId]/page.tsx`、`src/app/drills/page.tsx`、`src/app/drills/[sessionId]/page.tsx`、`src/app/history/page.tsx`、`src/app/settings/page.tsx`、`next.config.ts`
+- **客户端通信与会话状态**：`src/components/lib/api-client.ts`、`src/components/lib/usePracticeSession.ts`、`src/components/lib/ui-types.ts`、`src/components/lib/AssistantProgress.tsx`
+- **CodeMirror 6 编辑器**：`src/components/editor/CodeEditor.tsx`、`src/components/editor/python-completions.ts`
+- **各工作台与设置视图**：`src/components/command-center/CommandCenterView.tsx`、`src/components/coding/CodingArenaView.tsx`、`src/components/coding/ArenaCardPicker.tsx`、`src/components/bagu/BaguArenaView.tsx`、`src/components/history/HistoryView.tsx`、`src/components/settings/SettingsView.tsx`、`src/components/settings/SubscriptionConnection.tsx`、`src/components/settings/BackupPanel.tsx`
+
+## 2. 权威类型契约
+
+来源：`src/components/lib/ui-types.ts`
+
+```ts type-equiv
+interface StartSessionPayload {
+  cardId: string;
+  mode?: SessionMode;
+  strictness?: Strictness;
+  assistLevel?: "L1" | "L2" | "L3";
+  reviewItemId?: string | null;
+  parentSessionId?: string | null;
+}
+
+type HintRequestPayload = {
+  tier: HintTier;
+  draftCode?: string;
+  draftAnswer?: string;
+  expectedVersion?: number;
+};
+```
+
+## 3. 前端与编辑器核心不变量
+
+1. **Compartment 热切换辅助轮**：`CodeEditor.tsx` 通过 CodeMirror `Compartment` 原地切换 `L1`（精选 NumPy/PyTorch/标准库补全与静态检查）、`L2`（关键字与当前缓冲区标识符补全）和 `L3`（纯 Vim 与语法高亮），无需重挂载组件且保留 Vim 寄存器状态。
+2. **自动 CSRF 握手与过期重放**：`api-client.ts` 按需拉取并复用 `/api/csrf` 令牌，为所有 `POST` 请求附加 `x-bagu-csrf`，并在令牌过期返回 `403` 时自动刷新重试一次。
+3. **防抖检查点与流式取消**：`usePracticeSession.ts` 携带乐观并发 `expectedVersion` 防抖保存草稿，在触发状态流转动作前强制刷盘，并支持随时中止进行中的面试助手流而不丢失本地输入。
+
+## 4. 可编译调用示例
+
+```ts check
+import { cardTypeRoute, formatDuration, formatPrivacyLabel, type StartSessionPayload } from "@/components/lib/ui-types";
+
+const payload: StartSessionPayload = {
+  cardId: "attention.self",
+  mode: "practice",
+  assistLevel: "L2",
+};
+const route = cardTypeRoute("ai_coding", "sess_01");
+const timerText = formatDuration(125);
+const badge = formatPrivacyLabel("local_only");
+void payload;
+void route;
+void timerText;
+void badge;
+```
