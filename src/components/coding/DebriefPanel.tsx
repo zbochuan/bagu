@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Loader2,
+  RotateCcw,
   Sparkles,
 } from "lucide-react";
 import type { AssistantStatus } from "@/core/assistant-status";
@@ -44,6 +45,9 @@ export interface DebriefPanelProps {
   assistantStatus?: AssistantStatus;
   onEvaluate: (preferManual: boolean) => void;
   onComplete: (rating: FsrsRating | null, manualAssessments?: ManualAssessmentDraft[]) => void;
+  showRedo?: boolean;
+  redoing?: boolean;
+  onRedo?: () => void;
 }
 
 export function DebriefPanel({
@@ -60,6 +64,9 @@ export function DebriefPanel({
   assistantStatus: assistantStatusProp,
   onEvaluate,
   onComplete,
+  showRedo = false,
+  redoing = false,
+  onRedo,
 }: DebriefPanelProps) {
   const { assistantStatus: contextAssistantStatus } = usePrivacyPolicy();
   const assistantStatus = assistantStatusProp ?? contextAssistantStatus;
@@ -411,6 +418,32 @@ export function DebriefPanel({
         setSelectedRating={setSelectedRating}
         handleConfirm={handleConfirm}
       />
+
+      {showRedo && onRedo ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warn/35 bg-warn/10 px-4 py-3">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs font-semibold text-fg-primary">
+              Strike while it&apos;s fresh — lock in the fix
+            </div>
+            <p className="text-[11px] text-fg-secondary">
+              Opens a linked Practice retry with reference answers hidden again (遮住答案 · 趁热重来).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={redoing}
+            onClick={onRedo}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-warn px-3.5 py-1.5 text-xs font-semibold text-canvas hover:bg-warn/90 disabled:opacity-50 transition-colors"
+          >
+            {redoing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5" />
+            )}
+            Hide Answer · Redo Now
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

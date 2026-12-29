@@ -81,6 +81,11 @@ export function CodingToolbar({
           >
             {session.mode}
           </span>
+          {session.parentSessionId ? (
+            <span className="rounded border border-accent-cyan/35 bg-accent-cyan/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-cyan">
+              Retry
+            </span>
+          ) : null}
           <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary">
             {formatStageLabel(session.stage)}
           </span>

@@ -14,6 +14,16 @@ export interface CheatsheetDrawerProps {
   onLookup: (cheatsheetId: string, title: string) => void;
 }
 
+function matchesCheatsheetRef(cs: Cheatsheet, referencedIds: string[]): boolean {
+  return referencedIds.some(
+    (ref) =>
+      ref === cs.id ||
+      ref === cs.contentPath ||
+      ref === `${cs.id}.md` ||
+      ref.endsWith(`/${cs.id}.md`),
+  );
+}
+
 export function CheatsheetDrawer({
   open,
   onClose,
@@ -31,8 +41,8 @@ export function CheatsheetDrawer({
   const isLocked = assistLevel === "L3";
 
   const sorted = [...cheatsheets].sort((a, b) => {
-    const aRef = referencedIds.includes(a.id) ? 0 : 1;
-    const bRef = referencedIds.includes(b.id) ? 0 : 1;
+    const aRef = matchesCheatsheetRef(a, referencedIds) ? 0 : 1;
+    const bRef = matchesCheatsheetRef(b, referencedIds) ? 0 : 1;
     if (aRef !== bRef) return aRef - bRef;
     return a.title.localeCompare(b.title);
   });
@@ -119,7 +129,7 @@ export function CheatsheetDrawer({
             ) : (
               filtered.map((cs) => {
                 const isExpanded = expandedId === cs.id;
-                const isRef = referencedIds.includes(cs.id);
+                const isRef = matchesCheatsheetRef(cs, referencedIds);
                 return (
                   <div key={cs.id}>
                     <button

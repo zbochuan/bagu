@@ -7,7 +7,7 @@
 ## 1. 归属源码范围
 
 - **核心契约与端口**：`src/core/contracts/common.ts`、`src/core/contracts/session.ts`、`src/core/contracts/backup.ts`、`src/core/ports.ts`
-- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/scheduling/policy.ts`
+- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/session/redo.ts`、`src/core/scheduling/policy.ts`
 - **应用编排服务**：`src/application/sessions.ts`、`src/application/execution.ts`、`src/application/completion.ts`、`src/application/queries.ts`、`src/application/workspace.ts`、`src/application/container.ts`
 - **SQLite 与 FSRS 适配器**：`src/infrastructure/db/schema.ts`、`src/infrastructure/db/client.ts`、`src/infrastructure/db/repositories/unit-of-work.ts`、`src/infrastructure/db/repositories/backup.ts`、`src/infrastructure/fsrs/ts-fsrs-adapter.ts`
 - **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/sessions/[id]/scratchpad/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`
@@ -108,6 +108,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 3. **原子整库备份与恢复**：导出生成包含题卡快照的 `bagu-workspace` v1 JSON；导入在单事务替换前校验引用完整性，并将云端面试助手重置回 `local_only`。
 4. **不计分试跑隔离**：`POST /api/sessions/[id]/scratchpad` 仅校验会话存在性并将自定义 Python 片段交由受控 `RunnerPort` 执行，不会推进会话阶段、写入观测记录或影响 FSRS 排期。
 5. **八股练习模式单一焦点开场**：`src/core/session/bagu-prompt.ts` 会从八股题面剥离 H1 标题与 `### Key Concepts to Cover` 大纲，`startSession` 在练习模式下仅插入开放式总题作为开场首问（`source: "card_prompt"`），`canExpandBaguChecklist` 则在进入 `CHECKLIST_DIFF`、`DEBRIEF`、`GUIDED_REVIEW` 或 `COMPLETED` 前锁定评分要点。
+6. **参考范本服务端脱敏与趁热重做判定**：`sessionSnapshot`（`src/app/api/_lib/adapters.ts`）在练习模式满足 `canRevealReferenceAnswer` 前移除 `reference_answer`（与 `canRevealSolution` 或八股清单解锁条件一致）；`shouldOfferRedoSession`（`src/core/session/redo.ts`）在放弃、暴露答案或存在 `partial`/`fail` 项时启用关联 `parentSessionId` 的隐藏答案重做入口。
 
 ## 4. 可编译调用示例
 

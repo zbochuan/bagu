@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/content-and-cards.md"
   zh: "doc/subsystems/content-and-cards.zh.md"
 document:
-  en_sha256: "3afdc2ea4e835d199d15ff57603c5cf936c44a0c2eb138e6d38253a33ea7ded6"
-  zh_sha256: "6e94713119b34a4631bbae590e1acb2bb9f45178577578365d00c2e67c63d2e4"
+  en_sha256: "5b6e60618ac5959bcae5ee4e4562bda9b5751bac64adadd43f609a5b22887dca"
+  zh_sha256: "8593bbe99d6bbd5dfd6c9f61ec288d19039ba440afa1d399257dc78dd5450adb"
 sections:
   - index: 0
     level: 1
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Synchronization Invariants"
     zh_heading: "3. 同步核心不变量"
-    en_sha256: "71adae7242f8cb5318c78cb40740aba1207da2aad7fbc4c5d50179e11248782c"
-    zh_sha256: "6cb7249f246b99803bcaa8ebb3d4b7e289567e1c5a7607c239b6e434db7d45fc"
+    en_sha256: "be813b91d2cb24c05a1ed104855829435f216108e1074e1c4b11f90f9b68d0ea"
+    zh_sha256: "87a33208c7120fefd455949900710078f6d1444ef5fdc425f078a8a4f258db8d"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"

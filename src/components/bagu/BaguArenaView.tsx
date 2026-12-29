@@ -1,32 +1,40 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  BookOpen,
   ClipboardCheck,
+  EyeOff,
   Flag,
   Lightbulb,
   Loader2,
   Lock,
   Pause,
   Play,
+  RotateCcw,
   Send,
 } from "lucide-react";
 import {
   canExpandBaguChecklist,
   extractBaguPromptParts,
   isOpeningPromptMessage,
+  shouldOfferRedoSession,
 } from "@/core/session";
+import { apiPost } from "@/components/lib/api-client";
 import { formatStageLabel } from "@/components/lib/ui-types";
 import { targetProbesForStrictness } from "@/core/session/fsm";
 import { AssistantStatusBadge, DifficultyBadge } from "@/components/ui/Badges";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { CheatsheetDrawer } from "@/components/coding/CheatsheetDrawer";
 import { DebriefPanel } from "@/components/coding/DebriefPanel";
+import { ReferenceAnswerPanel } from "@/components/bagu/ReferenceAnswerPanel";
 
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
 import { usePracticeSession } from "@/components/lib/usePracticeSession";
+import { useStartRelatedSession } from "@/components/lib/useStartRelatedSession";
 export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const {
     data, draft, edit, command, error, loading, busy, progress, sending, hintLoading, evaluating,
@@ -37,6 +45,22 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const answer = draft.draftAnswer;
   const handleGiveUp = () => command("give-up");
   const [showDebrief, setShowDebrief] = useState(false);
+  const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
+  const { starting, startError, startBlindPractice, startRedoSession } =
+    useStartRelatedSession(data?.session, data?.snapshot.payload.type);
+  const handleCheatsheetLookup = useCallback(
+    async (cheatsheetId: string, title: string) => {
+      try {
+        await apiPost(`/api/sessions/${encodeURIComponent(sessionId)}/observe`, {
+          eventType: "syntax_lookup",
+          payload: { cheatsheetId, title },
+        });
+      } catch {
+        // ignore telemetry failure
+      }
+    },
+    [sessionId],
+  );
   const stage = data?.session.stage;
   const pausedFromStage = data?.session.pausedFromStage ?? null;
   const mode = data?.session.mode ?? "practice";
@@ -76,6 +100,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const isCompleted = session.stage === "COMPLETED";
   const isPaused = session.stage === "PAUSED";
   const isPractice = session.mode === "practice";
+  const isLearning = session.mode === "learning";
   const hasExaminerOpening = data.messages.some((m) => isOpeningPromptMessage(m));
   const { openingPrompt } = extractBaguPromptParts(snapshot.payload.prompt_markdown);
   const showPromptCard = !isPractice || isChecklistUnlocked || !hasExaminerOpening;
@@ -84,9 +109,27 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
     : snapshot.payload.prompt_markdown;
   const userTurnCount = data.messages.filter((m) => m.role === "user").length;
   const targetProbes = targetProbesForStrictness(session.strictness);
+  const effectiveAssessments = isCompleted
+    ? data.assessments
+    : data.debrief?.assessments ?? data.assessments;
+  const canRedo = shouldOfferRedoSession({
+    mode: session.mode,
+    stage: session.stage,
+    endReason: session.endReason,
+    solutionExposed: session.solutionExposed,
+    assessments: effectiveAssessments,
+  });
+  const referenceAnswer = snapshot.payload.reference_answer;
+  const showReferenceAnswer = Boolean(
+    referenceAnswer && (isLearning || isChecklistUnlocked),
+  );
+  const canOpenCheatsheet = isLearning || isChecklistUnlocked;
+  const refCheatsheetCount = snapshot.payload.cheatsheet_refs.length;
+  const displayError = error ?? startError;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-6 space-y-5">
+    <div className="flex flex-1 min-h-0">
+      <div className="mx-auto w-full max-w-4xl flex-1 min-w-0 px-6 py-6 space-y-5">
       {/* Header */}
       <div inert={busy} className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
         <div className="flex items-center gap-3 min-w-0">
@@ -105,6 +148,11 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] uppercase text-fg-secondary">
                 {session.mode}
               </span>
+              {session.parentSessionId ? (
+                <span className="rounded border border-accent-cyan/35 bg-accent-cyan/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-cyan">
+                  Retry
+                </span>
+              ) : null}
               <span className="font-mono text-[10px] text-fg-muted">
                 {formatStageLabel(session.stage)} · {userTurnCount}/{targetProbes} probes
               </span>
@@ -125,6 +173,25 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
             >
               {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
               {isPaused ? "Resume" : "Pause"}
+            </button>
+          ) : null}
+          {canOpenCheatsheet ? (
+            <button
+              type="button"
+              onClick={() => setCheatsheetOpen((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                cheatsheetOpen
+                  ? "border-accent-cyan/50 bg-accent-cyan/15 text-accent-cyan"
+                  : "border-border-subtle bg-surface text-fg-secondary hover:bg-hover hover:text-fg-primary"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Cheatsheet
+              {refCheatsheetCount > 0 ? (
+                <span className="rounded bg-accent-cyan/15 px-1 font-mono text-[10px] text-accent-cyan">
+                  {refCheatsheetCount}
+                </span>
+              ) : null}
             </button>
           ) : null}
           <button
@@ -156,9 +223,9 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         </div>
       </div>
 
-      {error ? (
+      {displayError ? (
         <div className="rounded-lg border border-fail/35 bg-fail/10 px-4 py-2 text-xs text-fail">
-          {error}
+          {displayError}
         </div>
       ) : null}
 
@@ -254,6 +321,35 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         </form>
       ) : null}
 
+      {/* Reference Model Answer (always visible in Learning mode; unlocked after reveal/debrief in Practice mode) */}
+      {showReferenceAnswer && referenceAnswer ? (
+        <ReferenceAnswerPanel
+          referenceAnswer={referenceAnswer}
+          contextLabel={
+            isLearning
+              ? "Learning mode — study intuition, 90s script, and pitfalls before blind testing"
+              : "Revealed — compare your recall against the model answer"
+          }
+          action={
+            canRedo ? (
+              <button
+                type="button"
+                disabled={starting}
+                onClick={() => void startRedoSession()}
+                className="inline-flex items-center gap-1.5 rounded-md bg-warn px-3 py-1.5 text-xs font-semibold text-canvas hover:bg-warn/90 disabled:opacity-50"
+              >
+                {starting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RotateCcw className="h-3.5 w-3.5" />
+                )}
+                Hide Answer · Redo Now
+              </button>
+            ) : undefined
+          }
+        />
+      ) : null}
+
       {/* Checklist Diff & Debrief */}
       {showDebrief && isChecklistUnlocked ? (
         <div inert={busy} className="rounded-xl border border-border-subtle bg-surface p-5">
@@ -270,9 +366,50 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
             completing={completing}
             onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
             onComplete={(rating, manual) => void handleComplete(rating, manual)}
+            showRedo={canRedo}
+            redoing={starting}
+            onRedo={() => void startRedoSession()}
           />
         </div>
       ) : null}
+
+      {/* Learning Mode -> Blind Practice Transition CTA */}
+      {isLearning ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/35 bg-accent/10 px-5 py-4">
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-sm font-semibold text-fg-primary">
+              Ready to test unassisted recall?
+            </div>
+            <p className="text-xs text-fg-secondary">
+              Starts a fresh Practice session for this card with the reference answer, outline, and checklist hidden (合上参考 · 开始盲测检验).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={starting}
+            onClick={() => void startBlindPractice()}
+            className="shrink-0 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50 transition-colors"
+          >
+            {starting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5" />
+            )}
+            Close Reference · Start Blind Practice
+          </button>
+        </div>
+      ) : null}
+      </div>
+
+      {/* Instrumented Cheatsheet Drawer */}
+      <CheatsheetDrawer
+        open={cheatsheetOpen && canOpenCheatsheet}
+        onClose={() => setCheatsheetOpen(false)}
+        cheatsheets={data.cheatsheets}
+        referencedIds={snapshot.payload.cheatsheet_refs}
+        assistLevel={isLearning ? "L1" : session.assistLevel}
+        onLookup={(id, title) => void handleCheatsheetLookup(id, title)}
+      />
     </div>
   );
 }

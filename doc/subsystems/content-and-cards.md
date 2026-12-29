@@ -52,6 +52,7 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
 1. **Immutable Card Identity**: Moving or renaming a Markdown file updates `content_path` by `card_id` without resetting review schedules or session history.
 2. **Component Digest Separation**: Prompt body, fixtures, and rubric criteria are hashed independently (`content_hash`, `fixtures_hash`, `rubric_hash`) and combined into `active_snapshot_digest`. Reusing a revision integer after changing material raises `REVISION_CONFLICT`.
 3. **Fail-Closed Scan**: Duplicate `card_id` values, path traversal outside `content/`, unapproved comparator IDs, or empty-library scans without `confirmEmptyArchive` abort before mutating SQLite.
+4. **Optional Bagu Model Answers**: `CardFrontmatterSchema` and `CardSnapshotPayloadSchema` accept an optional strict `reference_answer` object (intuition, ASCII/Mermaid diagram, 3-part 90s spoken script, and pitfall comparisons) included in `contentHash` only when present so legacy cards retain unchanged digests.
 
 ## 4. Verified Usage Example
 
