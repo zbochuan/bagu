@@ -6,6 +6,7 @@ import type {
 } from "@/core/contracts";
 import {
   assertTransition,
+  extractBaguPromptParts,
   initialStageForCardType,
   resolveResumeStage,
   resolveTransitionAfterGiveUp,
@@ -99,19 +100,28 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
 
           await txRepos.sessions.insert(session);
 
-          // Opening Examiner prompt for theory (PROMPT) cards
+          // Opening Examiner prompt for theory (PROMPT) cards.
+          // In Practice mode, emit only the open-ended card prompt (outline
+          // stripped) so the initial screen has a single realistic focus.
           if (card.type === "bagu") {
-            const firstProbe =
-              snapshot.payload.follow_up_prompts[0] ??
-              snapshot.payload.prompt_markdown;
+            const isPractice = session.mode === "practice";
+            const openingPrompt = isPractice
+              ? extractBaguPromptParts(snapshot.payload.prompt_markdown).openingPrompt ||
+                snapshot.payload.follow_up_prompts[0] ||
+                snapshot.payload.prompt_markdown
+              : snapshot.payload.follow_up_prompts[0] ??
+                snapshot.payload.prompt_markdown;
             await txRepos.messages.insert({
               id: ids.nextId("msg"),
               sessionId: session.id,
               stage: "PROMPT",
               role: "examiner",
-              content: firstProbe,
+              content: openingPrompt,
               hintTier: null,
-              metaJson: JSON.stringify({ kind: "opening_prompt" }),
+              metaJson: JSON.stringify({
+                kind: "opening_prompt",
+                source: isPractice ? "card_prompt" : "follow_up_0",
+              }),
               createdAt: nowIso,
               deletedAt: null,
             });

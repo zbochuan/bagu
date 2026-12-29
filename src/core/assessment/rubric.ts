@@ -303,7 +303,7 @@ export function deriveConservativeSuggestedRating(
   }
 
   const hadHints = input.assistanceUsed.some((a) =>
-    a.startsWith("hint") || a === "pseudocode" || a === "key_api",
+    a.startsWith("hint") || a === "outline" || a === "pseudocode" || a === "key_api",
   );
   const anyPartial = input.assessments.some((a) => a.verdict === "partial");
   if (hadHints || anyPartial) {

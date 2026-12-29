@@ -68,6 +68,17 @@ export class OfflineExaminerAdapter implements LlmExaminerPort {
     request: ExaminerTurnRequest,
     _options: LlmAdapterOptions,
   ): Promise<ExaminerTurnResponse> {
+    if (request.requestedHintTier === "outline") {
+      return {
+        message:
+          "Structure your answer around: (1) core bottleneck or problem, (2) underlying mechanism, (3) key trade-offs and complexity, and (4) edge cases or failure modes.",
+        hintTier: "outline",
+        suggestedAction: "continue",
+        model: "offline-fallback",
+        promptVersion: "offline-v1",
+        isFallback: true,
+      };
+    }
     if (request.requestedHintTier === "intuition") {
       return {
         message:

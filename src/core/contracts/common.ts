@@ -67,7 +67,7 @@ export type Strictness = z.infer<typeof StrictnessSchema>;
 export const AssistLevelSchema = z.enum(["L1", "L2", "L3"]);
 export type AssistLevel = z.infer<typeof AssistLevelSchema>;
 
-export const HintTierSchema = z.enum(["intuition", "key_api", "pseudocode"]);
+export const HintTierSchema = z.enum(["outline", "intuition", "key_api", "pseudocode"]);
 export type HintTier = z.infer<typeof HintTierSchema>;
 
 export const PrivacyPolicySchema = z.enum([

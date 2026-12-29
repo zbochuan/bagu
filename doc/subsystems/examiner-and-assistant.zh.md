@@ -79,6 +79,7 @@ type Connection = {
 2. **官方 CLI 凭据托管**：`bagu` 不落盘任何订阅 OAuth 令牌，浏览器登录授权完全由本机官方 `codex` 与 `claude` CLI 管理（支持通过 `BAGU_CODEX_BIN` / `BAGU_CLAUDE_BIN` 指定路径）；切回 `local_only` 即刻停止外发共享且不影响 CLI 登录态。
 3. **流式进度与安全取消**：提示与追问通过 `src/core/stream-lines.ts` 传输 NDJSON 增量文本；中途取消会立即释放会话占用锁并完整保留已保存草稿。
 4. **隔离密钥、连通性自检与严苛度动态追问**：用户填写的 API Key 仅以 `0600` 权限保存在 `data/llm-secrets.json` 并绑定 `(providerId, normalizedBaseUrl)`，绝不在 `/api/settings` 或 `/api/export` 备份中返回或写入日志。`POST /api/settings/test` 在强制遵守 HTTPS、显式授权与隐私策略边界的前提下检测连通性、鉴权状态与响应延迟。`src/application/examiner.ts` 按会话严苛度动态驱动追问轮次（`gentle=2`、`standard=3`、`pressure=4`），并尊重考官返回的 `suggestedAction`（支持 `[[READY_FOR_CHECKLIST]]` 提前收敛），避免进入复盘或清单对比时仍误发追问消息。
+5. **仅含框架维度的八股大纲提示**：对 `bagu` 题卡请求 `tier: "outline"` 时直接返回提取出的结构切入维度（缺失时回退为评分点标题），不调用大模型、不泄露结论，如实写入 `hint_request` 观测并在 `deriveConservativeSuggestedRating` 中计入辅助回忆；在 `card_prompt` 开场后，离线追问从 `follow_up_prompts[0]` 开始。
 
 ## 4. 可编译调用示例
 
