@@ -230,6 +230,12 @@ export interface CommandCenterData {
   hotPassed: number;
 }
 
+export interface DrillMatch {
+  cardId: string;
+  title: string;
+  type: CardType;
+}
+
 export interface SessionDetailData {
   session: SessionRecord;
   card: CardRecord | null;
@@ -241,6 +247,8 @@ export interface SessionDetailData {
   messages: ExaminerMessageRecord[];
   assessments: AssessmentRecord[];
   debrief: DebriefSummary | null;
+  weaknesses: WeaknessItemRecord[];
+  drillMatches: Record<string, DrillMatch>;
   solutionCodeVisible: string | null;
   clearedStaleOperationId: string | null;
 }

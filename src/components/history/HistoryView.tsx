@@ -2,9 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Check,
   Loader2,
+  Plus,
+  Target,
   Trash2,
   X,
   AlertTriangle,
@@ -20,6 +23,11 @@ import {
   type HistoryData,
 } from "@/components/lib/ui-types";
 import {
+  enrollWeaknessInQueue,
+  launchTargetedWeaknessCheck,
+} from "@/components/lib/weakness-actions";
+import { isActiveWeaknessStatus } from "@/components/lib/weakness-helpers";
+import {
   AssessmentVerdictBadge,
   CardTypeBadge,
   WeaknessStatusBadge,
@@ -27,6 +35,7 @@ import {
 
 export function HistoryView() {
   const { locale, t } = useLocale();
+  const router = useRouter();
   const [data, setData] = useState<HistoryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,22 +62,42 @@ export function HistoryView() {
 
   const handleWeaknessAction = async (
     weaknessId: string,
-    action: "confirm" | "dismiss",
+    action: "confirm" | "dismiss" | "create_review_item",
   ) => {
     setBusyId(weaknessId);
     setError(null);
     setStatusMsg(null);
     try {
-      await apiPost(`/api/weaknesses/${encodeURIComponent(weaknessId)}`, { action });
-      setStatusMsg(
-        action === "confirm"
-          ? "Weakness confirmed and ready for targeted practice."
-          : "Weakness dismissed.",
-      );
+      if (action === "create_review_item") {
+        await enrollWeaknessInQueue(weaknessId);
+        setStatusMsg(
+          "Targeted 3-minute skill_task added to your Due Review Queue.",
+        );
+      } else {
+        await apiPost(`/api/weaknesses/${encodeURIComponent(weaknessId)}`, { action });
+        setStatusMsg(
+          action === "confirm"
+            ? "Weakness confirmed. Add it to your 3-min queue or launch Targeted Check."
+            : "Weakness dismissed.",
+        );
+      }
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update weakness");
     } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleTargetedCheck = async (weaknessId: string) => {
+    setBusyId(`launch:${weaknessId}`);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const route = await launchTargetedWeaknessCheck(weaknessId);
+      router.push(route);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to start targeted check");
       setBusyId(null);
     }
   };
@@ -160,17 +189,51 @@ export function HistoryView() {
                   ) : null}
                   <div className="text-[11px] text-fg-muted">
                     {locale === "zh"
-                      ? `${w.evidenceCount} 条依据 · ${w.distinctAttemptCount} 次练习 · 更新于 ${formatShortDate(w.lastSeenAt)}`
-                      : `${w.evidenceCount} supporting record${w.evidenceCount === 1 ? "" : "s"} · ${w.distinctAttemptCount} attempt${w.distinctAttemptCount === 1 ? "" : "s"} · updated ${formatShortDate(w.lastSeenAt)}`}
+                      ? `${w.evidenceCount} 条依据 · ${w.distinctAttemptCount} 次练习 · 更新于 ${formatShortDate(w.lastSeenAt)}${w.proposedReviewItemId ? " · 已加入复习队列" : ""}`
+                      : `${w.evidenceCount} supporting record${w.evidenceCount === 1 ? "" : "s"} · ${w.distinctAttemptCount} attempt${w.distinctAttemptCount === 1 ? "" : "s"} · updated ${formatShortDate(w.lastSeenAt)}${w.proposedReviewItemId ? " · queued in Due Review" : ""}`}
                   </div>
                 </div>
 
-                {w.status === "proposed" || w.status === "confirmed" ? (
-                  <div className="flex items-center gap-2 shrink-0">
+                {isActiveWeaknessStatus(w.status) ? (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {!w.proposedReviewItemId ? (
+                      <button
+                        type="button"
+                        disabled={busyId !== null}
+                        onClick={() =>
+                          void handleWeaknessAction(w.id, "create_review_item")
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50"
+                      >
+                        {busyId === w.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Plus className="h-3 w-3" />
+                        )}
+                        Add to 3m Queue
+                      </button>
+                    ) : (
+                      <span className="rounded-md border border-pass/30 bg-pass/10 px-2 py-1 font-mono text-[10px] text-pass">
+                        Queued
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyId !== null}
+                      onClick={() => void handleTargetedCheck(w.id)}
+                      className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
+                    >
+                      {busyId === `launch:${w.id}` ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Target className="h-3 w-3" />
+                      )}
+                      Targeted Check →
+                    </button>
                     {w.status === "proposed" ? (
                       <button
                         type="button"
-                        disabled={busyId === w.id}
+                        disabled={busyId !== null}
                         onClick={() => void handleWeaknessAction(w.id, "confirm")}
                         className="inline-flex items-center gap-1 rounded-md border border-pass/40 bg-pass/10 px-2.5 py-1 text-xs font-medium text-pass hover:bg-pass/20 disabled:opacity-50"
                       >
@@ -178,15 +241,17 @@ export function HistoryView() {
                         {t("history.confirm")}
                       </button>
                     ) : null}
-                    <button
-                      type="button"
-                      disabled={busyId === w.id}
-                      onClick={() => void handleWeaknessAction(w.id, "dismiss")}
-                      className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary disabled:opacity-50"
-                    >
-                      <X className="h-3 w-3" />
-                      {t("history.dismiss")}
-                    </button>
+                    {w.status === "proposed" || w.status === "confirmed" ? (
+                      <button
+                        type="button"
+                        disabled={busyId !== null}
+                        onClick={() => void handleWeaknessAction(w.id, "dismiss")}
+                        className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary disabled:opacity-50"
+                      >
+                        <X className="h-3 w-3" />
+                        {t("history.dismiss")}
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

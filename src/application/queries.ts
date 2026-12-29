@@ -13,6 +13,7 @@ import type {
   SessionDetailData,
 } from "./types";
 import { type ApplicationContext, safeParseDebrief } from "./context";
+import { resolveDrillMatchesForSkills } from "./weakness-enrollment";
 
 async function computeWorkspaceTransferMetric(
   repos: RepositoryBundle,
@@ -208,6 +209,26 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         session.endReason,
       );
 
+      const sessionSkillIds = new Set<string>([
+        ...(card?.skillIds ?? []),
+        ...(snapshot?.payload.rubric.map((r) => r.skill_id) ?? []),
+        ...(debrief?.proposedWeaknesses.map((pw) => pw.skillId) ?? []),
+        ...(debrief?.weaknessTransitions?.map((wt) => wt.skillId) ?? []),
+        ...(reviewItem?.skillId ? [reviewItem.skillId] : []),
+      ]);
+      const [allWeaknesses, allCards] = await Promise.all([
+        repos.weaknesses.list(),
+        repos.cards.list(),
+      ]);
+      const weaknesses = allWeaknesses.filter(
+        (w) =>
+          sessionSkillIds.has(w.skillId) || w.latestSessionId === session.id,
+      );
+      const drillMatches = resolveDrillMatchesForSkills(
+        allCards,
+        sessionSkillIds,
+      );
+
       return {
         session,
         card,
@@ -219,6 +240,8 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         messages,
         assessments,
         debrief,
+        weaknesses,
+        drillMatches,
         solutionCodeVisible: revealAllowed
           ? snapshot?.payload.solution_code ?? null
           : null,

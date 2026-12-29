@@ -39,7 +39,7 @@ export function CodingArenaView({
     data, draft, edit, command, error, loading, busy, progress, elapsedSeconds,
     savingDraft, lastSavedAt, running, sending: sendingAnswer, evaluating,
     completing, hintLoading, submit: handleSendAnswer, handlePauseResume,
-    handleHint, handleEvaluate, handleComplete,
+    handleHint, handleEvaluate, handleComplete, refresh,
   } = usePracticeSession(sessionId);
   const { draftCode: code, draftAnswer: answerInput, assistLevel } = draft;
 
@@ -333,7 +333,8 @@ export function CodingArenaView({
           onHint={(tier) => void handleHint(tier)}
           onSendAnswer={(e) => void handleSendAnswer(e)}
           onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
-          onComplete={(rating, manual) => void handleComplete(rating, manual)}
+          onComplete={(rating, manual, enroll) => void handleComplete(rating, manual, enroll)}
+          onWeaknessUpdated={() => void refresh()}
           showRedo={canRedo}
           redoing={redoing}
           onRedo={() => void startRedoSession()}

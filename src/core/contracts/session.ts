@@ -201,6 +201,29 @@ export const InterviewFeedbackSchema = z.object({
 });
 export type InterviewFeedback = z.infer<typeof InterviewFeedbackSchema>;
 
+export const WeaknessEnrollmentSchema = z.object({
+  skillId: SafeIdentifierSchema,
+  title: z.string().min(1),
+  prompt: z.string().min(1).optional(),
+  successCondition: z.string().min(1).optional(),
+  targetCardId: SafeIdentifierSchema.optional(),
+});
+export type WeaknessEnrollment = z.infer<typeof WeaknessEnrollmentSchema>;
+
+export const WeaknessTransitionSchema = z.object({
+  weaknessId: z.string().min(1),
+  skillId: SafeIdentifierSchema,
+  title: z.string().min(1),
+  previousStatus: WeaknessStatusSchema.nullable(),
+  nextStatus: WeaknessStatusSchema,
+  reviewItemId: z.string().nullable(),
+  targetCardId: SafeIdentifierSchema.nullable(),
+  targetCardTitle: z.string().nullable(),
+  targetCardType: z.enum(["ai_coding", "leetcode", "syntax_drill", "bagu"]).nullable(),
+  enrolled: z.boolean().default(false),
+});
+export type WeaknessTransition = z.infer<typeof WeaknessTransitionSchema>;
+
 export const DebriefSummarySchema = z.object({
   sessionId: z.string().min(1),
   cardId: SafeIdentifierSchema,
@@ -222,6 +245,7 @@ export const DebriefSummarySchema = z.object({
   ),
   evaluatorType: EvaluatorTypeSchema,
   warnings: z.array(z.string()).default([]),
+  weaknessTransitions: z.array(WeaknessTransitionSchema).optional(),
 });
 export type DebriefSummary = z.infer<typeof DebriefSummarySchema>;
 
@@ -241,6 +265,7 @@ export const CompletionRequestSchema = z.object({
       }),
     )
     .optional(),
+  enrollWeaknesses: z.array(WeaknessEnrollmentSchema).optional(),
 });
 export type CompletionRequest = z.infer<typeof CompletionRequestSchema>;
 
@@ -250,5 +275,6 @@ export const CompletionResultSchema = z.object({
   reviewLog: FsrsReviewLogRecordSchema.nullable(),
   fsrsState: FsrsStateRecordSchema.nullable(),
   assessmentsSaved: z.number().int().nonnegative(),
+  weaknessTransitions: z.array(WeaknessTransitionSchema).default([]),
 });
 export type CompletionResult = z.infer<typeof CompletionResultSchema>;

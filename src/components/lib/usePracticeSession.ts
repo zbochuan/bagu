@@ -2,7 +2,7 @@
 // @see doc/subsystems/web-arenas.md
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { FsrsRating, HintTier, SessionRecord } from "@/core/contracts";
+import type { FsrsRating, HintTier, SessionRecord, WeaknessEnrollment } from "@/core/contracts";
 import type { ManualAssessmentDraft } from "@/components/coding/DebriefPanel";
 import type { AssistantTask } from "./AssistantProgress";
 import type { SessionDetailData } from "./ui-types";
@@ -205,7 +205,11 @@ export function usePracticeSession(sessionId: string) {
       ? command("resume") : command("pause", { elapsedSeconds }),
     handleHint: (tier: HintTier) => command("hint", { tier }),
     handleEvaluate: (preferManual: boolean) => command("evaluate", { preferManual }),
-    handleComplete: (rating: FsrsRating | null, manualAssessments?: ManualAssessmentDraft[]) =>
-      command("complete", { rating, manualAssessments }),
+    handleComplete: (
+      rating: FsrsRating | null,
+      manualAssessments?: ManualAssessmentDraft[],
+      enrollWeaknesses?: WeaknessEnrollment[],
+    ) => command("complete", { rating, manualAssessments, enrollWeaknesses }),
+    refresh: () => apiGet<SessionDetailData>(url).then(restore).catch(() => undefined),
   };
 }

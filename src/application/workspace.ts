@@ -1,6 +1,5 @@
 import type {
   PrivacyPolicy,
-  ReviewItem,
   WeaknessItemRecord,
 } from "@/core/contracts";
 import { ApplicationError } from "./errors";
@@ -14,6 +13,7 @@ import type {
   WorkspaceExportData,
 } from "./types";
 import { type ApplicationContext, mapDomainError } from "./context";
+import { ensureTargetedReviewItemInTxn } from "./weakness-enrollment";
 
 export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplication,
   "manageWeakness" | "deleteRawEvidence" | "listEvidenceSessionIds" | "exportWorkspaceData" | "restoreWorkspaceData" | "updateSettings"
@@ -55,69 +55,22 @@ export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplicatio
             return { weakness: updated, createdReviewItem: null };
           }
 
-          // create_review_item: reuse existing active item with same taskKey if compatible
-          const targetTaskKey = `${existing.skillId}.targeted`;
-          const existingItem =
-            await txRepos.reviewItems.findActiveByTaskKey(targetTaskKey);
-          if (existingItem) {
-            const updated: WeaknessItemRecord = {
-              ...existing,
-              proposedReviewItemId: existingItem.id,
-              updatedAt: nowIso,
-            };
-            await txRepos.weaknesses.upsert(updated);
-            return { weakness: updated, createdReviewItem: existingItem };
-          }
-
-          let cardId = input.targetCardId;
-          if (!cardId) {
-            const allCards = await txRepos.cards.list();
-            const matching = allCards.find((c) =>
-              c.skillIds.includes(existing.skillId),
-            );
-            cardId = matching?.id ?? allCards[0]?.id;
-          }
-          if (!cardId) {
-            throw new ApplicationError(
-              "NOT_FOUND",
-              "No card available to attach the targeted ReviewItem.",
-            );
-          }
-          const card = await txRepos.cards.findById(cardId);
-          if (!card) {
-            throw new ApplicationError("NOT_FOUND", `Card "${cardId}" not found.`);
-          }
-
-          const newItem: ReviewItem = {
-            id: ids.nextId("ri"),
-            cardId: card.id,
-            skillId: existing.skillId,
-            taskKey: targetTaskKey,
-            targetType: "skill_task",
-            prompt:
-              input.prompt?.trim() ||
-              `Targeted check for skill "${existing.skillId}": ${existing.title}`,
-            successCondition:
-              input.successCondition?.trim() ||
-              `Pass an independent check on "${existing.skillId}" without hints or solution exposure.`,
-            compatibleSnapshotDigest: card.activeSnapshotDigest,
-            status: "active",
-            version: 1,
-            createdAt: nowIso,
-            updatedAt: nowIso,
+          // create_review_item: reuse existing active item or create one preferring syntax_drill
+          const enrolled = await ensureTargetedReviewItemInTxn({
+            txRepos,
+            weakness: existing,
+            fsrs,
+            now: clock.now(),
+            nowIso,
+            nextId: (p) => ids.nextId(p),
+            prompt: input.prompt,
+            successCondition: input.successCondition,
+            targetCardId: input.targetCardId,
+          });
+          return {
+            weakness: enrolled.weakness,
+            createdReviewItem: enrolled.reviewItem,
           };
-          await txRepos.reviewItems.upsert(newItem);
-          const initialState = fsrs.createInitialState(newItem.id, clock.now());
-          await txRepos.fsrs.upsertState(initialState);
-
-          const updated: WeaknessItemRecord = {
-            ...existing,
-            status: existing.status === "proposed" ? "confirmed" : existing.status,
-            proposedReviewItemId: newItem.id,
-            updatedAt: nowIso,
-          };
-          await txRepos.weaknesses.upsert(updated);
-          return { weakness: updated, createdReviewItem: newItem };
         });
       } catch (err) {
         mapDomainError(err);

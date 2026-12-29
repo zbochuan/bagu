@@ -59,6 +59,7 @@
         "src/application/queries.ts",
         "src/application/sessions.ts",
         "src/application/types.ts",
+        "src/application/weakness-enrollment.ts",
         "src/application/workspace.ts",
         "src/infrastructure/db/**",
         "src/infrastructure/fsrs/**",
