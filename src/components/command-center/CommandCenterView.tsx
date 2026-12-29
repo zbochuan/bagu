@@ -15,11 +15,12 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
-import { hot100 } from "@/core/hot100";
+import { formatHot100Topic, hot100 } from "@/core/hot100";
 import type { SessionMode } from "@/core/contracts";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import {
   cardTypeRoute,
+  formatDomainLabel,
   formatRelativeDue,
   formatShortDate,
   formatStageLabel,
@@ -299,7 +300,13 @@ export function CommandCenterView() {
                       {data.starterCard.title}
                     </div>
                     <div className="font-mono text-xs text-fg-muted">
-                      {hot100.get(data.starterCard.id)?.title ?? data.starterCard.id}
+                      {(() => {
+                        const hot = hot100.get(data.starterCard.id);
+                        if (!hot) return data.starterCard.id;
+                        return locale === "zh"
+                          ? hot.title
+                          : `LeetCode #${hot.number} · ${formatHot100Topic(hot.topic, locale)}`;
+                      })()}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -383,7 +390,13 @@ export function CommandCenterView() {
                           : entry.card.title}
                       </div>
                       <div className="font-mono text-xs text-fg-muted">
-                        {hot100.get(entry.card.id)?.title ?? entry.card.domain}
+                        {(() => {
+                          const hot = hot100.get(entry.card.id);
+                          if (!hot) return formatDomainLabel(entry.card.domain);
+                          return locale === "zh"
+                            ? hot.title
+                            : `LeetCode #${hot.number} · ${formatHot100Topic(hot.topic, locale)}`;
+                        })()}
                         {entry.reviewItem.skillId
                           ? ` · skill: ${entry.reviewItem.skillId}`
                           : ""}

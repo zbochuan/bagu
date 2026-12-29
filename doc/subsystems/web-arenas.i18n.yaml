@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/web-arenas.md"
   zh: "doc/subsystems/web-arenas.zh.md"
 document:
-  en_sha256: "589075508906765a4e2ab7d247a6fe6d7453c0f494f52e64900f23103959282b"
-  zh_sha256: "0c2411bac42289b513c05a7aa46a6300b5e8a72e1ed1e4e36409502f826134e7"
+  en_sha256: "4a45ac7edad871cee1f7bce74ca733604e502a04f95e63b1f2d3787f4bbde07d"
+  zh_sha256: "797c2ccea9cbf347075124f592a674d5faee49de623fb2329770a9867ff61762"
 sections:
   - index: 0
     level: 1
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Client and Editor Invariants"
     zh_heading: "3. 前端与编辑器核心不变量"
-    en_sha256: "b7297873492768898709fa1d574adc28b771222b7a76b9ffef89fcfdbb9db25c"
-    zh_sha256: "f665b9b1f63d84b916c69e0c266bed44363d52b0a22b7c4a0bbca9288c8860a0"
+    en_sha256: "5f2f9d8e4a023c3bd04aaba801c30bfc46cd9bcc59d4606f19a8bede849369b5"
+    zh_sha256: "6eb7e1ffdd3fd42a382f88583a9af10568524312ae7c32295dd4e154d014afb5"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"

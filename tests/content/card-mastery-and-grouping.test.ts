@@ -206,4 +206,18 @@ describe("buildTopicGroups and filterCards", () => {
       "attention.self",
     ]);
   });
+
+  it("matches Hot 100 cards by both English and Chinese topic names", () => {
+    const hashingCards = [
+      makeCard({ id: "algo.two_sum", type: "leetcode", title: "Two Sum", domain: "algorithms" }),
+      makeCard({ id: "algo.group_anagrams", type: "leetcode", title: "Group Anagrams", domain: "algorithms" }),
+      makeCard({ id: "algo.longest_consecutive", type: "leetcode", title: "Longest Consecutive", domain: "algorithms" }),
+      makeCard({ id: "algo.move_zeroes", type: "leetcode", title: "Move Zeroes", domain: "algorithms" }),
+    ];
+    const emptyMap = {};
+    const enIds = filterCards(hashingCards, emptyMap, { search: "Hashing" }).map((c) => c.id).sort();
+    const zhIds = filterCards(hashingCards, emptyMap, { search: "哈希" }).map((c) => c.id).sort();
+    expect(enIds).toEqual(["algo.group_anagrams", "algo.longest_consecutive", "algo.two_sum"]);
+    expect(zhIds).toEqual(enIds);
+  });
 });

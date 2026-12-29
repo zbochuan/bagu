@@ -53,6 +53,7 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
 2. **组件摘要独立计算**：题面正文、测试用例与评分标准分别计算哈希（`content_hash`、`fixtures_hash`、`rubric_hash`）并汇总为 `active_snapshot_digest`；修改实质内容却复用旧版本号会触发 `REVISION_CONFLICT`。
 3. **故障闭合扫描**：遇到重复 `card_id`、越出 `content/` 的路径穿越、未授权判题器标识或未经 `confirmEmptyArchive` 确认的空库扫描时，均在写入 SQLite 前直接中止并保留上一版有效索引。
 4. **可选八股参考范本字段**：`CardFrontmatterSchema` 与 `CardSnapshotPayloadSchema` 支持可选的严格 `reference_answer` 结构（直觉解析、ASCII/Mermaid 图解、三段式 90 秒口述范本与踩坑对比），仅在字段存在时计入 `contentHash`，确保既有题卡摘要保持不变。
+5. **力扣专题中英文双语检索**：`src/core/hot100.ts` 通过 `formatHot100Topic(topic, locale)` 将全部中文专题映射为英文名称，`src/core/content/mastery.ts` 中的 `filterCards` 同时匹配原始中文专题与英文专题名。
 
 ## 4. 可编译调用示例
 

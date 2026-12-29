@@ -12,7 +12,11 @@ import {
   formatSkillLabel,
   resolveEvidenceTarget,
 } from "@/components/coding/evidence-labels";
-import { resolveInitialLocale, translate } from "@/components/lib/i18n";
+import { LocaleProvider, resolveInitialLocale, translate } from "@/components/lib/i18n";
+import { formatDomainLabel } from "@/components/lib/ui-types";
+import { BaguAnswerComposer } from "@/components/bagu/BaguAnswerComposer";
+import { ReferenceAnswerPanel } from "@/components/bagu/ReferenceAnswerPanel";
+import { serializeBulletSchema } from "@/components/bagu/composer-helpers";
 import type { ExaminerMessageRecord, ObservationRecord, RunnerResult } from "@/core/contracts";
 
 describe("KaTeX math rendering and isolation", () => {
@@ -224,5 +228,72 @@ describe("EN/ZH locale helpers", () => {
     expect(translate("zh", "nav.commandCenter")).toBe("作战台");
     expect(translate("en", "settings.deleteAllEvidence")).toBe("Delete All Raw Evidence");
     expect(translate("zh", "settings.deleteAllEvidence")).toBe("清空全部原始证据");
+  });
+
+  it("formats domain slugs safely without leaking prototype keys", () => {
+    expect(formatDomainLabel("ai_coding")).toBe("AI Coding");
+    expect(formatDomainLabel("algorithms")).toBe("Algorithms");
+    expect(formatDomainLabel("constructor")).toBe("Constructor");
+    expect(formatDomainLabel("__proto__")).toBe("Proto");
+  });
+
+  it("renders BaguAnswerComposer Bullet Schema and ReferenceAnswerPanel cleanly in EN and ZH", () => {
+    const schemaAnswer = serializeBulletSchema({
+      conclusion: "Uses tiled SRAM softmax.",
+      mechanism: "Online max tracking.",
+      tradeoffs: "Extra recomputation in backward.",
+    });
+    const refAnswer = {
+      intuition: "Keep working tiles inside SRAM.",
+      diagram_format: "ascii" as const,
+      spoken_script: {
+        conclusion: "Avoid HBM round-trips.",
+        mechanism: "Rescale running softmax.",
+        tradeoffs: "Trades FLOPs for memory bandwidth.",
+      },
+      pitfalls: [],
+    };
+    const cjkRe = /[\u4e00-\u9fff]/;
+
+    const composerProps = {
+      answer: schemaAnswer, turnKey: "t1", isPaused: false, busy: false,
+      sending: false, hintLoading: null, onChange: () => {},
+      onSubmit: () => {}, onHint: () => {}, onGiveUp: () => {},
+    };
+    const composerEn = renderToStaticMarkup(
+      React.createElement(LocaleProvider, {
+        initialLocale: "en",
+        children: React.createElement(BaguAnswerComposer, composerProps),
+      }),
+    );
+    const composerZh = renderToStaticMarkup(
+      React.createElement(LocaleProvider, {
+        initialLocale: "zh",
+        children: React.createElement(BaguAnswerComposer, composerProps),
+      }),
+    );
+    expect(composerEn.replace(/<[^>]+>/g, " ")).not.toMatch(cjkRe);
+    expect(composerZh).toContain("一句话定性结论");
+
+    const refEn = renderToStaticMarkup(
+      React.createElement(LocaleProvider, {
+        initialLocale: "en",
+        children: React.createElement(ReferenceAnswerPanel, {
+          referenceAnswer: refAnswer, contextLabel: "Learning mode",
+        }),
+      }),
+    );
+    const refZh = renderToStaticMarkup(
+      React.createElement(LocaleProvider, {
+        initialLocale: "zh",
+        children: React.createElement(ReferenceAnswerPanel, {
+          referenceAnswer: refAnswer, contextLabel: "学习模式",
+        }),
+      }),
+    );
+    expect(refEn.replace(/<[^>]+>/g, " ")).not.toMatch(cjkRe);
+    expect(refZh).toContain("一句话结论 · ~10s");
+    expect(refZh).toContain("核心机制与算账 · ~50s");
+    expect(refZh).toContain("工程权衡与边界 · ~30s");
   });
 });

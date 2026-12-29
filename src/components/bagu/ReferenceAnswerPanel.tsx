@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { BaguReferenceAnswer } from "@/core/contracts";
+import { useLocale } from "@/components/lib/i18n";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 
 export interface ReferenceAnswerPanelProps {
@@ -26,21 +27,24 @@ const SCRIPT_STEPS = [
     key: "conclusion" as const,
     step: "1",
     title: "1-Sentence Conclusion",
-    subtitle: "一句话结论 · ~10s",
+    subtitleEn: "One-sentence takeaway · ~10s",
+    subtitleZh: "一句话结论 · ~10s",
     accent: "border-accent/40 bg-accent/5 text-accent-hover",
   },
   {
     key: "mechanism" as const,
     step: "2",
     title: "Core Mechanism & Math",
-    subtitle: "核心机制与算账 · ~50s",
+    subtitleEn: "Core mechanism & math · ~50s",
+    subtitleZh: "核心机制与算账 · ~50s",
     accent: "border-accent-cyan/40 bg-accent-cyan/5 text-accent-cyan",
   },
   {
     key: "tradeoffs" as const,
     step: "3",
     title: "Engineering Trade-offs",
-    subtitle: "工程权衡与边界 · ~30s",
+    subtitleEn: "Trade-offs & edge cases · ~30s",
+    subtitleZh: "工程权衡与边界 · ~30s",
     accent: "border-pass/40 bg-pass/5 text-pass",
   },
 ];
@@ -51,6 +55,7 @@ export function ReferenceAnswerPanel({
   defaultOpen = true,
   action,
 }: ReferenceAnswerPanelProps) {
+  const { locale } = useLocale();
   const [open, setOpen] = useState(defaultOpen);
 
   return (
@@ -113,7 +118,7 @@ export function ReferenceAnswerPanel({
               90-Second Spoken Model Answer
             </div>
             <div className="space-y-2.5">
-              {SCRIPT_STEPS.map(({ key, step, title, subtitle, accent }) => (
+              {SCRIPT_STEPS.map(({ key, step, title, subtitleEn, subtitleZh, accent }) => (
                 <div
                   key={key}
                   className={`rounded-lg border-l-2 border border-border-subtle px-4 py-3 ${accent}`}
@@ -123,7 +128,7 @@ export function ReferenceAnswerPanel({
                       {step}. {title}
                     </span>
                     <span className="font-mono text-xs text-fg-muted">
-                      {subtitle}
+                      {locale === "zh" ? subtitleZh : subtitleEn}
                     </span>
                   </div>
                   <div className="text-fg-secondary">

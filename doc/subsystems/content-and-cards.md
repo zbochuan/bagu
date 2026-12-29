@@ -53,6 +53,7 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
 2. **Component Digest Separation**: Prompt body, fixtures, and rubric criteria are hashed independently (`content_hash`, `fixtures_hash`, `rubric_hash`) and combined into `active_snapshot_digest`. Reusing a revision integer after changing material raises `REVISION_CONFLICT`.
 3. **Fail-Closed Scan**: Duplicate `card_id` values, path traversal outside `content/`, unapproved comparator IDs, or empty-library scans without `confirmEmptyArchive` abort before mutating SQLite.
 4. **Optional Bagu Model Answers**: `CardFrontmatterSchema` and `CardSnapshotPayloadSchema` accept an optional strict `reference_answer` object (intuition, ASCII/Mermaid diagram, 3-part 90s spoken script, and pitfall comparisons) included in `contentHash` only when present so legacy cards retain unchanged digests.
+5. **Bilingual Hot 100 Topic Search**: `src/core/hot100.ts` maps every Chinese Hot 100 topic label to its canonical English name via `formatHot100Topic(topic, locale)`, and `filterCards` in `src/core/content/mastery.ts` matches queries against both the original Chinese topic and the displayed English label.
 
 ## 4. Verified Usage Example
 

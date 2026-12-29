@@ -52,6 +52,7 @@ type HintRequestPayload = {
 14. **每屏单一主操作按钮**：`CommandCenterView.tsx` 在同一状态下最多只保留一个实心主按钮（`bg-accent`）：存在进行中草稿时高亮 `Resume Draft`，无草稿但有到期队列时高亮首条 `Start`，空队列时高亮 `Launch Starter`；`LeetCode Hot 100` 保持次级样式。`ArenaCardPicker.tsx` / `ArenaCardItem.tsx` 仅高亮最近更新的那个可见 `Resume Draft` 卡片，并将 `+ Quick Intake` 与分类标签降级为次级样式。`BaguArenaView.tsx` 配合 `DebriefPanel.tsx` / `RatingPanel.tsx` 在作答阶段将 `Finish Session` 设为次级（`secondaryFinishAction={!isCompleted}`），且仅在 `isCompleted && !showDebrief` 时突出 `Close Reference · Start Blind Practice`。
 15. **统一设置保存入口与一致的默认档位**：`SettingsView.tsx` 仅保留顶部唯一的 `Save Settings` 主保存按钮，`/coding` 与 `/drills` 均统一读取用户保存的 `defaultAssistLevel`（`ArenaCardPicker.tsx` 在 `/api/settings` 尚未返回时经 `resolveLaunchAssistLevel` 省略 `assistLevel`，避免用回退默认值覆盖服务端偏好），且 `settings-repository.ts`、契约 Schema 与建表 DDL 均默认将 `vimEnabled` 设为 `false`，与首次进入编辑器的 Standard 键位引导保持一致。
 16. **可读的辅助轮档位名称与说明**：`Badges.tsx` 中的 `AssistLevelMeta` 将三档命名为 `L1 · Full Hints`、`L2 · OA Mode`（明确说明关键字与本地标识符补全、关闭 lint、保留速查表）与 `L3 · Whiteboard`，并在所有可切换辅助档位的入口（`ArenaCardPicker.tsx`、`EditorOnboardingBanner.tsx`、`CodingToolbar.tsx`、`SettingsView.tsx`）以无需悬停的可见文字展示一行说明。
+17. **英文优先界面文案规范**：英文模式下，`TopicRoadmap.tsx`、`CardFilters.tsx`、`ArenaCardItem.tsx` 与 `CommandCenterView.tsx` 通过 `formatHot100Topic()` 展示英文力扣专题名并通过 `formatDomainLabel()`（使用 `Object.hasOwn` 防御 `constructor` / `__proto__` 等原型键）格式化领域标识。`BaguAnswerComposer.tsx` 仅在 `locale === "zh"` 时显示 `slot.zhLabel`，`ReferenceAnswerPanel.tsx`、`BaguArenaView.tsx` 与 `DebriefFeedbackGrid.tsx` 在英文模式下保持纯英文，并在中文模式下保留计时与重试引导。
 
 ## 4. 可编译调用示例
 
