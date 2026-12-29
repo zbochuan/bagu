@@ -4,11 +4,11 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 状态 | 部分由 ADR-0004–0008 替代 |
+| 状态 | 部分由 ADR-0004–0008 及 ADR-0010 替代 |
 | 日期 | 2026-12-28 |
 | 范围 | 产品形态、交互闭环、Phase 1 边界与 Phase 2 扩展性 |
 
-> **适用范围** 原始产品背景和工作台方向保留。当前版本以 [ADR-0004](0004-card-skill-review-item-and-assessment.zh.md) 的复习粒度、[ADR-0005](0005-session-lifecycle-and-recovery.zh.md) 的模式与交付范围、[ADR-0006](0006-runner-trust-boundary-and-data-privacy.zh.md) 的数据边界、[ADR-0007](0007-rubrics-evidence-and-evaluation.zh.md) 的评分及 [ADR-0008](0008-content-revisions-and-index-sync.zh.md) 的题库发布规则为准。项目面需独立评审。
+> **适用范围** 原始产品背景和工作台方向保留。当前版本以 [ADR-0004](0004-card-skill-review-item-and-assessment.zh.md) 的复习粒度、[ADR-0005](0005-session-lifecycle-and-recovery.zh.md) 的模式与交付范围、[ADR-0006](0006-runner-trust-boundary-and-data-privacy.zh.md) 的数据边界、[ADR-0007](0007-rubrics-evidence-and-evaluation.zh.md) 的评分、[ADR-0008](0008-content-revisions-and-index-sync.zh.md) 的题库发布规则及 [ADR-0010](0010-desktop-english-first-and-goal-oriented-navigation.zh.md) 的支持设备、界面语言与导航为准。项目面需独立评审。
 
 ## 1. 背景
 

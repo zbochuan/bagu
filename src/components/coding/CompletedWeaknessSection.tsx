@@ -45,7 +45,7 @@ function ProgressionStepper({
 
   if (!showProgression) {
     return (
-      <div className="flex items-center gap-1.5 font-mono text-[10px]">
+      <div className="flex items-center gap-1.5 font-mono text-xs">
         {previousStatus && previousStatus !== nextStatus ? (
           <>
             <span className="text-fg-muted">
@@ -61,7 +61,7 @@ function ProgressionStepper({
 
   const activeIdx = WEAKNESS_PROGRESSION_STEPS.indexOf(nextStatus);
   return (
-    <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+    <div className="flex flex-wrap items-center gap-1 font-mono text-xs">
       {WEAKNESS_PROGRESSION_STEPS.map((step, idx) => {
         const reached = idx <= activeIdx;
         const isCurrent = idx === activeIdx;
@@ -130,7 +130,7 @@ export function CompletedWeaknessSection({
     <div className="space-y-2.5">
       {transitions.length > 0 ? (
         <div className="rounded-lg border border-pass/30 bg-pass/5 p-3 space-y-2">
-          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-pass">
+          <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-pass">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Weakness Status Progression
           </div>
@@ -148,7 +148,7 @@ export function CompletedWeaknessSection({
                       <span className="text-xs font-medium text-fg-primary">
                         {t.title}
                       </span>
-                      <span className="ml-2 font-mono text-[10px] text-accent-cyan">
+                      <span className="ml-2 font-mono text-xs text-accent-cyan">
                         {t.skillId}
                       </span>
                     </div>
@@ -158,7 +158,7 @@ export function CompletedWeaknessSection({
                     />
                   </div>
                   {t.enrolled && t.targetCardTitle ? (
-                    <div className="text-[11px] text-fg-secondary">
+                    <div className="text-xs text-fg-secondary">
                       Queued targeted{" "}
                       {t.targetCardType === "syntax_drill" ? "3-min drill" : "skill task"}:{" "}
                       <span className="font-medium text-fg-primary">
@@ -172,7 +172,7 @@ export function CompletedWeaknessSection({
                         type="button"
                         disabled={busyId !== null}
                         onClick={() => onLaunchCheck(t.weaknessId)}
-                        className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
                       >
                         {busyId === `launch:${t.weaknessId}` ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -192,7 +192,7 @@ export function CompletedWeaknessSection({
 
       {relatedWeaknesses.length > 0 ? (
         <div className="rounded-lg border border-border-subtle bg-elevated/40 p-3 space-y-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
             Related Weaknesses
           </div>
           {relatedWeaknesses.map((w) => {
@@ -209,7 +209,7 @@ export function CompletedWeaknessSection({
                     </span>
                     <WeaknessStatusBadge status={w.status} />
                   </div>
-                  <div className="font-mono text-[10px] text-accent-cyan">
+                  <div className="font-mono text-xs text-accent-cyan">
                     {w.skillId}
                   </div>
                 </div>
@@ -219,7 +219,7 @@ export function CompletedWeaknessSection({
                       type="button"
                       disabled={busyId !== null}
                       onClick={() => onEnroll(w.id)}
-                      className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-[11px] text-fg-primary hover:bg-hover disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-xs text-fg-primary hover:bg-hover disabled:opacity-50"
                     >
                       {busyId === `enroll:${w.id}` ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -229,7 +229,7 @@ export function CompletedWeaknessSection({
                       Add to 3m Queue
                     </button>
                   ) : (
-                    <span className="rounded border border-pass/30 bg-pass/10 px-1.5 py-0.5 font-mono text-[10px] text-pass">
+                    <span className="rounded border border-pass/30 bg-pass/10 px-1.5 py-0.5 font-mono text-xs text-pass">
                       Queued
                     </span>
                   )}
@@ -237,7 +237,7 @@ export function CompletedWeaknessSection({
                     type="button"
                     disabled={busyId !== null}
                     onClick={() => onLaunchCheck(w.id)}
-                    className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
                   >
                     {busyId === `launch:${w.id}` ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -255,7 +255,7 @@ export function CompletedWeaknessSection({
 
       {outstandingProposals.length > 0 ? (
         <div className="rounded-lg border border-warn/30 bg-warn/5 p-3 space-y-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-warn">
+          <div className="font-mono text-xs uppercase tracking-wider text-warn">
             Suggested Follow-Ups (not yet queued)
           </div>
           {outstandingProposals.map((pw) => {
@@ -280,12 +280,12 @@ export function CompletedWeaknessSection({
                     <span className="text-xs font-medium text-fg-primary">
                       {pw.title}
                     </span>
-                    <span className="font-mono text-[10px] text-accent-cyan">
+                    <span className="font-mono text-xs text-accent-cyan">
                       {pw.skillId}
                     </span>
                   </div>
-                  <p className="text-[11px] text-fg-muted">{pw.prompt}</p>
-                  <div className="font-mono text-[10px] text-fg-secondary">
+                  <p className="text-xs text-fg-muted">{pw.prompt}</p>
+                  <div className="font-mono text-xs text-fg-secondary">
                     {drillMatch
                       ? `Links 3-min syntax drill: ${drillMatch.title}`
                       : "Creates focused skill_task ReviewItem"}
@@ -297,7 +297,7 @@ export function CompletedWeaknessSection({
                       type="button"
                       disabled={busyId !== null}
                       onClick={() => onEnrollProposal(payload)}
-                      className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-[11px] text-fg-primary hover:bg-hover disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-xs text-fg-primary hover:bg-hover disabled:opacity-50"
                     >
                       {busyId === `prop-enroll:${pw.skillId}` ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -307,7 +307,7 @@ export function CompletedWeaknessSection({
                       Add to 3m Queue
                     </button>
                   ) : (
-                    <span className="rounded border border-pass/30 bg-pass/10 px-1.5 py-0.5 font-mono text-[10px] text-pass">
+                    <span className="rounded border border-pass/30 bg-pass/10 px-1.5 py-0.5 font-mono text-xs text-pass">
                       Queued
                     </span>
                   )}
@@ -315,7 +315,7 @@ export function CompletedWeaknessSection({
                     type="button"
                     disabled={busyId !== null}
                     onClick={() => onLaunchProposal(payload)}
-                    className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
                   >
                     {busyId === `prop-launch:${pw.skillId}` ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -331,7 +331,7 @@ export function CompletedWeaknessSection({
         </div>
       ) : null}
 
-      {actionError ? <p className="text-[11px] text-fail">{actionError}</p> : null}
+      {actionError ? <p className="text-xs text-fail">{actionError}</p> : null}
     </div>
   );
 }

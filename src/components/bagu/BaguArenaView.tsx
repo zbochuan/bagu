@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   EyeOff,
   Loader2,
@@ -16,8 +18,9 @@ import {
 import { analyzeExpressionStructure } from "@/core/assessment";
 import {
   canExpandBaguChecklist,
-  extractBaguPromptParts,
   isOpeningPromptMessage,
+  resolveBaguPromptDisplay,
+  resolveLearningOutlineVisible,
   shouldOfferRedoSession,
 } from "@/core/session";
 import { targetProbesForStrictness } from "@/core/session/fsm";
@@ -48,6 +51,8 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const answer = draft.draftAnswer;
   const handleGiveUp = () => command("give-up");
   const [showDebrief, setShowDebrief] = useState(false);
+  const [manualOutlineOpen, setManualOutlineOpen] = useState<boolean | null>(null);
+  const prevUserTurnsRef = useRef(0);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const { starting, startError, startBlindPractice, startRedoSession } =
@@ -68,6 +73,13 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const stage = data?.session.stage;
   const pausedFromStage = data?.session.pausedFromStage ?? null;
   const mode = data?.session.mode ?? "practice";
+  const observedUserTurnCount = data ? data.messages.filter((m) => m.role === "user").length : 0;
+  useEffect(() => {
+    if (prevUserTurnsRef.current === 0 && observedUserTurnCount > 0) {
+      setManualOutlineOpen(null);
+    }
+    prevUserTurnsRef.current = observedUserTurnCount;
+  }, [observedUserTurnCount]);
   const isChecklistUnlocked = stage
     ? canExpandBaguChecklist(mode, stage, pausedFromStage)
     : false;
@@ -116,13 +128,20 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const isPractice = session.mode === "practice";
   const isLearning = session.mode === "learning";
   const hasExaminerOpening = data.messages.some((m) => isOpeningPromptMessage(m));
-  const { openingPrompt } = extractBaguPromptParts(snapshot.payload.prompt_markdown);
+  const { outlineMarkdown, useFoldedLearningOutline, promptCardMarkdown } =
+    resolveBaguPromptDisplay({
+      mode: session.mode,
+      isChecklistUnlocked,
+      promptMarkdown: snapshot.payload.prompt_markdown,
+    });
   const showPromptCard = !isPractice || isChecklistUnlocked || !hasExaminerOpening;
-  const promptCardMarkdown = isPractice && !isChecklistUnlocked
-    ? openingPrompt || snapshot.payload.prompt_markdown
-    : snapshot.payload.prompt_markdown;
   const userMessages = data.messages.filter((m) => m.role === "user");
   const userTurnCount = userMessages.length;
+  const isLearningOutlineVisible = resolveLearningOutlineVisible({
+    manualOpen: manualOutlineOpen,
+    userTurnCount,
+    isCompleted,
+  });
   const targetProbes = targetProbesForStrictness(session.strictness);
   const turnKey = resolveBaguTurnKey(session.id, data.messages);
   const expressionAnalysis = analyzeExpressionStructure(
@@ -165,18 +184,18 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-0.5">
                 <DifficultyBadge difficulty={snapshot.payload.difficulty} />
-                <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-warn">
+                <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs uppercase text-warn">
                   {session.strictness}
                 </span>
-                <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] uppercase text-fg-secondary">
+                <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-xs uppercase text-fg-secondary">
                   {session.mode}
                 </span>
                 {session.parentSessionId ? (
-                  <span className="rounded border border-accent-cyan/35 bg-accent-cyan/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-cyan">
+                  <span className="rounded border border-accent-cyan/35 bg-accent-cyan/10 px-1.5 py-0.5 font-mono text-xs uppercase text-accent-cyan">
                     Retry
                   </span>
                 ) : null}
-                <span className="font-mono text-[10px] text-fg-muted">
+                <span className="font-mono text-xs text-fg-muted">
                   {formatStageLabel(session.stage)} · {userTurnCount}/{targetProbes} probes
                 </span>
                 <AssistantStatusBadge status={assistantStatus} compact />
@@ -211,7 +230,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
                 <BookOpen className="h-3.5 w-3.5" />
                 {t("arena.cheatsheet")}
                 {refCheatsheetCount > 0 ? (
-                  <span className="rounded bg-accent-cyan/15 px-1 font-mono text-[10px] text-accent-cyan">
+                  <span className="rounded bg-accent-cyan/15 px-1 font-mono text-xs text-accent-cyan">
                     {refCheatsheetCount}
                   </span>
                 ) : null}
@@ -254,10 +273,41 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
 
         {showPromptCard ? (
           <div className="rounded-xl border border-border-subtle bg-surface p-5">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-accent-cyan mb-2">
+            <div className="font-mono text-xs uppercase tracking-widest text-accent-cyan mb-2">
               {isPractice && !isChecklistUnlocked ? "Prompt" : isChecklistUnlocked && isPractice ? "Full Prompt & Outline" : "Prompt"}
             </div>
-            <MarkdownView content={promptCardMarkdown} />
+            {promptCardMarkdown.trim().length > 0 ? (
+              <MarkdownView content={promptCardMarkdown} />
+            ) : null}
+            {useFoldedLearningOutline ? (
+              <div className={promptCardMarkdown.trim().length > 0 ? "mt-3 border-t border-border-subtle pt-3" : ""}>
+                <button
+                  type="button"
+                  aria-expanded={isLearningOutlineVisible}
+                  onClick={() => setManualOutlineOpen(!isLearningOutlineVisible)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary transition-colors"
+                >
+                  {isLearningOutlineVisible ? (
+                    <ChevronDown className="h-3.5 w-3.5 text-accent-cyan" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-fg-muted" />
+                  )}
+                  {isLearningOutlineVisible
+                    ? "Hide Key Concepts Outline"
+                    : "Show Key Concepts Outline"}
+                  {!isLearningOutlineVisible ? (
+                    <span className="text-fg-muted font-normal">
+                      (collapsed until first attempt to avoid spoiling the opening probe)
+                    </span>
+                  ) : null}
+                </button>
+                {isLearningOutlineVisible ? (
+                  <div className="mt-2 rounded-lg border border-border-subtle bg-elevated/40 p-3">
+                    <MarkdownView content={outlineMarkdown} />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -273,7 +323,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
                   : "mr-8 border-border-subtle bg-surface"
               } ${highlightedMsgId === msg.id ? "ring-2 ring-accent-cyan border-accent-cyan" : ""}`}
             >
-              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-fg-muted mb-1">
+              <div className="flex items-center justify-between font-mono text-xs uppercase tracking-wider text-fg-muted mb-1">
                 <span>{msg.role === "user" ? "Your Answer" : "Socratic Examiner"}</span>
                 {msg.hintTier ? <span className="text-warn">hint: {msg.hintTier}</span> : null}
               </div>
@@ -362,6 +412,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               expressionAnalysis={expressionAnalysis}
               showRedo={canRedo}
               redoing={starting}
+              secondaryFinishAction={!isCompleted}
               onRedo={() => void startRedoSession()}
               onJumpToEvidence={handleJumpToEvidence}
             />
@@ -369,7 +420,13 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         ) : null}
 
         {isLearning ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/35 bg-accent/10 px-5 py-4">
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-5 py-4 ${
+              isCompleted && !showDebrief
+                ? "border-accent/35 bg-accent/10"
+                : "border-border-strong bg-elevated/50"
+            }`}
+          >
             <div className="space-y-0.5 min-w-0">
               <div className="text-sm font-semibold text-fg-primary">
                 Ready to test unassisted recall?
@@ -384,7 +441,11 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               type="button"
               disabled={starting}
               onClick={() => void startBlindPractice()}
-              className="shrink-0 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50 transition-colors"
+              className={`shrink-0 inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold disabled:opacity-50 transition-colors ${
+                isCompleted && !showDebrief
+                  ? "bg-accent text-white hover:bg-accent-bg-hover"
+                  : "border border-accent/40 bg-accent/15 text-accent-hover hover:bg-accent/25"
+              }`}
             >
               {starting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

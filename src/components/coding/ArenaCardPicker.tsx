@@ -22,9 +22,11 @@ import {
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { hot100 } from "@/core/hot100";
 import { cardTypeRoute, type ActiveDraftSummary } from "@/components/lib/ui-types";
+import { AssistLevelMeta } from "@/components/ui/Badges";
 import { ArenaCardItem } from "./ArenaCardItem";
 import { CardFilters } from "./CardFilters";
 import { QuickIntakeModal } from "./QuickIntakeModal";
+import { resolveLaunchAssistLevel } from "./editor-preferences";
 import { TopicRoadmap } from "./TopicRoadmap";
 
 export interface ArenaCardPickerProps {
@@ -70,22 +72,16 @@ export function ArenaCardPicker({
   const [mode, setMode] = useState<SessionMode>("practice");
   const [strictness, setStrictness] = useState<Strictness>("standard");
   const [assistLevel, setAssistLevel] = useState<AssistLevel>(defaultAssistLevel);
+  const [settingsLoaded, setSettingsLoaded] = useState(!useSavedAssistDefault);
   const userPickedAssistRef = useRef(false);
-
   useEffect(() => {
     if (!useSavedAssistDefault) return;
     let active = true;
     apiGet<AppSettingsRecord>("/api/settings")
-      .then((settings) => {
-        if (!active || userPickedAssistRef.current) return;
-        setAssistLevel(settings.defaultAssistLevel);
-      })
-      .catch(() => {
-        // keep page default when settings cannot be loaded
-      });
-    return () => {
-      active = false;
-    };
+      .then((settings) => { if (active && !userPickedAssistRef.current) setAssistLevel(settings.defaultAssistLevel); })
+      .catch(() => {})
+      .finally(() => { if (active) setSettingsLoaded(true); });
+    return () => { active = false; };
   }, [useSavedAssistDefault]);
 
   const [launchingId, setLaunchingId] = useState<string | null>(null);
@@ -146,11 +142,11 @@ export function ArenaCardPicker({
     setLaunchingId(card.id);
     setError(null);
     try {
+      const launchAssistLevel = resolveLaunchAssistLevel({
+        useSavedAssistDefault, settingsLoaded, userPickedAssist: userPickedAssistRef.current, selectedAssist: assistLevel,
+      });
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
-        cardId: card.id,
-        mode,
-        strictness,
-        assistLevel,
+        cardId: card.id, mode, strictness, ...(launchAssistLevel ? { assistLevel: launchAssistLevel } : {}),
       });
       router.push(cardTypeRoute(card.type, res.session.id));
     } catch (err) {
@@ -216,19 +212,7 @@ export function ArenaCardPicker({
         maxMinutes,
         search,
       }),
-    [
-      cards,
-      masteryByCardId,
-      coding,
-      track,
-      topicKey,
-      domain,
-      difficulty,
-      mastery,
-      cardTypeFilter,
-      maxMinutes,
-      search,
-    ],
+    [cards, masteryByCardId, coding, track, topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search],
   );
 
   const clearFilters = () => {
@@ -244,7 +228,12 @@ export function ArenaCardPicker({
   const hasActiveFilters = Boolean(
     topicKey || domain || difficulty || mastery || cardTypeFilter || maxMinutes || search.trim(),
   );
-
+  const primaryDraftCardId = useMemo(() => {
+    const withDrafts = filtered.filter((c) => activeDrafts[c.id]);
+    if (withDrafts.length === 0) return null;
+    withDrafts.sort((a, b) => activeDrafts[b.id]!.updatedAt.localeCompare(activeDrafts[a.id]!.updatedAt) || a.id.localeCompare(b.id));
+    return withDrafts[0]!.id;
+  }, [filtered, activeDrafts]);
   const hotCount = useMemo(() => cards.filter((c) => hot100.has(c.id)).length, [cards]);
   const aiCount = useMemo(() => cards.filter((c) => c.type === "ai_coding").length, [cards]);
 
@@ -280,24 +269,20 @@ export function ArenaCardPicker({
           </div>
 
           {showAssistPicker ? (
-            <div className="inline-flex rounded-md border border-border-subtle bg-surface p-0.5">
-              {(["L1", "L2", "L3"] as const).map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => {
-                    userPickedAssistRef.current = true;
-                    setAssistLevel(lvl);
-                  }}
-                  className={`rounded px-2 py-1 font-mono text-xs transition-colors ${
-                    assistLevel === lvl
-                      ? "bg-accent/20 text-accent-hover"
-                      : "text-fg-muted hover:text-fg-primary"
-                  }`}
-                >
-                  {lvl}
-                </button>
-              ))}
+            <div className="flex flex-col items-end gap-1">
+              <div className="inline-flex rounded-md border border-border-subtle bg-surface p-0.5">
+                {(["L1", "L2", "L3"] as const).map((lvl) => {
+                  const meta = AssistLevelMeta(lvl);
+                  return (
+                    <button key={lvl} type="button" title={meta.description}
+                      onClick={() => { userPickedAssistRef.current = true; setAssistLevel(lvl); }}
+                      className={`rounded px-2 py-1 font-mono text-xs transition-colors ${assistLevel === lvl ? "bg-accent/20 text-accent-hover" : "text-fg-muted hover:text-fg-primary"}`}>
+                      {meta.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-xs text-fg-muted">{AssistLevelMeta(assistLevel).description}</span>
             </div>
           ) : null}
 
@@ -323,11 +308,7 @@ export function ArenaCardPicker({
           <button
             type="button"
             onClick={() => setIntakeOpen(true)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              isBagu
-                ? "bg-accent text-white hover:bg-accent-hover"
-                : "border border-border-subtle bg-surface text-fg-secondary hover:bg-hover hover:text-fg-primary"
-            }`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
             Quick Intake
@@ -359,7 +340,7 @@ export function ArenaCardPicker({
               type="button"
               aria-pressed={track === item.id}
               onClick={() => switchTrack(item.id)}
-              className="rounded-md border border-border-subtle bg-surface px-3 py-1.5 font-medium text-fg-secondary hover:bg-hover aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white"
+              className="rounded-md border border-border-subtle bg-surface px-3 py-1.5 font-medium text-fg-secondary hover:bg-hover aria-pressed:border-accent/50 aria-pressed:bg-accent/15 aria-pressed:text-accent-hover"
             >
               {item.label}
             </button>
@@ -462,7 +443,7 @@ export function ArenaCardPicker({
               type="button"
               onClick={() => void handleSync()}
               disabled={syncing}
-              className="inline-flex items-center gap-2 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
               Sync content/ directory
@@ -477,6 +458,7 @@ export function ArenaCardPicker({
               card={card}
               mastery={masteryByCardId[card.id] ?? DEFAULT_MASTERY}
               activeDraft={activeDrafts[card.id]}
+              isPrimaryDraft={card.id === primaryDraftCardId}
               launching={launchingId === card.id}
               discarding={discardingId === card.id}
               onLaunch={(c) => void handleLaunch(c)}

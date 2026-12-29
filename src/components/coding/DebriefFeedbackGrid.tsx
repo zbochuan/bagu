@@ -28,13 +28,13 @@ export function DebriefFeedbackGrid({
           key={key}
           className="rounded-lg border border-border-subtle bg-canvas/70 px-3 py-2"
         >
-          <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted mb-0.5">
+          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted mb-0.5">
             {label}
           </div>
           {key === "expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
             <div className="mb-1.5 flex flex-wrap items-center gap-1">
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                   expressionAnalysis.conclusionFirst
                     ? "border-pass/35 bg-pass/10 text-pass"
                     : "border-warn/35 bg-warn/10 text-warn"
@@ -43,7 +43,7 @@ export function DebriefFeedbackGrid({
                 {expressionAnalysis.conclusionFirst ? "Conclusion-first" : "Lead w/ conclusion"}
               </span>
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                   expressionAnalysis.hasClearHierarchy
                     ? "border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan"
                     : "border-warn/35 bg-warn/10 text-warn"
@@ -52,7 +52,7 @@ export function DebriefFeedbackGrid({
                 {expressionAnalysis.hasClearHierarchy ? "Clear hierarchy" : "Add structure"}
               </span>
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                   expressionAnalysis.concisenessStatus === "balanced"
                     ? "border-pass/35 bg-pass/10 text-pass"
                     : expressionAnalysis.concisenessStatus === "rambling"
@@ -87,7 +87,7 @@ export function DebriefRedoBanner({
         <div className="text-xs font-semibold text-fg-primary">
           Strike while it&apos;s fresh — lock in the fix
         </div>
-        <p className="text-[11px] text-fg-secondary">
+        <p className="text-xs text-fg-secondary">
           {locale === "zh"
             ? "遮住答案 · 趁热重来：开启关联的练习重试会话，再次隐藏参考答案。"
             : "Opens a linked Practice retry with reference answers hidden again."}

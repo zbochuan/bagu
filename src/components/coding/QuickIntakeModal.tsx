@@ -246,7 +246,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
             <Sparkles className="h-3.5 w-3.5" />
             Paste Notes (AI)
           </button>
-          <span className="ml-auto font-mono text-[11px] text-fg-muted">
+          <span className="ml-auto font-mono text-xs text-fg-muted">
             {aiStatus?.aiAvailable ? `AI Online · ${aiStatus.providerName}` : "Offline mode"}
           </span>
         </div>
@@ -275,7 +275,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="e.g. Why does RMSNorm omit mean subtraction compared to LayerNorm?"
-                  className="w-full rounded-md border border-border-strong bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-border-strong bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
                 />
               </div>
 
@@ -284,7 +284,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                   <label className="block text-xs font-medium text-fg-primary">
                     2. Key Scoring Criteria (one per line) *
                   </label>
-                  <span className={`font-mono text-[11px] ${manualOverLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
+                  <span className={`font-mono text-xs ${manualOverLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
                     {manualCriteriaCount}/{MAX_CRITERIA_LINES}
                   </span>
                 </div>
@@ -295,7 +295,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                   onChange={(e) => setKeyCriteria(e.target.value)}
                   placeholder={"- Re-scaling invariance vs re-centering invariance\n- Lower memory/compute overhead in fused kernels\n- Empirical stability in Llama/Mistral architectures"}
                   className={`w-full rounded-md border bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:outline-none ${
-                    manualOverLimit ? "border-fail" : "border-border-strong focus:border-accent"
+                    manualOverLimit ? "border-fail" : "border-border-strong focus:border-accent-focus"
                   }`}
                 />
               </div>
@@ -309,7 +309,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                   value={referenceNotes}
                   onChange={(e) => setReferenceNotes(e.target.value)}
                   placeholder="Key intuition, formula reminders, or follow-up gotchas..."
-                  className="w-full rounded-md border border-border-strong bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-border-strong bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
                 />
               </div>
 
@@ -383,14 +383,14 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                   value={rawNotes}
                   onChange={(e) => setRawNotes(e.target.value)}
                   placeholder="Paste rough interview questions and notes here..."
-                  className="w-full rounded-md border border-border-strong bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                  className="w-full rounded-md border border-border-strong bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
                 />
                 <div className="mt-2 flex justify-end">
                   <button
                     type="button"
                     disabled={extracting || !aiStatus?.aiAvailable || rawNotes.trim().length < 10}
                     onClick={() => void handleExtract()}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
                   >
                     {extracting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                     Extract Candidate Cards
@@ -420,7 +420,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
               type="submit"
               form="quick-intake-manual-form"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
               Create &amp; Sync Card
@@ -430,7 +430,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
               type="button"
               disabled={saving || candidates.filter((c) => c.selected).length === 0}
               onClick={() => void handleSaveCandidates()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
               Save Selected Cards

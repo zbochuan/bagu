@@ -6,15 +6,15 @@ pair:
   en: "doc/ADR/0001-product-shape-and-examiner-centric-workspace.md"
   zh: "doc/ADR/0001-product-shape-and-examiner-centric-workspace.zh.md"
 document:
-  en_sha256: "314dd114d3c7d8d74a827c27480e2ffa894c17a6047d196b3af8c97c699a1b30"
-  zh_sha256: "c0f67c0f2c3270f53db927ccf7d1945877e478379e05bdf68cd52b7c2658dc4e"
+  en_sha256: "fcee28df1c19372c10768d3f74c96132fc2fdec8def35c9eb1beba3eabc34b4d"
+  zh_sha256: "4aaa60231d02631ff22be3e2684df10de6ed2028a96012d8e3a5c1c51035534a"
 sections:
   - index: 0
     level: 1
     en_heading: "ADR-0001: Product Shape & Examiner-Centric Workspace (Phase 1: AI Technical Interview)"
     zh_heading: "ADR-0001：产品形态与考官侧问难工作台（Phase 1：AI 技术面）"
-    en_sha256: "639c9cc0cb64fe8138a3b1f3829ec634b4e1c4650cc073ad5c0c6dd080097c7f"
-    zh_sha256: "03bf19a17724cd93644e74db38aa7841cb631fc804f4fde709b3026e2c1afff1"
+    en_sha256: "be4956a9ea340d7e0b18d01da4f134044c071a95ffff76a13bf3859afeb86cb0"
+    zh_sha256: "8fa11d4bb33ada1d0aff8b927ff7144c1fe60db091f01e02cfb8231a6e2888f5"
   - index: 1
     level: 2
     en_heading: "1. Context"
