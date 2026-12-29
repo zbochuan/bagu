@@ -40,19 +40,7 @@ jobs:
             git diff --check "$PUSH_BEFORE_SHA..$CURRENT_SHA"
           fi
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.29.0
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies (immutable)
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-js
 
       - name: Run parallel bidirectional doc-code gates
         shell: bash
@@ -73,6 +61,3 @@ jobs:
           else
             node scripts/run-doc-gates.mjs
           fi
-
-      - name: Run bidirectional gate self-tests
-        run: pnpm exec vitest run tests/ci/doc-code-sync.test.ts

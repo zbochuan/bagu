@@ -2,8 +2,8 @@
 # Do not edit manually. Update paired code and bilingual docs together, then re-stamp.
 version: 1
 architecture_docs:
-  doc/architecture.md: 44244f1ae3ea3558f8786e17fd1c71c693859ed411e226a2fce7b9c217730962
-  doc/architecture.zh.md: 5575cbd77edde348d80f7dea6c3d6eb1c4d3edd1d4d9c48422d92f409be72a0b
+  doc/architecture.md: 7fb6a3900806bedca2151a14dbbc3bde750d565ff0e315a827457180332c1de5
+  doc/architecture.zh.md: 6703d84eaf8a0f45d26d7cb98be4c09b9100ad9a2c9e85d4b864681de4911de5
 subsystems:
   content-and-cards:
     doc_aggregate_sha256: d65831d4e819607a1c10ca5211f89a5f49df13a02205c0d30b51cc66fc22990d
@@ -174,11 +174,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: d602be6edbb21de42b7b298e61831bf55deb4c40bc9c339d543f98997aac7a1a
-    code_aggregate_sha256: e8a06dc83b97216eed8dd0531f148d093389b2a4afbeaa96227d21e409d8a345
+    doc_aggregate_sha256: 28833be66ee08513ea545c51d4d1fe03d5647bc266b6777823802ed03e079e34
+    code_aggregate_sha256: a4924cb54e7a37ffa5d9004a8935a49244e7e17bf677437171613e883d94b19c
     docs:
-      doc/subsystems/web-arenas.md: 772e9a3b85a69d0edfa128468eb5b8fe5cf2a7223d717e20ca14af435413f555
-      doc/subsystems/web-arenas.zh.md: 8f96f7aacd3be342b6581e30c133daf969d8fea59b4c9d4321f0d21f5e78b57e
+      doc/subsystems/web-arenas.md: a432583824ec69e91fbd0c6e7e011df778fad969a78a892a0c312de137f13862
+      doc/subsystems/web-arenas.zh.md: 748062a5212390b86a7212ad5a15cef95520fa74288971eee27e7a6bf59e9c4a
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -239,7 +239,7 @@ subsystems:
       src/components/history/CramModeView.tsx: 6842575ce893eab17e305babc9054375e8d986eac7523c5406c3a4b7f31fa451
       src/components/history/HistoryConfirmModals.tsx: 340928d157aeecffa8de10f899b5447b3e8b2480e64ca6d461d25fb2b3fe9a45
       src/components/history/HistoryView.tsx: e49eddccf055e64c74946c4292753d50526533548163d9c1f03e18b45ad56156
-      src/components/layout/AppShell.tsx: 10e0a544c443d06944176971838429e720ba2e10e312cb79ad2cee075a31b420
+      src/components/layout/AppShell.tsx: c59e5b3b8ca6dbdb2fee182c7d9e5d2a971e24d34a220699c88940bb68c0f48d
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
       src/components/lib/daily-plan-queue.ts: 70037f7031118b84c8026fe4ce4b4cf08269a36d140d091aea1e927eaa990585
@@ -259,26 +259,29 @@ subsystems:
       src/components/ui/MarkdownView.tsx: 9cfaef91b3e342028454980a40cf9287de17dca8276df51a8646a1a6709e03aa
       src/components/ui/markdown-math.ts: 8c08c0114470ca6b6344c824515fa13efa988d744560d041d6ffc3b80a26e1d4
   ci-and-governance:
-    doc_aggregate_sha256: fe0e8b15f77a810d1c91e93134f653ff5adfa5061c62056e3ffe49cc44ad55a1
-    code_aggregate_sha256: 8a3bb4421ac5ab705d164556a6b5fa60bd42c82fc1356a6391e0cb5cc8380b89
+    doc_aggregate_sha256: 4077b90f91dce7f80531618e3c6ae83f9dbfd6ddcd982674e94c6f3a6b615749
+    code_aggregate_sha256: d0d9dbe2376480797aa19e2b42c1ac79e6b484a5c366cb26e59cba8c9fea9187
     docs:
-      doc/subsystems/ci-and-governance.md: f6b66d9ca07612de62203cb1a8d4c3dc38e760676607c826702c66b5a791fa57
-      doc/subsystems/ci-and-governance.zh.md: 821831ca9ec1dff3114c268bb1b1f7b363d2a5d8779462e031a1ebfcac534c73
+      doc/subsystems/ci-and-governance.md: 634c014600809e3df1ec8e6d6ff8830979d1835bb26d134fdcde7d4cf7237a80
+      doc/subsystems/ci-and-governance.zh.md: b194ba995470de6d41e8a365801ee14f3a1c7ec3327c2a4abd0221efe6af57ab
     code:
-      .github/workflows/ci.yml: c247d75f8b1998ed00c31689f86333a6b13581aaf2469daebf3a0f00971cafbb
-      .github/workflows/doc-code-sync.yml: ffe17b3a0b02544ade460919c025a48c1d8ed41aec3db2b8ca2503a772005a4b
-      .github/workflows/docs-i18n.yml: de295046a4453e45bb20da0b38cbcce8c8081a84ed53122a3acd843537365506
-      package.json: ba182e7566a3f233dd561e63c40eceb7f1d322b13e8141af71efb4d78e4934ba
+      .github/actions/setup-js/action.yml: 1fb681c3c4d03d65a22255865bf2d1c62f90f78b676e2f9a49234181d9a854ff
+      .github/workflows/ci.yml: 46a2df6d385f2f56e42790ea7d0013ebf84bf313d481b161cf5d7109e06d088e
+      .github/workflows/doc-code-sync.yml: 946034e9e1867d12dc6e5b767a0d51f80a4c510ec8fdba76949a2ef2f0a5040d
+      .github/workflows/docs-i18n.yml: a3a00b5cd9fc5f0c6dac2be3678b18ea71d97b3387b0f8421bee0d105925bbea
+      eslint.config.mjs: bd0735671f38a918f25a5b6560c7fb9e4ecd82f9aa71ebb3bcd1d14c7e448957
+      package.json: 61bf2b90e9478f2cd06580982ed231fe1f148e4f269d4c3d51829c5e6242d81a
+      playwright.config.ts: 5c496619d1ad00763075cd3207c13bd87df9aac5f6203810539c3d7a98bf1f08
       scripts/check-file-lines.mjs: 58147e1c4eae6d752ddf8767ddc9b1d6bed7c0a9dbde500a318cd2020690f3ab
-      scripts/doc-code-map.json: 5419d29014bae42a7ccb7e13d94561786d7d54deea4368c9eed10c0af52c6c49
+      scripts/doc-code-map.json: 882ea2694e2b1262d1e6d55e391bfa67d30e6a60413e498f63fc3d6c4171a360
       scripts/doc-sync-shared.mjs: bdaf32a3597446bb31f491894190c7606c85f9b1956d8f091f7873fd28ec574a
       scripts/run-doc-gates.mjs: 73da8697dd1cdc4ce4cf59fdfcbbec0a928455eec1dc8a292a5c828abb580fde
       scripts/translation-markdown.mjs: 1db83a22a9c609f67ff62b6fccbfccc7d38ba079465d4157518a291418dcf0bb
       scripts/ts-source-scan.mjs: 954c58dbd5be1074d7d307ea4c27bae74a880bad2fdff4c90a942474a57f04c6
       scripts/type-equiv.manifest.json: 09b743956d3244128bcd254754eac5e11c27b1d5a6a4d264eb8baf14eddecac5
-      scripts/verify-doc-catalog.mjs: 0ec68316c85393e3df5d6492c967a696e54c7ddcd574acd884ac381c879bc4af
+      scripts/verify-doc-catalog.mjs: da348894e7e4c2a654b2c0552dc6d65308d69fc2cfca6a7ee72a50f23f27e178
       scripts/verify-doc-code-coupling.mjs: 69805214c3fc1f927c169768665edb2cb29fb0ba842eb3e61963692e4be2e835
       scripts/verify-doc-links.mjs: 93add498eb99ed03954bd3fc57b4c0b6fef8c65aad1174d033104d6584820603
-      scripts/verify-doc-typecheck.mjs: 17e62e29b5a02c39e9f2c85158ce3b7f67eb8d7bda482abd2bdab63527c95f8e
+      scripts/verify-doc-typecheck.mjs: 4db71459259bd1b709f290f157e5eed6d4f9a2ddb19251aa2400c68581adf7ac
       scripts/verify-translation-pairing.mjs: 3ffb2ffa89d773593a6605f26ff6e63a3105078d17d32c803d460ca71d331599
       scripts/verify-type-equiv.mjs: d02b4d3439c635dd79a5bd9cbe263e19a72b2e6f17b9fdf80a76e6ce51d55acb

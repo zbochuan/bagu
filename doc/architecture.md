@@ -118,6 +118,7 @@ Every script in `package.json` is listed below and cross-checked against documen
 | `dev` | Start Next.js development server bound to `127.0.0.1:3000` |
 | `build` | Build the production Next.js application |
 | `start` | Serve the production build on `127.0.0.1:3000` |
+| `lint` | Check JavaScript tools with ESLint and TypeScript and tests with Oxlint |
 | `typecheck` | Run TypeScript 7 (`tsc --noEmit`) across the workspace |
 | `test` | Run the Vitest unit and integration test suite |
 | `test:e2e` | Build with Webpack and execute Playwright end-to-end browser tests |

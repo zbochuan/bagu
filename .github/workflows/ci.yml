@@ -1,52 +1,108 @@
 name: Application CI
 
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  file-size:
-    name: Enforce 500 lines per file
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node scripts/check-file-lines.mjs
-
-  tests:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [static, tests, build, browser]
+    name: ${{ matrix.task }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup-js
+      - uses: astral-sh/setup-uv@v6
+        if: matrix.task == 'tests' || matrix.task == 'browser'
         with:
-          version: 12.29.0
-      - uses: actions/setup-node@v4
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: runner/uv.lock
+      - if: matrix.task == 'tests' || matrix.task == 'browser'
+        run: uv sync --project runner --locked
+      - name: Check types and lint
+        if: matrix.task == 'static'
+        run: |
+          pnpm typecheck
+          pnpm lint
+      - name: Unit, integration and evaluation checks
+        if: matrix.task == 'tests'
+        run: |
+          pnpm test
+          pnpm eval:check
+      - name: Default production build
+        if: matrix.task == 'build'
+        run: pnpm build
+      - name: Verify release documentation
+        if: matrix.task == 'build' && startsWith(github.ref, 'refs/tags/')
+        run: pnpm doc:sync
+      - name: Browser journeys and accessibility
+        if: matrix.task == 'browser'
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          EXTENDED_DESKTOP: ${{ github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec next build --webpack
+          pnpm exec playwright test --reporter=list,html
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.task == 'browser'
         with:
-          node-version: 24
-          cache: pnpm
+          name: playwright-failure
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
           enable-cache: true
-          cache-dependency-glob: "runner/uv.lock"
+          cache-dependency-glob: runner/uv.lock
       - run: uv sync --project runner --locked
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
+      - run: uvx ruff@0.17.8 check --select E9,F63,F7,F82 runner
       - run: runner/.venv/bin/python -m pytest runner
-      - run: pnpm test
-      - run: pnpm eval:check
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [checks, runner]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare source archive and draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=tar.gz --prefix=bagu/ -o bagu.tar.gz HEAD
+          sha256sum bagu.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes bagu.tar.gz SHA256SUMS

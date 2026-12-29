@@ -118,6 +118,7 @@
 | `dev` | 启动绑定在 `127.0.0.1:3000` 的 Next.js 开发服务器 |
 | `build` | 构建 Next.js 生产版本 |
 | `start` | 在 `127.0.0.1:3000` 启动生产构建服务 |
+| `lint` | 用 ESLint 检查 JavaScript 脚本，用 Oxlint 检查 TypeScript 和测试 |
 | `typecheck` | 运行 TypeScript 7（`tsc --noEmit`）全仓类型检查 |
 | `test` | 运行 Vitest 单元与集成测试套件 |
 | `test:e2e` | 使用 Webpack 构建生产包并运行 Playwright 端到端测试 |

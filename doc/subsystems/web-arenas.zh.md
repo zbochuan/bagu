@@ -4,6 +4,8 @@
 
 **web-arenas** 子系统承载今日作战台、手撕代码工作台、AI 八股拷打室、语法微操、历史记录与设置页面的前端交互，以及基于 CodeMirror 6 `Compartment` 热切换三档辅助轮的 Vim 代码编辑器（遵循 [ADR-0001](../ADR/0001-product-shape-and-examiner-centric-workspace.zh.md) 与 [ADR-0002](../ADR/0002-local-first-dual-store-and-core-architecture.zh.md)）。
 
+窄桌面窗口优先显示所有导航文字。宽度不足 1280px 时收紧间距并隐藏装饰图标和快捷键提示，键盘快捷键仍然可用。
+
 ## 1. 归属源码范围
 
 - **Next.js 页面与配置**：`src/app/layout.tsx`、`src/app/page.tsx`、`src/app/library/page.tsx`、`src/app/review/page.tsx`、`src/app/coding/page.tsx`、`src/app/coding/[sessionId]/page.tsx`、`src/app/bagu/page.tsx`、`src/app/bagu/[sessionId]/page.tsx`、`src/app/drills/page.tsx`、`src/app/drills/[sessionId]/page.tsx`、`src/app/history/page.tsx`、`src/app/settings/page.tsx`、`next.config.ts`

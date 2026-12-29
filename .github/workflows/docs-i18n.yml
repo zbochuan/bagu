@@ -1,16 +1,6 @@
 name: Docs Bilingual Parity CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "doc/**"
-      - "README.md"
-      - "README.zh.md"
-      - "README.i18n.yaml"
-      - "scripts/verify-translation-pairing.mjs"
-      - "scripts/translation-markdown.mjs"
-      - ".github/workflows/docs-i18n.yml"
   pull_request:
     paths:
       - "doc/**"
@@ -45,19 +35,15 @@ jobs:
         with:
           node-version: 24
 
-      - name: Verify bilingual triplets, structure, and section hashes
-        run: node scripts/verify-translation-pairing.mjs
-
       - name: Guard PR bilingual triplet completeness
-        if: github.event_name == 'pull_request'
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           export CHANGED_FILES
-          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
           echo "Changed files:"
           echo "$CHANGED_FILES"
 

@@ -15,6 +15,7 @@ export default defineConfig({
     baseURL,
     viewport: { width: 1536, height: 960 },
     trace: "retain-on-failure",
+    screenshot: "only-on-failure",
     channel: !process.env.CI && existsSync("/Applications/Google Chrome.app") ? "chrome" : undefined,
   },
   webServer: {

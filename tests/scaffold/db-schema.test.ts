@@ -245,3 +245,26 @@ describe("SQLite + Drizzle schema", () => {
     ).rejects.toThrow();
   });
 });
+
+it("upgrades a pre-takeaway workspace without losing sessions", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bagu-upgrade-"));
+  tempDirs.push(dir);
+  const file = path.join(dir, "old.db");
+  const old = createDb(file);
+  try {
+    await ensureSchema(old.db);
+    await seedMinimalSessionGraph(old);
+    // The alpha schema predates the personal_takeaways table and its indexes.
+    await old.client.execute("DROP TABLE personal_takeaways");
+  } finally {
+    old.close();
+  }
+  const reopened = createDb(file);
+  handlesToClose.push(reopened);
+  const before = await reopened.db.select().from(sessions);
+  expect(before).toHaveLength(1);
+  await ensureSchema(reopened.db);
+  expect(await reopened.db.select().from(sessions)).toEqual(before);
+  expect((await reopened.client.execute("SELECT * FROM personal_takeaways")).rows).toEqual([]);
+  expect((await reopened.client.execute("PRAGMA foreign_key_check")).rows).toEqual([]);
+});

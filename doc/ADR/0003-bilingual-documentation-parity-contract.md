@@ -38,7 +38,7 @@ A zero-dependency Node.js CLI (`pnpm run verify-translation-pairing`) enforces f
 
 ### 2.3 GitHub Actions CI Gate (`.github/workflows/docs-i18n.yml`)
 
-Every `push` to `main` and every `pull_request` touching `doc/`, `README*`, or the verification script triggers the **Docs Bilingual Parity CI** workflow:
+Doc sync checks bilingual content on every PR and main push. The bilingual workflow also checks changed files on documentation PRs.
 
 - Executes `node scripts/verify-translation-pairing.mjs` in read-only mode to enforce triplet completeness, structural parity, and hash integrity.
 - Runs a Pull Request triplet guard verifying that markdown edits never merge without an updated `.i18n.yaml` stamp and surfacing an explicit warning whenever only one language file appears in the PR diff.
