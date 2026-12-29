@@ -216,19 +216,7 @@ export function ArenaCardPicker({
         maxMinutes,
         search,
       }),
-    [
-      cards,
-      masteryByCardId,
-      coding,
-      track,
-      topicKey,
-      domain,
-      difficulty,
-      mastery,
-      cardTypeFilter,
-      maxMinutes,
-      search,
-    ],
+    [cards, masteryByCardId, coding, track, topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search],
   );
 
   const clearFilters = () => {
@@ -244,7 +232,12 @@ export function ArenaCardPicker({
   const hasActiveFilters = Boolean(
     topicKey || domain || difficulty || mastery || cardTypeFilter || maxMinutes || search.trim(),
   );
-
+  const primaryDraftCardId = useMemo(() => {
+    const withDrafts = filtered.filter((c) => activeDrafts[c.id]);
+    if (withDrafts.length === 0) return null;
+    withDrafts.sort((a, b) => activeDrafts[b.id]!.updatedAt.localeCompare(activeDrafts[a.id]!.updatedAt) || a.id.localeCompare(b.id));
+    return withDrafts[0]!.id;
+  }, [filtered, activeDrafts]);
   const hotCount = useMemo(() => cards.filter((c) => hot100.has(c.id)).length, [cards]);
   const aiCount = useMemo(() => cards.filter((c) => c.type === "ai_coding").length, [cards]);
 
@@ -323,11 +316,7 @@ export function ArenaCardPicker({
           <button
             type="button"
             onClick={() => setIntakeOpen(true)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              isBagu
-                ? "bg-accent text-white hover:bg-accent-bg-hover"
-                : "border border-border-subtle bg-surface text-fg-secondary hover:bg-hover hover:text-fg-primary"
-            }`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
             Quick Intake
@@ -359,7 +348,7 @@ export function ArenaCardPicker({
               type="button"
               aria-pressed={track === item.id}
               onClick={() => switchTrack(item.id)}
-              className="rounded-md border border-border-subtle bg-surface px-3 py-1.5 font-medium text-fg-secondary hover:bg-hover aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white"
+              className="rounded-md border border-border-subtle bg-surface px-3 py-1.5 font-medium text-fg-secondary hover:bg-hover aria-pressed:border-accent/50 aria-pressed:bg-accent/15 aria-pressed:text-accent-hover"
             >
               {item.label}
             </button>
@@ -477,6 +466,7 @@ export function ArenaCardPicker({
               card={card}
               mastery={masteryByCardId[card.id] ?? DEFAULT_MASTERY}
               activeDraft={activeDrafts[card.id]}
+              isPrimaryDraft={card.id === primaryDraftCardId}
               launching={launchingId === card.id}
               discarding={discardingId === card.id}
               onLaunch={(c) => void handleLaunch(c)}

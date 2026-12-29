@@ -88,8 +88,8 @@ export interface DebriefPanelProps {
   expressionAnalysis?: ExpressionAnalysis | null;
   showRedo?: boolean;
   redoing?: boolean;
-  onRedo?: () => void;
-  onJumpToEvidence?: (target: EvidenceTarget) => void;
+  secondaryFinishAction?: boolean;
+  onRedo?: () => void; onJumpToEvidence?: (target: EvidenceTarget) => void;
 }
 
 export function DebriefPanel({
@@ -121,9 +121,8 @@ export function DebriefPanel({
   onComplete,
   expressionAnalysis = null,
   showRedo = false,
-  redoing = false,
-  onRedo,
-  onJumpToEvidence,
+  redoing = false, secondaryFinishAction = false,
+  onRedo, onJumpToEvidence,
 }: DebriefPanelProps) {
   const { assistantStatus: contextAssistantStatus } = usePrivacyPolicy();
   const assistantStatus = assistantStatusProp ?? contextAssistantStatus;
@@ -488,6 +487,7 @@ export function DebriefPanel({
         fsrsPreview={fsrsPreview}
         selectedRating={selectedRating}
         setSelectedRating={setSelectedRating}
+        secondaryFinishAction={secondaryFinishAction}
         handleConfirm={handleConfirm}
       />
 
