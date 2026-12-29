@@ -1,4 +1,4 @@
-import { count, lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
+import { count, gte, lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
 import type {
   AssistLevel,
   EndReason,
@@ -97,6 +97,12 @@ export class DrizzleSessionRepository implements SessionRepository {
     return row?.total ?? 0;
   }
 
+  async countCompletedSince(sinceIso: string): Promise<number> {
+    const [row] = await this.db.select({ total: count() }).from(sessions)
+      .where(and(eq(sessions.stage, "COMPLETED"), gte(sessions.endedAt, sinceIso)));
+    return row?.total ?? 0;
+  }
+
   async passedCardIds(): Promise<string[]> {
     const rows = await this.db.selectDistinct({ cardId: sessions.cardId }).from(sessions)
       .where(and(eq(sessions.mode, "practice"), eq(sessions.endReason, "ac")));
@@ -111,6 +117,15 @@ export class DrizzleSessionRepository implements SessionRepository {
       .orderBy(desc(sessions.updatedAt))
       .limit(1);
     return rows[0] ? mapSessionRow(rows[0]) : null;
+  }
+
+  async listActive(): Promise<SessionRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(sessions)
+      .where(ne(sessions.stage, "COMPLETED"))
+      .orderBy(desc(sessions.updatedAt));
+    return rows.map(mapSessionRow);
   }
 
   async listIdsUpdatedThrough(cutoffIso: string): Promise<string[]> {
@@ -198,6 +213,14 @@ export class DrizzleSessionRepository implements SessionRepository {
 
     return result.length > 0;
   }
+
+  async deleteIfIncomplete(sessionId: string): Promise<boolean> {
+    const result = await this.db
+      .delete(sessions)
+      .where(and(eq(sessions.id, sessionId), ne(sessions.stage, "COMPLETED")))
+      .returning({ id: sessions.id });
+    return result.length > 0;
+  }
 }
 
 export class DrizzleObservationRepository implements ObservationRepository {
@@ -269,6 +292,14 @@ export class DrizzleObservationRepository implements ObservationRepository {
       .returning({ id: observations.id });
     return rows.length;
   }
+
+  async deleteBySession(sessionId: string): Promise<number> {
+    const rows = await this.db
+      .delete(observations)
+      .where(eq(observations.sessionId, sessionId))
+      .returning({ id: observations.id });
+    return rows.length;
+  }
 }
 
 export class DrizzleMessageRepository implements MessageRepository {
@@ -318,6 +349,14 @@ export class DrizzleMessageRepository implements MessageRepository {
           isNull(examinerMessages.deletedAt),
         ),
       )
+      .returning({ id: examinerMessages.id });
+    return rows.length;
+  }
+
+  async deleteBySession(sessionId: string): Promise<number> {
+    const rows = await this.db
+      .delete(examinerMessages)
+      .where(eq(examinerMessages.sessionId, sessionId))
       .returning({ id: examinerMessages.id });
     return rows.length;
   }

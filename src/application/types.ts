@@ -148,6 +148,33 @@ export interface ResumeSessionInput {
   deadlineAtMs?: number | null;
 }
 
+export interface DiscardDraftInput {
+  sessionId: string;
+  expectedVersion?: number;
+}
+
+export interface DiscardDraftResult {
+  sessionId: string;
+  cardId: string;
+  discarded: boolean;
+}
+
+export interface QueueProgress {
+  completedToday: number;
+  dueRemaining: number;
+  totalToday: number;
+}
+
+export interface NextDuePreview {
+  reviewItemId: string;
+  cardId: string;
+  cardTitle: string;
+  cardType: CardType;
+  prompt: string;
+  targetType: "card" | "skill_task";
+  isOverdue: boolean;
+}
+
 export interface EvaluateSessionInput extends AssistantOptions {
   sessionId: string;
   expectedVersion?: number;
@@ -253,6 +280,9 @@ export interface SessionDetailData {
   reviewItem: ReviewItem | null;
   fsrsState: FsrsStateRecord | null;
   fsrsPreview: Record<FsrsRating, { due: string; scheduledDays: number }> | null;
+  latestReviewLog: FsrsReviewLogRecord | null;
+  queueProgress: QueueProgress | null;
+  nextDue: NextDuePreview | null;
   observations: ObservationRecord[];
   messages: ExaminerMessageRecord[];
   assessments: AssessmentRecord[];
@@ -298,6 +328,7 @@ export interface BaguApplication {
   giveUp(input: GiveUpInput): Promise<GiveUpResult>;
   pauseSession(input: PauseSessionInput): Promise<SessionRecord>;
   resumeSession(input: ResumeSessionInput): Promise<SessionRecord>;
+  discardDraft(input: DiscardDraftInput): Promise<DiscardDraftResult>;
   evaluateSession(input: EvaluateSessionInput): Promise<EvaluateSessionResult>;
   completeSession(input: CompleteSessionInput): Promise<CompletionResult>;
   manageWeakness(input: ManageWeaknessInput): Promise<ManageWeaknessResult>;
@@ -314,6 +345,7 @@ export interface BaguApplication {
 
   // Queries
   passedCardIds(): Promise<string[]>;
+  listActiveDrafts(): Promise<SessionRecord[]>;
   getCommandCenter(): Promise<CommandCenterData>;
   getSessionDetail(sessionId: string): Promise<SessionDetailData>;
   listCards(filter?: {

@@ -76,11 +76,14 @@ test("AI coding → real Python runner → follow-up → manual grade → FSRS �
   await button(page, /Confirm & Complete/).click();
   await expect(page.getByText(/Saved final rating: GOOD/)).toBeVisible();
   await page.reload();
-  await expect(page.getByText("PASS", { exact: true })).toHaveCount(1);
-  await expect(page.getByText("My confirmed assessment", { exact: true })).toBeVisible();
   const completed = await detail(page, session.id);
+  expect(completed.assessments.length).toBeGreaterThanOrEqual(1);
+  expect(completed.assessments.every(a => a.verdict === "pass")).toBe(true);
+  await expect(page.getByText("PASS", { exact: true })).toHaveCount(completed.assessments.length);
+  await expect(page.getByText("My confirmed assessment", { exact: true })).toBeVisible();
   expect(completed.debrief?.assessments).toEqual(completed.assessments);
   expect(completed.assessments[0]?.verdict).toBe("pass");
+  expect(completed.assessments[0]?.rationale).toBe("My confirmed assessment");
 
   await page.goto("/history");
   const row = page.locator("div").filter({ has: page.locator(`a[href="/coding/${session.id}"]`) })
@@ -175,7 +178,7 @@ test("Hot 100 filters and full workspace restore", async ({ page }) => {
   await page.getByLabel("Topic", { exact: true }).selectOption("hot100:哈希");
   await expect(page.getByText("3 cards")).toBeVisible();
   await page.getByPlaceholder(/Search by title/).fill("两数之和");
-  await expect(page.getByRole("button", { name: /^(Start|Resume)$/ })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Resume Draft" }).or(button(page, "Start"))).toHaveCount(1);
   await page.goto("/settings");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export all records" }).click();

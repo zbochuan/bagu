@@ -103,19 +103,24 @@ export function adaptCommandCenter(
   };
 }
 
-function extractLatestRun(observations: ObservationRecord[]): RunnerResult | null {
+function extractLatestRunWithId(observations: ObservationRecord[]): {
+  result: RunnerResult | null;
+  observationId: string | null;
+} {
   for (let i = observations.length - 1; i >= 0; i--) {
     const obs = observations[i];
     if (!obs || obs.eventType !== "code_run" || obs.deletedAt) continue;
     try {
       const parsed = JSON.parse(obs.payloadJson);
       const result = RunnerResultSchema.safeParse(parsed.runnerResult ?? parsed.result ?? parsed);
-      return result.success ? result.data : null;
+      return result.success
+        ? { result: result.data, observationId: obs.id }
+        : { result: null, observationId: null };
     } catch {
-      return null;
+      return { result: null, observationId: null };
     }
   }
-  return null;
+  return { result: null, observationId: null };
 }
 
 export function sessionSnapshot(session: SessionRecord, snapshot: CardSnapshotRecord) {
@@ -158,6 +163,26 @@ export function adaptSessionDetail(
     fsrsPreview = out;
   }
 
+  const latestRunInfo = extractLatestRunWithId(data.observations);
+  let priorScheduledDays: number | null = null;
+  let priorReps: number | null = null;
+  if (data.latestReviewLog) {
+    try {
+      const parsedPrior = JSON.parse(data.latestReviewLog.priorStateJson) as {
+        scheduledDays?: number;
+        reps?: number;
+      };
+      if (typeof parsedPrior.scheduledDays === "number") {
+        priorScheduledDays = parsedPrior.scheduledDays;
+      }
+      if (typeof parsedPrior.reps === "number") {
+        priorReps = parsedPrior.reps;
+      }
+    } catch {
+      // ignore malformed prior state
+    }
+  }
+
   return {
     session: data.session,
     card: data.card,
@@ -165,11 +190,20 @@ export function adaptSessionDetail(
     reviewItem: data.reviewItem,
     fsrsState: data.fsrsState,
     fsrsPreview,
+    completionSummary: data.session.stage === "COMPLETED" ? {
+      priorScheduledDays,
+      priorReps,
+      nextScheduledDays: data.latestReviewLog?.scheduledDays ?? null,
+      rating: data.latestReviewLog?.rating ?? null,
+      queueProgress: data.queueProgress,
+      nextDue: data.nextDue,
+    } : null,
     observations: data.observations,
     messages: data.messages,
     assessments: data.assessments,
     debrief: data.debrief,
-    latestRun: extractLatestRun(data.observations),
+    latestRun: latestRunInfo.result,
+    latestRunObservationId: latestRunInfo.observationId,
     weaknesses: data.weaknesses,
     drillMatches: data.drillMatches,
     knownSkillIds: data.knownSkillIds,

@@ -1,6 +1,7 @@
 "use client";
+// @see doc/subsystems/web-arenas.md
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -19,26 +20,27 @@ import type {
   FsrsRating,
   ObservationRecord,
   RubricCriterion,
+  RunnerResult,
   SessionMode,
   WeaknessEnrollment,
   WeaknessItemRecord,
 } from "@/core/contracts";
-import type { ExpressionAnalysis } from "@/core/assessment";
-import { AssessmentVerdictBadge } from "@/components/ui/Badges";
+import {
+  computeDeterministicPrefills,
+  extractAssistanceTags,
+  type ExpressionAnalysis,
+} from "@/core/assessment";
 import { useLocale } from "@/components/lib/i18n";
+import type { CompletionSummary } from "@/components/lib/ui-types";
 import {
   classifyWeaknessCandidates,
   type DrillMatchInfo,
 } from "@/components/lib/weakness-helpers";
 
-import {
-  buildEvidenceMap,
-  formatSkillLabel,
-  resolveEvidenceTarget,
-  type EvidenceTarget,
-} from "./evidence-labels";
-import { EvidencePill } from "./EvidencePill";
+import { CompletionCard } from "./CompletionCard";
+import { DebriefChecklist } from "./DebriefChecklist";
 import { DebriefFeedbackGrid, DebriefRedoBanner } from "./DebriefFeedbackGrid";
+import { buildEvidenceMap, type EvidenceTarget } from "./evidence-labels";
 import { RatingPanel, RATING_OPTIONS } from "./RatingPanel";
 import { WeaknessFollowUpSection } from "./WeaknessFollowUpSection";
 
@@ -63,6 +65,12 @@ export interface DebriefPanelProps {
   evaluating: boolean;
   completing: boolean;
   assistantStatus?: AssistantStatus;
+  latestRun?: RunnerResult | null;
+  latestRunObservationId?: string | null;
+  solutionExposed?: boolean;
+  completionSummary?: CompletionSummary | null;
+  fallbackRoute?: string;
+  fallbackLabel?: string;
   weaknesses?: WeaknessItemRecord[];
   drillMatches?: Record<string, DrillMatchInfo>;
   knownSkillIds?: string[];
@@ -94,6 +102,12 @@ export function DebriefPanel({
   evaluating,
   completing,
   assistantStatus: assistantStatusProp,
+  latestRun = null,
+  latestRunObservationId = null,
+  solutionExposed = false,
+  completionSummary = null,
+  fallbackRoute = "/coding",
+  fallbackLabel = "Browse Arenas",
   weaknesses = [],
   drillMatches = {},
   knownSkillIds,
@@ -113,27 +127,77 @@ export function DebriefPanel({
   const [selectedRating, setSelectedRating] = useState<FsrsRating | null>(
     userFinalRating ?? suggestedRating,
   );
-  // Only user edits override the evaluator. Collapsing the editor keeps edits.
   const [edits, setEdits] = useState<Record<string, ManualAssessmentDraft>>({});
+  const [prefillsCleared, setPrefillsCleared] = useState(false);
   const [selectedEnrollSkills, setSelectedEnrollSkills] = useState<Set<string>>(
     () => new Set(),
   );
-  const [showManualOverrides, setShowManualOverrides] = useState(debrief?.evaluatorType !== "llm");
-  const effectiveAssessments = isCompleted ? assessments : debrief?.assessments ?? assessments;
+  const [showManualOverrides, setShowManualOverrides] = useState(
+    debrief?.evaluatorType !== "llm",
+  );
+
+  const effectiveAssessments = isCompleted
+    ? assessments
+    : debrief?.assessments ?? assessments;
+
   const evidenceMap = useMemo(
     () => buildEvidenceMap(observations, messages, locale),
     [observations, messages, locale],
   );
-  const manualDrafts = new Map(rubric.map(({ id }) => {
-    const found = effectiveAssessments.find(a => a.criterionId === id);
-    const original: ManualAssessmentDraft = {
-      criterionId: id,
-      verdict: found?.verdict ?? "unassessed",
-      rationale: found?.evaluatorType === "static" ? "" : found?.rationale ?? "",
-      evidenceIds: found?.evidenceIds ?? [],
-    };
-    return [id, isCompleted ? original : edits[id] ?? original];
-  }));
+  const assistanceUsed = useMemo(
+    () => extractAssistanceTags(observations),
+    [observations],
+  );
+  const prefills = useMemo(() => {
+    if (isCompleted || debrief?.evaluatorType === "llm" || prefillsCleared) {
+      return {};
+    }
+    return computeDeterministicPrefills({
+      rubric,
+      latestRun,
+      latestRunObservationId,
+      assistanceUsed,
+      solutionExposed,
+      existingAssessments: effectiveAssessments,
+    });
+  }, [
+    isCompleted,
+    debrief?.evaluatorType,
+    prefillsCleared,
+    rubric,
+    latestRun,
+    latestRunObservationId,
+    assistanceUsed,
+    solutionExposed,
+    effectiveAssessments,
+  ]);
+  const editedIds = useMemo(() => new Set(Object.keys(edits)), [edits]);
+
+  const manualDrafts = useMemo(
+    () =>
+      new Map(
+        rubric.map(({ id }) => {
+          const found = effectiveAssessments.find((a) => a.criterionId === id);
+          const prefill = prefills[id];
+          const base: ManualAssessmentDraft = prefill
+            ? {
+                criterionId: id,
+                verdict: prefill.verdict,
+                rationale: prefill.rationale,
+                evidenceIds: prefill.evidenceIds,
+              }
+            : {
+                criterionId: id,
+                verdict: found?.verdict ?? "unassessed",
+                rationale: found?.evaluatorType === "static" ? "" : found?.rationale ?? "",
+                evidenceIds: found?.evidenceIds ?? [],
+              };
+          return [id, isCompleted ? base : edits[id] ?? base];
+        }),
+      ),
+    [rubric, effectiveAssessments, prefills, isCompleted, edits],
+  );
+
   const {
     items: enrollableItems,
     dismissedSkillIds,
@@ -157,6 +221,7 @@ export function DebriefPanel({
 
   useEffect(() => {
     setEdits({});
+    setPrefillsCleared(false);
     setShowManualOverrides(debrief?.evaluatorType !== "llm");
     setSelectedEnrollSkills(new Set());
   }, [debrief]);
@@ -170,57 +235,71 @@ export function DebriefPanel({
     });
   };
 
-  // Keyboard shortcuts 1/2/3/4 for FSRS rating selection in Practice mode
-  useEffect(() => {
-    if (isCompleted || mode !== "practice") return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        !target ||
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.tagName === "SELECT" ||
-        target.isContentEditable ||
-        target.closest(".cm-editor")
-      ) {
-        return;
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const matched = RATING_OPTIONS.find((opt) => opt.key === e.key);
-      if (matched) {
-        e.preventDefault();
-        setSelectedRating(matched.rating);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isCompleted, mode]);
-
   const requiredUnassessed = rubric.filter((crit) => {
     if (!crit.required) return false;
     const verdict = manualDrafts.get(crit.id)?.verdict;
     return !verdict || verdict === "unassessed";
   });
 
-  const handleConfirm = (skipRating = false) => {
-    const ratingToSave = mode === "learning" || skipRating ? null : selectedRating;
-    const manualList = Object.keys(edits).length
-      ? Array.from(manualDrafts.values())
-      : undefined;
-    const enrollList: WeaknessEnrollment[] =
-      mode === "learning"
-        ? []
-        : enrollableItems
-            .filter((item) => selectedEnrollSkills.has(item.skillId))
-            .map(({ skillId, title, prompt, successCondition, targetCardId }) => ({
-              skillId,
-              title,
-              prompt,
-              successCondition,
-              targetCardId,
-            }));
-    onComplete(ratingToSave, manualList, enrollList.length ? enrollList : undefined);
-  };
+  const handleConfirm = useCallback(
+    (skipRating = false) => {
+      const ratingToSave = mode === "learning" || skipRating ? null : selectedRating;
+      const hasEditsOrPrefills =
+        Object.keys(edits).length > 0 || Object.keys(prefills).length > 0;
+      const manualList = hasEditsOrPrefills
+        ? Array.from(manualDrafts.values())
+        : undefined;
+      const enrollList: WeaknessEnrollment[] =
+        mode === "learning"
+          ? []
+          : enrollableItems
+              .filter((item) => selectedEnrollSkills.has(item.skillId))
+              .map(({ skillId, title, prompt, successCondition, targetCardId }) => ({
+                skillId,
+                title,
+                prompt,
+                successCondition,
+                targetCardId,
+              }));
+      onComplete(ratingToSave, manualList, enrollList.length ? enrollList : undefined);
+    },
+    [mode, selectedRating, edits, prefills, manualDrafts, enrollableItems, selectedEnrollSkills, onComplete],
+  );
+
+  useEffect(() => {
+    if (isCompleted || mode !== "practice") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        !target ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        target.isContentEditable ||
+        target.closest(".cm-editor") ||
+        e.metaKey || e.ctrlKey || e.altKey
+      ) {
+        return;
+      }
+      const matched = RATING_OPTIONS.find((opt) => opt.key === e.key);
+      if (matched) {
+        e.preventDefault();
+        setSelectedRating(matched.rating);
+        return;
+      }
+      if (
+        e.key === "Enter" &&
+        !completing &&
+        selectedRating &&
+        !["BUTTON", "A", "SUMMARY"].includes(target.tagName)
+      ) {
+        e.preventDefault();
+        handleConfirm(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isCompleted, mode, completing, selectedRating, handleConfirm]);
+
+  const activePrefillCount = Object.keys(prefills).filter((id) => !editedIds.has(id)).length;
 
   return (
     <div className="space-y-4">
@@ -232,9 +311,11 @@ export function DebriefPanel({
               {t("debrief.title")}
             </div>
             <div className="text-[11px] text-fg-muted">
-              {debrief
-                ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} checklist`
-                : t("debrief.emptySubtitle")}
+              {evaluating
+                ? "Auto-evaluating session evidence..."
+                : debrief
+                  ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} checklist`
+                  : t("debrief.emptySubtitle")}
             </div>
           </div>
         </div>
@@ -286,6 +367,25 @@ export function DebriefPanel({
         )}
       </div>
 
+      {isCompleted ? (
+        <CompletionCard
+          completionSummary={completionSummary}
+          weaknessTransitions={debrief?.weaknessTransitions}
+          weaknesses={weaknesses}
+          fallbackRoute={fallbackRoute}
+          fallbackLabel={fallbackLabel}
+        />
+      ) : null}
+
+      {!isCompleted && activePrefillCount > 0 ? (
+        <div className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-[11px] text-accent-hover">
+          {activePrefillCount} criterion verdict{activePrefillCount === 1 ? "" : "s"} pre-filled
+          from deterministic test evidence (labeled <span className="font-mono">SUGGESTED</span>,
+          editable). Quick-check, press <span className="kbd">1</span>–<span className="kbd">4</span>{" "}
+          and <span className="kbd">Enter</span> to finish.
+        </div>
+      ) : null}
+
       {debrief && debrief.warnings.length > 0 ? (
         <div className="rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs text-warn space-y-1">
           {debrief.warnings.map((w, idx) => (
@@ -317,128 +417,26 @@ export function DebriefPanel({
         />
       ) : null}
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h4 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
-            {t("debrief.checklistHeader")} ({rubric.length})
-          </h4>
-          {!isCompleted ? (
-            <button
-              type="button"
-              onClick={() => setShowManualOverrides((v) => !v)}
-              className="text-[11px] text-accent-hover hover:underline"
-            >
-              {showManualOverrides ? t("debrief.hideManual") : t("debrief.editManual")}
-            </button>
-          ) : null}
-        </div>
+      <DebriefChecklist
+        rubric={rubric}
+        effectiveAssessments={effectiveAssessments}
+        manualDrafts={manualDrafts}
+        prefills={prefills}
+        editedIds={editedIds}
+        evidenceMap={evidenceMap}
+        showManualOverrides={showManualOverrides}
+        isCompleted={isCompleted}
+        onToggleManualOverrides={() => setShowManualOverrides((v) => !v)}
+        onClearSuggestions={() => {
+          setPrefillsCleared(true);
+          setEdits({});
+        }}
+        onEditCriterion={(criterionId, next) =>
+          setEdits((prev) => ({ ...prev, [criterionId]: next }))
+        }
+        onJumpToEvidence={onJumpToEvidence}
+      />
 
-        <div className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas/60">
-          {rubric.length === 0 ? (
-            <div className="px-3 py-4 text-center text-xs text-fg-muted">
-              No rubric criteria attached to this snapshot.
-            </div>
-          ) : (
-            rubric.map((crit) => {
-              const found = effectiveAssessments.find((a) => a.criterionId === crit.id);
-              const draft = manualDrafts.get(crit.id)!;
-
-              return (
-                <div key={crit.id} className="p-3 space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-medium text-fg-primary">
-                          {crit.title}
-                        </span>
-                        <span className="rounded bg-elevated px-1 py-0.2 font-mono text-[9px] text-fg-muted border border-border-subtle">
-                          {crit.required ? "REQ" : "OPT"}
-                        </span>
-                        <span className="text-[10px] text-accent-cyan">
-                          {formatSkillLabel(crit.skill_id)}
-                        </span>
-                      </div>
-                      {crit.criteria.length > 0 ? (
-                        <ul className="mt-1 space-y-0.5 text-[11px] text-fg-muted">
-                          {crit.criteria.map((item, idx) => (
-                            <li key={idx}>• {item}</li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                    <AssessmentVerdictBadge verdict={draft.verdict} />
-                  </div>
-
-                  {draft.rationale && (isCompleted || !showManualOverrides) ? (
-                    <p className="text-xs text-fg-secondary leading-relaxed">
-                      {draft.rationale}
-                    </p>
-                  ) : null}
-
-                  {found?.evidenceIds && found.evidenceIds.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] text-fg-muted">{t("debrief.sources")}</span>
-                      {found.evidenceIds.map((eid) => (
-                        <EvidencePill
-                          key={eid}
-                          target={resolveEvidenceTarget(eid, evidenceMap, locale)}
-                          onJump={onJumpToEvidence}
-                        />
-                      ))}
-                    </div>
-                  ) : null}
-
-                  {found?.evidenceInvalidated ? (
-                    <p className="text-[10px] text-warn">
-                      ⚠ {t("debrief.evidenceCleared")}
-                    </p>
-                  ) : null}
-
-                  {showManualOverrides && !isCompleted ? (
-                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                      <div className="flex items-center gap-1 shrink-0">
-                        {(["pass", "partial", "fail", "unassessed"] as const).map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            onClick={() =>
-                              setEdits((prev) => ({
-                                ...prev,
-                                [crit.id]: { ...draft, verdict: v },
-                              }))
-                            }
-                            className={`rounded border px-2 py-1 font-mono text-[10px] uppercase transition-colors ${
-                              draft.verdict === v
-                                ? "border-accent bg-accent/20 text-accent-hover"
-                                : "border-border-subtle bg-elevated text-fg-muted hover:text-fg-primary"
-                            }`}
-                          >
-                            {v === "unassessed" ? "n/a" : v}
-                          </button>
-                        ))}
-                      </div>
-                      <input
-                        type="text"
-                        value={draft.rationale}
-                        onChange={(e) =>
-                          setEdits((prev) => ({
-                            ...prev,
-                            [crit.id]: { ...draft, rationale: e.target.value },
-                          }))
-                        }
-                        placeholder={t("debrief.notePlaceholder")}
-                        className="flex-1 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      {/* Atomic Weak Sub-Point Enrollment & Progression Feedback */}
       <WeaknessFollowUpSection
         mode={mode}
         isCompleted={isCompleted}

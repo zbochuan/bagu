@@ -54,6 +54,7 @@
 | `/api/sessions/[id]/answer` | `POST` | 提交理论作答或追问解释并流式返回考官回复 |
 | `/api/sessions/[id]/checkpoint` | `POST` | 防抖保存代码草稿、文字草稿、辅助轮档位与累计耗时 |
 | `/api/sessions/[id]/complete` | `POST` | 在单事务中提交单次会话结算、手动评分与用户确认的 FSRS 等级 |
+| `/api/sessions/[id]/discard` | `POST` | 丢弃未完成会话草稿及其观测事件与消息记录，同时不影响 FSRS 历史 |
 | `/api/sessions/[id]/evaluate` | `POST` | 执行评分标准评估（面试助手或离线静态回退）并校验引用证据 |
 | `/api/sessions/[id]/give-up` | `POST` | 冻结当前尝试、开放参考答案并进入引导式复盘或结算复盘 |
 | `/api/sessions/[id]/hint` | `POST` | 请求思路直觉、关键 API 或伪代码骨架提示并记录观测事件 |

@@ -65,12 +65,13 @@ async function computeWorkspaceTransferMetric(
 }
 
 export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication,
-  "passedCardIds" | "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail" | "getHistory" | "getSettings"
+  "passedCardIds" | "listActiveDrafts" | "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail" | "getHistory" | "getSettings"
 > {
   const { repos, fsrs, clock, requireSession } = deps;
 
   return {
     passedCardIds: () => repos.sessions.passedCardIds(),
+    listActiveDrafts: () => repos.sessions.listActive(),
     async getCommandCenter(): Promise<CommandCenterData> {
       const nowIso = clock.nowIso();
       const [
@@ -159,6 +160,10 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       const fsrsState = session.reviewItemId
         ? await repos.fsrs.getState(session.reviewItemId)
         : null;
+      const latestReviewLog =
+        session.stage === "COMPLETED" && session.reviewItemId
+          ? await repos.fsrs.findLogBySessionAndItem(session.id, session.reviewItemId)
+          : null;
 
       let fsrsPreview: SessionDetailData["fsrsPreview"] = null;
       if (session.mode === "practice" && fsrsState) {
@@ -238,6 +243,47 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       );
       const knownSkillIds = allSkills.map((s) => s.id);
 
+      let queueProgress: SessionDetailData["queueProgress"] = null;
+      let nextDue: SessionDetailData["nextDue"] = null;
+      if (session.stage === "COMPLETED") {
+        const now = clock.now();
+        const nowIso = now.toISOString();
+        const startOfDay = new Date(now);
+        startOfDay.setHours(0, 0, 0, 0);
+        const [completedToday, dueRaw] = await Promise.all([
+          repos.sessions.countCompletedSince(startOfDay.toISOString()),
+          repos.reviewItems.listDue(nowIso),
+        ]);
+        const cardById = new Map(allCards.map((c) => [c.id, c]));
+        const orderedDue = orderDueQueue(
+          dueRaw.map((row) => ({
+            reviewItem: row,
+            fsrsState: row.fsrsState,
+            card: cardById.get(row.cardId) ?? null,
+          })),
+        ).filter((entry) => entry.card !== null && entry.reviewItem.id !== session.reviewItemId);
+        const dueRemaining = orderedDue.length;
+        queueProgress = {
+          completedToday,
+          dueRemaining,
+          totalToday: completedToday + dueRemaining,
+        };
+        const firstDue = orderedDue[0];
+        if (firstDue && firstDue.card) {
+          const dueMs = new Date(firstDue.fsrsState.due).getTime();
+          const nowMs = now.getTime();
+          nextDue = {
+            reviewItemId: firstDue.reviewItem.id,
+            cardId: firstDue.card.id,
+            cardTitle: firstDue.card.title,
+            cardType: firstDue.card.type,
+            prompt: firstDue.reviewItem.prompt,
+            targetType: firstDue.reviewItem.targetType,
+            isOverdue: firstDue.fsrsState.reps > 0 && !Number.isNaN(dueMs) && dueMs < nowMs - 60_000,
+          };
+        }
+      }
+
       return {
         session,
         card,
@@ -245,6 +291,9 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         reviewItem,
         fsrsState,
         fsrsPreview,
+        latestReviewLog,
+        queueProgress,
+        nextDue,
         observations,
         messages,
         assessments,

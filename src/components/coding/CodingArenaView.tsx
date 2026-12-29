@@ -1,4 +1,5 @@
 "use client";
+// @see doc/subsystems/web-arenas.md
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -35,6 +36,7 @@ export function CodingArenaView({
   variant?: "coding" | "drill";
 }) {
   const isDrill = variant === "drill";
+  const backHref = isDrill ? "/drills" : "/coding";
   const {
     data, draft, edit, command, error, loading, busy, progress, elapsedSeconds,
     savingDraft, lastSavedAt, running, sending: sendingAnswer, evaluating,
@@ -163,6 +165,7 @@ export function CodingArenaView({
     setLeftTab("tests");
     const result = await command("run", { code });
     if (result?.session.stage === "FOLLOW_UP") setRightTab("examiner");
+    if (result?.session.stage === "DEBRIEF") setRightTab("debrief");
   }
 
   async function handleGiveUp() {
@@ -198,7 +201,7 @@ export function CodingArenaView({
       <div className="mx-auto max-w-lg py-20 px-6 text-center space-y-3">
         <p className="text-sm text-fail">{error ?? "Session not found"}</p>
         <Link
-          href={isDrill ? "/drills" : "/coding"}
+          href={backHref}
           className="inline-flex items-center gap-1.5 text-xs text-accent-hover hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to picker
@@ -259,7 +262,6 @@ export function CodingArenaView({
         </div>
       ) : null}
 
-      {/* Main Split-Pane Workspace */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <div className="contents" inert={busy}>
           <ProblemPanel

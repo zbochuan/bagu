@@ -86,7 +86,8 @@ export function RatingPanel({
               </div>
               <p className="text-[11px] text-fg-muted">
                 Human-in-the-loop: checklist verdicts never map directly to FSRS. Press{" "}
-                <span className="kbd">1</span>–<span className="kbd">4</span> to pick.
+                <span className="kbd">1</span>–<span className="kbd">4</span> to pick,{" "}
+                <span className="kbd">Enter</span> to confirm.
               </p>
             </div>
             {suggestedRating ? (

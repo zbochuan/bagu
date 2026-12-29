@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/examiner-and-assistant.md"
   zh: "doc/subsystems/examiner-and-assistant.zh.md"
 document:
-  en_sha256: "44764f955e1db86c5367ed6da41ff6c3059315a80342addec0837c662f845590"
-  zh_sha256: "328430d431867b46983cc34c3ff7ac6a3abd229dd4ab9111a8e906c3f93b4a2b"
+  en_sha256: "e513f1b6d3dc0b239e59098dbc9a227979534e9f8b4d69169b5fc3c39be29a8e"
+  zh_sha256: "669df52e1b35734dfa30003394cd53109e0c0410725696f5b789be4cf992a595"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "00a57a594f530975dd6707d7af6fa66d454c82cf05c87748f27549f891e0dd8b"
-    zh_sha256: "f6463fc3c578e9449152bb6e178035ab1dd5c7a6b15909218f328d9ee31cc85b"
+    en_sha256: "0b9b7d11836f0fdfc9c7b888040182ce2cb7e63071ccf057176ddbc2b14fe11c"
+    zh_sha256: "7da2571cdebafff51da2bb199260ce8d37e7e25e3e9b74a7ddd74a90df0c2656"
   - index: 2
     level: 2
     en_heading: "2. Authoritative Contracts"
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Examiner, Evaluator, and Subscription Invariants"
     zh_heading: "3. 考官、评估器与订阅连接不变量"
-    en_sha256: "5d49845641298e221342e947942ff272bf6f166e90ace0e5481c752c42f0d2e3"
-    zh_sha256: "62585fb00978ecdf3d024aba94a5c6d4f07bd95007d52bbf4ec0b968c6210b58"
+    en_sha256: "1aa1de07109a0b20097e0a9b67897cb5d3554a3bb3d97542a410dc6485ab0cc5"
+    zh_sha256: "2b3b623a06cd461bf58cd9692c52ddcaa47a5a25467263cbbcd14ac8eceb082c"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"
