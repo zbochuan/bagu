@@ -41,6 +41,13 @@ follow_up_prompts:
   - What is coalesced global memory access within a 32-thread warp, and what causes a shared-memory bank conflict?
   - Why is batch_size=1 matrix-vector multiply dramatically slower in achieved TFLOPS than large-batch GEMM on the same GPU?
 hints:
+  - tier: outline
+    content: |-
+      **Outline dimensions** *(topic labels only)*:
+      - Memory tiers (scope, capacity, speed)
+      - Warp access patterns
+      - Arithmetic intensity & roofline
+      - Kernel fusion impact
   - tier: intuition
     content: On an A100/H100, peak compute grows much faster than HBM bandwidth. If an operator performs only a few FLOPs per byte loaded, the tensor cores sit idle waiting for memory.
 ---

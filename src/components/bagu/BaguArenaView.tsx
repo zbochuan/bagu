@@ -13,7 +13,11 @@ import {
   Play,
   Send,
 } from "lucide-react";
-import { canExpandBaguChecklist, extractBaguPromptParts } from "@/core/session";
+import {
+  canExpandBaguChecklist,
+  extractBaguPromptParts,
+  isOpeningPromptMessage,
+} from "@/core/session";
 import { formatStageLabel } from "@/components/lib/ui-types";
 import { targetProbesForStrictness } from "@/core/session/fsm";
 import { AssistantStatusBadge, DifficultyBadge } from "@/components/ui/Badges";
@@ -72,7 +76,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const isCompleted = session.stage === "COMPLETED";
   const isPaused = session.stage === "PAUSED";
   const isPractice = session.mode === "practice";
-  const hasExaminerOpening = data.messages.some((m) => m.role === "examiner");
+  const hasExaminerOpening = data.messages.some((m) => isOpeningPromptMessage(m));
   const { openingPrompt } = extractBaguPromptParts(snapshot.payload.prompt_markdown);
   const showPromptCard = !isPractice || isChecklistUnlocked || !hasExaminerOpening;
   const promptCardMarkdown = isPractice && !isChecklistUnlocked

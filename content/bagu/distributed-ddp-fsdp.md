@@ -40,6 +40,13 @@ follow_up_prompts:
   - Compare ZeRO-1, ZeRO-2, and ZeRO-3 in memory savings vs. communication volume.
   - When would you combine FSDP with Tensor Parallelism (TP) instead of using FSDP alone?
 hints:
+  - tier: outline
+    content: |-
+      **Outline dimensions** *(topic labels only)*:
+      - Training memory breakdown
+      - Gradient synchronization in DDP
+      - Sharding stages (parameters, gradients, optimizer states)
+      - Collective communication & scaling trade-offs
   - tier: intuition
     content: Think of AllReduce as ReduceScatter followed by AllGather. ZeRO/FSDP splits those halves across the forward and backward pass so each GPU only holds its 1/N shard at rest.
 ---

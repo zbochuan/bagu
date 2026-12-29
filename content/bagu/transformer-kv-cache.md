@@ -43,6 +43,13 @@ follow_up_prompts:
   - How does Grouped-Query Attention (GQA) trade off quality against KV cache size and latency?
   - What memory fragmentation problem does PagedAttention solve, and how does it support shared system prompts?
 hints:
+  - tier: outline
+    content: |-
+      **Outline dimensions** *(topic labels only)*:
+      - Serving phases & hardware bottlenecks
+      - Cache memory footprint factors
+      - Attention head-sharing variants
+      - Memory allocation & sharing strategy
   - tier: intuition
     content: Think of prefill as processing a whole matrix at once (high arithmetic intensity) and decode as matrix-vector multiplication while reading gigabytes of weights and past K/V from HBM.
   - tier: key_api

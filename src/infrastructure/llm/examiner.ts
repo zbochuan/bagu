@@ -193,10 +193,7 @@ function getFallbackHintMessage(
     }
   }
   if (tier === "outline") {
-    const dimensions = request.rubricSummary.map((c) => `- ${c.title}`).join("\n");
-    return dimensions
-      ? `[Offline Examiner — Outline] Cover these framing dimensions (derive the explanations yourself):\n${dimensions}`
-      : `[Offline Examiner — Outline] Structure your answer around: (1) core bottleneck, (2) key mechanism, (3) trade-offs and complexity, and (4) failure modes.`;
+    return `[Offline Examiner — Outline] Structure your answer around: (1) core bottleneck or problem, (2) underlying mechanism, (3) key trade-offs and complexity, and (4) edge cases or failure modes.`;
   }
   if (tier === "intuition") {
     return `[Offline Examiner — Intuition] Step back from syntax and trace the shapes/invariants on a tiny example for "${request.cardTitle}".${criterionHint} Ask yourself what breaks first under extreme values or empty inputs.`;

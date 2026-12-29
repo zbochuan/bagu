@@ -42,6 +42,13 @@ follow_up_prompts:
   - What are the three key innovations in QLoRA that allow fine-tuning a 65B model on a single 48GB GPU?
   - Why does LoRA save VRAM primarily via optimizer states rather than just weight storage?
 hints:
+  - tier: outline
+    content: |-
+      **Outline dimensions** *(topic labels only)*:
+      - Update parameterization & initialization
+      - Training memory savings breakdown
+      - Inference & multi-adapter serving trade-offs
+      - Quantized base-weight training components
   - tier: intuition
     content: If both A and B were zero, gradients with respect to both would be zero forever; initializing only one to zero gives ΔW = 0 at step 0 while keeping gradients flowing into the zero-initialized matrix.
 ---

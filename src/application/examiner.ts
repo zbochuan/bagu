@@ -8,6 +8,7 @@ import type {
 import {
   assertTransition,
   formatBaguOutlineHint,
+  isOpeningPromptMessage,
   isOperationReplyFresh,
   resolveTransitionAfterSubmit,
   targetProbesForStrictness,
@@ -68,8 +69,8 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
         input.onPhase?.("generating");
 
         // Use built-in hints offline and as a fallback if the chosen assistant is unavailable.
-        // For bagu `outline` hints, always serve the structural framing dimensions
-        // directly so conclusions are never leaked by an LLM call.
+        // For bagu `outline` hints, always serve the curated topic-label-only hint
+        // (or a neutral framing fallback) directly so conclusions never leak.
         const cardStaticHint = snapshot.payload.hints.find(
           (h) => h.tier === input.tier,
         );
@@ -78,10 +79,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           (snapshot.payload.type === "bagu" && input.tier === "outline"
             ? {
                 tier: "outline" as const,
-                content: formatBaguOutlineHint(
-                  snapshot.payload.prompt_markdown,
-                  snapshot.payload.rubric.map((r) => r.title),
-                ),
+                content: formatBaguOutlineHint(),
               }
             : undefined);
 
@@ -260,6 +258,14 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
         ).length;
         const probeCount = priorUserProbes + 1;
 
+        const usedCardOpeningPrompt =
+          snapshot.payload.type === "bagu" &&
+          existingMessages.some((m) => isOpeningPromptMessage(m, "card_prompt"));
+        const completedFollowUps = usedCardOpeningPrompt
+          ? existingMessages.filter((m) => m.role === "user" && m.stage === "DRILL_DOWN").length +
+            (session.stage === "DRILL_DOWN" ? 1 : 0)
+          : probeCount;
+
         let examinerReplyText: string | null = null;
         let isFallback = false;
         let model = "offline";
@@ -268,23 +274,12 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
 
         const targetProbes = targetProbesForStrictness(session.strictness);
         const lastCodingReply = session.stage === "FOLLOW_UP" && probeCount >= 2;
-        const usedCardOpeningPrompt =
-          snapshot.payload.type === "bagu" &&
-          existingMessages.some((m) => {
-            if (m.role !== "examiner" || !m.metaJson) return false;
-            try {
-              const meta = JSON.parse(m.metaJson) as { kind?: string; source?: string };
-              return meta.kind === "opening_prompt" && meta.source === "card_prompt";
-            } catch {
-              return false;
-            }
-          });
         const lastBaguReply =
           snapshot.payload.type === "bagu" &&
           (session.stage === "CHECKLIST_DIFF" ||
             (session.stage === "DRILL_DOWN" && probeCount >= targetProbes));
         if (!input.skipRemainingProbes && !lastCodingReply && !lastBaguReply) {
-          const followUpIndex = usedCardOpeningPrompt ? probeCount - 1 : probeCount;
+          const followUpIndex = usedCardOpeningPrompt ? completedFollowUps : probeCount;
           const nextFollowUp =
             snapshot.payload.follow_up_prompts[followUpIndex] ??
             snapshot.payload.follow_up_prompts[Math.max(0, followUpIndex - 1)];

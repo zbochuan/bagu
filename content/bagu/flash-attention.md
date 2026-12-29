@@ -42,6 +42,14 @@ follow_up_prompts:
   - In FlashAttention's backward pass, what gets saved from forward instead of the N x N attention matrix?
   - How does FlashAttention-2 improve occupancy/parallelism over FlashAttention-1?
 hints:
+  - tier: outline
+    content: |-
+      **Outline dimensions** *(topic labels only)*:
+      - Standard attention bottleneck
+      - Tiling & execution strategy
+      - Exactness across tiles
+      - Backward memory strategy
+      - Version-to-version scheduling trade-offs
   - tier: intuition
     content: Standard attention bounces an N x N matrix between SRAM and HBM three times (QK^T, softmax, PV). Tiling fuses all three so the N x N block never leaves SRAM.
   - tier: key_api
