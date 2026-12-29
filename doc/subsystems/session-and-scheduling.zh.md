@@ -10,7 +10,7 @@
 - **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/scheduling/policy.ts`
 - **应用编排服务**：`src/application/sessions.ts`、`src/application/execution.ts`、`src/application/completion.ts`、`src/application/queries.ts`、`src/application/workspace.ts`、`src/application/container.ts`
 - **SQLite 与 FSRS 适配器**：`src/infrastructure/db/schema.ts`、`src/infrastructure/db/client.ts`、`src/infrastructure/db/repositories/unit-of-work.ts`、`src/infrastructure/db/repositories/backup.ts`、`src/infrastructure/fsrs/ts-fsrs-adapter.ts`
-- **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`
+- **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/sessions/[id]/scratchpad/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`
 
 ## 2. 权威类型契约
 
@@ -106,6 +106,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 1. **乐观并发与异步结果保鲜**：每次写入会话状态均递增 `sessions.version`；事务外运行的评测器与模型调用绑定 `(pending_operation_id, version)`，过期响应自动丢弃。
 2. **幂等单次结算**：`completeSession` 在 `UnitOfWorkPort.runInTransaction` 单事务中提交；唯一索引 `uq_fsrs_review_logs_session_item` 保证同一 `(session_id, review_item_id)` 最多只写入一次 FSRS 排期，且 `src/core/scheduling/policy.ts` 禁止学习模式或已查看答案的会话冒充无辅助回忆成功。
 3. **原子整库备份与恢复**：导出生成包含题卡快照的 `bagu-workspace` v1 JSON；导入在单事务替换前校验引用完整性，并将云端面试助手重置回 `local_only`。
+4. **不计分试跑隔离**：`POST /api/sessions/[id]/scratchpad` 仅校验会话存在性并将自定义 Python 片段交由受控 `RunnerPort` 执行，不会推进会话阶段、写入观测记录或影响 FSRS 排期。
 
 ## 4. 可编译调用示例
 
