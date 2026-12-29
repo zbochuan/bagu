@@ -181,7 +181,7 @@ export const AppSettingsRecordSchema = z.object({
   retentionDays: z.number().int().positive().max(3650).default(180),
   activeProviderId: z.string().nullable().default(null),
   providers: z.array(ProviderConfigSchema).default([]),
-  vimEnabled: z.boolean().default(true),
+  vimEnabled: z.boolean().default(false),
   updatedAt: z.string(),
 });
 export type AppSettingsRecord = z.infer<typeof AppSettingsRecordSchema>;

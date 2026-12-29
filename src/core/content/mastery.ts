@@ -8,7 +8,7 @@ import type {
   SessionRecord,
   WeaknessItemRecord,
 } from "../contracts";
-import { hot100 } from "../hot100";
+import { formatHot100Topic, hot100 } from "../hot100";
 
 export type CardMasteryStatus =
   | "weakness"
@@ -326,6 +326,7 @@ export function filterCards(
       card.domain.toLowerCase().includes(q) ||
       (problem?.title.toLowerCase().includes(q) ?? false) ||
       (problem?.topic.toLowerCase().includes(q) ?? false) ||
+      (problem ? formatHot100Topic(problem.topic, "en").toLowerCase().includes(q) : false) ||
       card.tags.some((t) => t.toLowerCase().includes(q)) ||
       card.skillIds.some((s) => s.toLowerCase().includes(q))
     );

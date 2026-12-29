@@ -23,7 +23,7 @@ export function createDefaultSettings(nowIso = new Date().toISOString()): AppSet
     retentionDays: 180,
     activeProviderId: null,
     providers: [],
-    vimEnabled: true,
+    vimEnabled: false,
     updatedAt: nowIso,
   };
 }

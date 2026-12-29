@@ -4,7 +4,7 @@
 
 | 字段 | 内容 |
 | :--- | :--- |
-| 状态 | Accepted |
+| 状态 | Accepted。第 3 节第 4 条部分由 [ADR-0010](0010-desktop-english-first-and-goal-oriented-navigation.zh.md) 修订 |
 | 日期 | 2026-12-28 |
 | 修订范围 | [ADR-0001](0001-product-shape-and-examiner-centric-workspace.zh.md) 第 2.2、2.6–2.7 节及 [ADR-0002](0002-local-first-dual-store-and-core-architecture.zh.md) 第 2.2–2.3 节 |
 

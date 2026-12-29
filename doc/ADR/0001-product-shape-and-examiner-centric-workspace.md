@@ -4,11 +4,11 @@ English | [中文](0001-product-shape-and-examiner-centric-workspace.zh.md)
 
 | Field | Value |
 | :--- | :--- |
-| Status | Partially superseded by ADR-0004–0008 |
+| Status | Partially superseded by ADR-0004–0008 and ADR-0010 |
 | Date | 2026-12-28 |
 | Scope | Product Shape, UX Loops, Phase 1 Boundary & Phase 2 Extensibility |
 
-> **Current scope** The original product rationale and workspace direction stand. Follow [ADR-0004](0004-card-skill-review-item-and-assessment.md) for review granularity, [ADR-0005](0005-session-lifecycle-and-recovery.md) for modes and release scope, [ADR-0006](0006-runner-trust-boundary-and-data-privacy.md) for data boundaries, [ADR-0007](0007-rubrics-evidence-and-evaluation.md) for assessment and [ADR-0008](0008-content-revisions-and-index-sync.md) for publication. Project interviews need separate review.
+> **Current scope** The original product rationale and workspace direction stand. Follow [ADR-0004](0004-card-skill-review-item-and-assessment.md) for review granularity, [ADR-0005](0005-session-lifecycle-and-recovery.md) for modes and release scope, [ADR-0006](0006-runner-trust-boundary-and-data-privacy.md) for data boundaries, [ADR-0007](0007-rubrics-evidence-and-evaluation.md) for assessment, [ADR-0008](0008-content-revisions-and-index-sync.md) for publication and [ADR-0010](0010-desktop-english-first-and-goal-oriented-navigation.md) for supported devices, interface language and navigation. Project interviews need separate review.
 
 ## 1. Context
 
