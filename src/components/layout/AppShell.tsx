@@ -4,12 +4,10 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Code2,
-  Flame,
+  BookOpen,
   History,
   Languages,
   LayoutDashboard,
-  MessageSquareCode,
   Settings,
   Terminal,
 } from "lucide-react";
@@ -54,12 +52,23 @@ const NAV_ITEMS: ReadonlyArray<{
   labelKey: TranslationKey;
   icon: typeof LayoutDashboard;
   chord: string;
+  matchPrefixes?: ReadonlyArray<string>;
 }> = [
-  { href: "/", labelKey: "nav.commandCenter", icon: LayoutDashboard, chord: "o" },
-  { href: "/coding", labelKey: "nav.coding", icon: Code2, chord: "c" },
-  { href: "/drills", labelKey: "nav.drills", icon: Flame, chord: "d" },
-  { href: "/bagu", labelKey: "nav.bagu", icon: MessageSquareCode, chord: "b" },
-  { href: "/history", labelKey: "nav.history", icon: History, chord: "h" },
+  { href: "/", labelKey: "nav.today", icon: LayoutDashboard, chord: "t" },
+  {
+    href: "/library",
+    labelKey: "nav.library",
+    icon: BookOpen,
+    chord: "l",
+    matchPrefixes: ["/library", "/coding", "/drills", "/bagu"],
+  },
+  {
+    href: "/review",
+    labelKey: "nav.review",
+    icon: History,
+    chord: "r",
+    matchPrefixes: ["/review", "/history"],
+  },
   { href: "/settings", labelKey: "nav.settings", icon: Settings, chord: "s" },
 ];
 
@@ -89,7 +98,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     void refreshPrivacyPolicy();
   }, [refreshPrivacyPolicy]);
 
-  // Keyboard-first navigation chords: g + (o|c|d|b|h|s)
+  // Keyboard-first navigation chords: g + (t|l|r|s)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -126,8 +135,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [router]);
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (item: (typeof NAV_ITEMS)[number]) => {
+    if (item.href === "/") return pathname === "/";
+    const prefixes = item.matchPrefixes ?? [item.href];
+    return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  };
 
   return (
     <PrivacyContext.Provider
@@ -152,9 +164,10 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               <span>bagu</span>
             </Link>
 
-            <nav className="flex items-center gap-1 overflow-x-auto">
-              {NAV_ITEMS.map(({ href, labelKey, icon: Icon, chord }) => {
-                const active = isActive(href);
+            <nav className="flex items-center gap-1">
+              {NAV_ITEMS.map((item) => {
+                const { href, labelKey, icon: Icon, chord } = item;
+                const active = isActive(item);
                 const label = t(labelKey);
                 return (
                   <Link
@@ -183,7 +196,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             <span className="hidden lg:inline-flex items-center gap-1 text-xs text-fg-muted font-mono">
               <span className="kbd">g</span>
               <span>+</span>
-              <span className="kbd">c</span>
+              <span className="kbd">l</span>
               <span>{t("nav.shortcutHint")}</span>
             </span>
             <Link href="/settings" title="Configure assistant model & connection">

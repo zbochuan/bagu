@@ -8,13 +8,16 @@ export const LOCALE_STORAGE_KEY = "bagu.locale";
 
 const DICTIONARY = {
   en: {
+    "nav.today": "Today",
+    "nav.library": "Library",
+    "nav.review": "Review",
     "nav.commandCenter": "Command Center",
     "nav.coding": "Coding Arena",
     "nav.drills": "Syntax Drills",
     "nav.bagu": "Bagu Grilling",
     "nav.history": "History",
     "nav.settings": "Settings",
-    "nav.shortcutHint": "coding",
+    "nav.shortcutHint": "library",
     "locale.toggle": "中文",
     "locale.toggleTitle": "切换到中文界面",
 
@@ -110,13 +113,16 @@ const DICTIONARY = {
     "settings.deleteAllEvidence": "Delete All Raw Evidence",
   },
   zh: {
+    "nav.today": "今日",
+    "nav.library": "题库",
+    "nav.review": "复盘",
     "nav.commandCenter": "作战台",
     "nav.coding": "手撕代码",
     "nav.drills": "语法微操",
     "nav.bagu": "八股拷打",
     "nav.history": "历史复盘",
     "nav.settings": "设置",
-    "nav.shortcutHint": "代码",
+    "nav.shortcutHint": "题库",
     "locale.toggle": "EN",
     "locale.toggleTitle": "Switch to English UI",
 

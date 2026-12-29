@@ -142,7 +142,7 @@ export function CommandCenterView() {
             {t("cc.syncContent")}
           </button>
           <Link
-            href="/coding"
+            href="/library?tab=algorithms"
             className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover transition-colors"
           >
             {t("cc.hot100")}
@@ -217,7 +217,7 @@ export function CommandCenterView() {
           </div>
         </div>
 
-        <Link href="/coding" className="rounded-xl border border-border-subtle bg-surface p-4 hover:border-accent">
+        <Link href="/library?tab=algorithms" className="rounded-xl border border-border-subtle bg-surface p-4 hover:border-accent">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
             <span>{t("cc.hot100")}</span>
             <Target className="h-3.5 w-3.5 text-pass" />

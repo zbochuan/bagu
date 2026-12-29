@@ -171,14 +171,26 @@ test("a failed checkpoint keeps the unsaved draft and blocks give-up until retry
 });
 
 test("Hot 100 filters and full workspace restore", async ({ page }) => {
-  await page.goto("/coding");
-  await expect(page.getByText("6 cards")).toBeVisible();
-  await button(page, /^Algorithms · Hot 100/).click();
+  await page.goto("/");
+  await page.getByRole("link", { name: "LeetCode Hot 100" }).first().click();
+  await expect(page).toHaveURL(/\/library\?tab=algorithms/);
   await expect(page.getByText("100 cards")).toBeVisible();
+  await expect(page.getByText("Hot 100 Algorithm Roadmap")).toBeVisible();
   await page.getByLabel("Topic", { exact: true }).selectOption("hot100:哈希");
   await expect(page.getByText("3 cards")).toBeVisible();
   await page.getByPlaceholder(/Search by title/).fill("两数之和");
   await expect(page.getByRole("link", { name: "Resume Draft" }).or(button(page, "Start"))).toHaveCount(1);
+
+  await page.goto("/library?tab=ai-coding");
+  await expect(page.getByText("6 cards")).toBeVisible();
+  await expect(page.getByText("AI Coding Roadmap")).toBeVisible();
+
+  await page.goto("/coding");
+  await expect(page).toHaveURL(/\/library\?tab=ai-coding/);
+  await expect(page.getByText("6 cards")).toBeVisible();
+  await button(page, /^Algorithms · Hot 100/).click();
+  await expect(page).toHaveURL(/\/library\?tab=algorithms/);
+  await expect(page.getByText("100 cards")).toBeVisible();
   await page.goto("/settings");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export all records" }).click();

@@ -22,13 +22,15 @@
 | 路由 | 源文件 | 职责 |
 | :--- | :--- | :--- |
 | `/` | `src/app/page.tsx` | 今日作战台总览、到期复习队列、进行中会话恢复与迁移率指标 |
-| `/bagu` | `src/app/bagu/page.tsx` | AI 八股拷打室题卡选择器 |
+| `/bagu` | `src/app/bagu/page.tsx` | 重定向至 `/library?tab=theory` |
 | `/bagu/[sessionId]` | `src/app/bagu/[sessionId]/page.tsx` | 多轮理论追问、清单对比与复盘工作台 |
-| `/coding` | `src/app/coding/page.tsx` | 覆盖力扣热题 100 与 AI 手撕题卡的手撕代码选题台 |
+| `/coding` | `src/app/coding/page.tsx` | 重定向至 `/library?tab=ai-coding` |
 | `/coding/[sessionId]` | `src/app/coding/[sessionId]/page.tsx` | CodeMirror 6 + Vim 编辑器、Python 运行结果、提示与复盘面板 |
-| `/drills` | `src/app/drills/page.tsx` | Python 与 NumPy 语法微操选题台 |
+| `/drills` | `src/app/drills/page.tsx` | 重定向至 `/library?tab=drills` |
 | `/drills/[sessionId]` | `src/app/drills/[sessionId]/page.tsx` | 通过测试后无需强制追问的短时语法微操工作台 |
-| `/history` | `src/app/history/page.tsx` | 历史会话回看、考前冲刺错题本（Cram Mode）、原始证据清理与 FSRS 复习时间线 |
+| `/history` | `src/app/history/page.tsx` | 重定向至 `/review` |
+| `/library` | `src/app/library/page.tsx` | 统一题库选题台，按标签切换 AI 手撕、力扣算法、理论八股与语法微操 |
+| `/review` | `src/app/review/page.tsx` | 历史会话回看、痛点画像、考前冲刺错题本（Cram Mode）与 FSRS 复习时间线 |
 | `/settings` | `src/app/settings/page.tsx` | 隐私策略、ChatGPT/Claude 订阅登录连接与整库 JSON 备份恢复 |
 
 ## 3. BFF HTTP 接口目录

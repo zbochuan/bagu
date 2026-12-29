@@ -22,13 +22,15 @@ Every Next.js page under `src/app/` is mapped 1:1 below and verified by `scripts
 | Route | Source File | Responsibility |
 | :--- | :--- | :--- |
 | `/` | `src/app/page.tsx` | Command Center overview, due queue, active session resume, and transfer metrics |
-| `/bagu` | `src/app/bagu/page.tsx` | Bagu Grilling Arena card picker for AI theory prompts |
+| `/bagu` | `src/app/bagu/page.tsx` | Redirects to `/library?tab=theory` |
 | `/bagu/[sessionId]` | `src/app/bagu/[sessionId]/page.tsx` | Multi-turn theory probing, checklist diff, and debrief workspace |
-| `/coding` | `src/app/coding/page.tsx` | Coding Arena picker across LeetCode Hot 100 and AI hand-coding cards |
+| `/coding` | `src/app/coding/page.tsx` | Redirects to `/library?tab=ai-coding` |
 | `/coding/[sessionId]` | `src/app/coding/[sessionId]/page.tsx` | CodeMirror 6 + Vim editor, Python runner results, hints, and debrief |
-| `/drills` | `src/app/drills/page.tsx` | Syntax Drills picker for short Python and NumPy exercises |
+| `/drills` | `src/app/drills/page.tsx` | Redirects to `/library?tab=drills` |
 | `/drills/[sessionId]` | `src/app/drills/[sessionId]/page.tsx` | Fast syntax drill workspace without mandatory post-AC follow-up |
-| `/history` | `src/app/history/page.tsx` | Session history, Cram Mode sprint sheet, raw evidence deletion, and FSRS review timeline |
+| `/history` | `src/app/history/page.tsx` | Redirects to `/review` |
+| `/library` | `src/app/library/page.tsx` | Unified Library picker with tabs for AI Coding, Algorithms (Hot 100), Theory, and Syntax Drills |
+| `/review` | `src/app/review/page.tsx` | Session history, Weakness Profile, Cram Mode sprint sheet, and FSRS review timeline |
 | `/settings` | `src/app/settings/page.tsx` | Privacy policy, ChatGPT/Claude subscription login, and full JSON backup/restore |
 
 ## 3. BFF HTTP API Catalog
