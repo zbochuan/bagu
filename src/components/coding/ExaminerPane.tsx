@@ -33,6 +33,9 @@ export interface ExaminerPaneProps {
   onSendAnswer: (e?: FormEvent) => void;
   onEvaluate: (preferManual: boolean) => void;
   onComplete: (rating: FsrsRating | null, manual?: ManualAssessmentDraft[]) => void;
+  showRedo?: boolean;
+  redoing?: boolean;
+  onRedo?: () => void;
 }
 
 export function ExaminerPane({
@@ -54,6 +57,9 @@ export function ExaminerPane({
   onSendAnswer,
   onEvaluate,
   onComplete,
+  showRedo = false,
+  redoing = false,
+  onRedo,
 }: ExaminerPaneProps) {
   const thread = useRef<HTMLDivElement>(null);
   const lastMessage = data.messages.at(-1)?.id;
@@ -218,6 +224,9 @@ export function ExaminerPane({
             completing={completing}
             onEvaluate={onEvaluate}
             onComplete={onComplete}
+            showRedo={showRedo}
+            redoing={redoing}
+            onRedo={onRedo}
           />
         </div>
       )}

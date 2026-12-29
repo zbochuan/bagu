@@ -1,5 +1,5 @@
 import { RunnerResultSchema, type CardSnapshotRecord, type SessionRecord } from "@/core/contracts";
-import { canRevealSolution } from "@/core/session";
+import { canRevealReferenceAnswer, canRevealSolution } from "@/core/session";
 import type {
   CommandCenterData as AppCommandCenterData,
   HistoryData as AppHistoryData,
@@ -119,8 +119,19 @@ function extractLatestRun(observations: ObservationRecord[]): RunnerResult | nul
 }
 
 export function sessionSnapshot(session: SessionRecord, snapshot: CardSnapshotRecord) {
-  if (canRevealSolution(session.mode, session.stage, session.endReason)) return snapshot;
-  return { ...snapshot, payload: { ...snapshot.payload, solution_code: "" } };
+  const revealCode = canRevealSolution(session.mode, session.stage, session.endReason);
+  const revealRef = canRevealReferenceAnswer(
+    snapshot.payload.type,
+    session.mode,
+    session.stage,
+    session.endReason,
+    session.pausedFromStage,
+  );
+  if (revealCode && revealRef) return snapshot;
+  const payload = { ...snapshot.payload };
+  if (!revealCode) payload.solution_code = "";
+  if (!revealRef) delete payload.reference_answer;
+  return { ...snapshot, payload };
 }
 
 export function adaptSessionDetail(

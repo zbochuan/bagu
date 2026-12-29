@@ -7,7 +7,7 @@ The **session-and-scheduling** subsystem governs attempt state transitions, opti
 ## 1. Owned Source Scope
 
 - **Core Contracts & Ports**: `src/core/contracts/common.ts`, `src/core/contracts/session.ts`, `src/core/contracts/backup.ts`, `src/core/ports.ts`
-- **Domain Engines**: `src/core/session/fsm.ts`, `src/core/session/bagu-prompt.ts`, `src/core/scheduling/policy.ts`
+- **Domain Engines**: `src/core/session/fsm.ts`, `src/core/session/bagu-prompt.ts`, `src/core/session/redo.ts`, `src/core/scheduling/policy.ts`
 - **Application Services**: `src/application/sessions.ts`, `src/application/execution.ts`, `src/application/completion.ts`, `src/application/queries.ts`, `src/application/workspace.ts`, `src/application/container.ts`
 - **SQLite & FSRS Adapters**: `src/infrastructure/db/schema.ts`, `src/infrastructure/db/client.ts`, `src/infrastructure/db/repositories/unit-of-work.ts`, `src/infrastructure/db/repositories/backup.ts`, `src/infrastructure/fsrs/ts-fsrs-adapter.ts`
 - **BFF Endpoints**: `src/app/api/sessions/route.ts`, `src/app/api/sessions/[id]/scratchpad/route.ts`, `src/app/api/command-center/route.ts`, `src/app/api/history/route.ts`, `src/app/api/export/route.ts`, `src/app/api/import/route.ts`, `src/app/api/evidence/delete/route.ts`, `src/app/api/weaknesses/[id]/route.ts`
@@ -108,6 +108,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 3. **Atomic Full-Workspace Backup**: Export emits `bagu-workspace` v1 JSON including card snapshots; import validates referential integrity, resets active cloud assistant connections to `local_only`, and swaps all tables in one SQLite transaction.
 4. **Ungraded Scratchpad Isolation**: `POST /api/sessions/[id]/scratchpad` verifies the session exists and delegates custom Python snippets to the supervised `RunnerPort` without advancing session stages, inserting observations, or mutating FSRS state.
 5. **Bagu Practice Single-Focus Opening**: `src/core/session/bagu-prompt.ts` strips the H1 title and `### Key Concepts to Cover` outline from bagu card prompts so `startSession` opens Practice sessions with a single open-ended question (`source: "card_prompt"`) and `canExpandBaguChecklist` keeps the rubric locked until `CHECKLIST_DIFF`, `DEBRIEF`, `GUIDED_REVIEW`, or `COMPLETED`.
+6. **Reference Answer Redaction & Redo Eligibility**: `sessionSnapshot` (`src/app/api/_lib/adapters.ts`) strips `reference_answer` in Practice mode until `canRevealReferenceAnswer` passes (same unlock gates as `canRevealSolution` or bagu checklist reveal). `shouldOfferRedoSession` (`src/core/session/redo.ts`) enables linked `parentSessionId` retries after give-up, solution exposure, or `partial`/`fail` rubric verdicts.
 
 ## 4. Verified Usage Example
 

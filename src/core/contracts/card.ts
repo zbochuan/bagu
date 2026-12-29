@@ -115,6 +115,34 @@ export const StaticHintSchema = z
   .strict();
 export type StaticHint = z.infer<typeof StaticHintSchema>;
 
+export const PitfallComparisonSchema = z
+  .object({
+    pitfall: z.string().min(1),
+    better: z.string().min(1),
+  })
+  .strict();
+export type PitfallComparison = z.infer<typeof PitfallComparisonSchema>;
+
+export const SpokenScriptSchema = z
+  .object({
+    conclusion: z.string().min(1),
+    mechanism: z.string().min(1),
+    tradeoffs: z.string().min(1),
+  })
+  .strict();
+export type SpokenScript = z.infer<typeof SpokenScriptSchema>;
+
+export const BaguReferenceAnswerSchema = z
+  .object({
+    intuition: z.string().min(1),
+    diagram: z.string().min(1).optional(),
+    diagram_format: z.enum(["ascii", "mermaid"]).default("ascii"),
+    spoken_script: SpokenScriptSchema,
+    pitfalls: z.array(PitfallComparisonSchema).default([]),
+  })
+  .strict();
+export type BaguReferenceAnswer = z.infer<typeof BaguReferenceAnswerSchema>;
+
 export const CardFrontmatterSchema = z
   .object({
     card_id: SafeIdentifierSchema,
@@ -146,6 +174,7 @@ export const CardFrontmatterSchema = z
     cheatsheet_refs: z.array(z.string().min(1)).default([]),
     hints: z.array(StaticHintSchema).default([]),
     referenced_assets: z.array(z.string().min(1)).default([]),
+    reference_answer: BaguReferenceAnswerSchema.optional(),
   })
   .strict();
 export type CardFrontmatter = z.infer<typeof CardFrontmatterSchema>;
@@ -217,6 +246,7 @@ export const CardSnapshotPayloadSchema = z.object({
   cheatsheet_refs: z.array(z.string()),
   hints: z.array(StaticHintSchema),
   time_budget_min: z.number().int().positive(),
+  reference_answer: BaguReferenceAnswerSchema.optional(),
 });
 export type CardSnapshotPayload = z.infer<typeof CardSnapshotPayloadSchema>;
 

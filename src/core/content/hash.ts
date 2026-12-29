@@ -68,6 +68,9 @@ export function buildSnapshotPayload(
     cheatsheet_refs: frontmatter.cheatsheet_refs,
     hints: frontmatter.hints,
     time_budget_min: frontmatter.time_budget_min,
+    ...(frontmatter.reference_answer !== undefined
+      ? { reference_answer: frontmatter.reference_answer }
+      : {}),
   };
 }
 
@@ -99,6 +102,9 @@ export function computeCardHashes(
       hints: frontmatter.hints,
       referenced_assets: frontmatter.referenced_assets,
       asset_hashes: normalizedAssets,
+      ...(frontmatter.reference_answer !== undefined
+        ? { reference_answer: frontmatter.reference_answer }
+        : {}),
     }),
   );
 

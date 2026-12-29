@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import type { AssistLevel } from "@/core/contracts";
+import { shouldOfferRedoSession } from "@/core/session";
 import { apiPost } from "@/components/lib/api-client";
 import { usePracticeSession } from "@/components/lib/usePracticeSession";
 import { CodeEditor } from "@/components/editor/CodeEditor";
@@ -12,6 +13,8 @@ import { CodingToolbar } from "./CodingToolbar";
 import { ExaminerPane } from "./ExaminerPane";
 import { EditorOnboardingBanner } from "./EditorOnboardingBanner";
 import { PreCodingAlignmentStrip } from "./PreCodingAlignmentStrip";
+import { GiveUpModal } from "@/components/coding/GiveUpModal";
+import { useStartRelatedSession } from "@/components/lib/useStartRelatedSession";
 import { ProblemPanel, type ProblemTab } from "./ProblemPanel";
 import { type ScratchpadState } from "./ScratchpadPanel";
 import { buildDefaultScratchpadSnippet } from "./scratchpad-snippet";
@@ -56,6 +59,8 @@ export function CodingArenaView({
     result: null,
     reqError: null,
   });
+  const { starting: redoing, startError, startRedoSession } =
+    useStartRelatedSession(data?.session, data?.snapshot.payload.type);
 
   useEffect(() => {
     setOnboardingState(readEditorOnboardingState());
@@ -180,6 +185,17 @@ export function CodingArenaView({
   const isCompleted = session.stage === "COMPLETED";
   const isPaused = session.stage === "PAUSED";
   const isLearning = session.mode === "learning";
+  const effectiveAssessments = isCompleted
+    ? data.assessments
+    : data.debrief?.assessments ?? data.assessments;
+  const canRedo = shouldOfferRedoSession({
+    mode: session.mode,
+    stage: session.stage,
+    endReason: session.endReason,
+    solutionExposed: session.solutionExposed,
+    assessments: effectiveAssessments,
+  });
+  const displayError = error ?? startError;
   const budgetSeconds = (isDrill ? 3 : snapshot.payload.time_budget_min) * 60;
   const remainingSeconds = Math.max(0, budgetSeconds - elapsedSeconds);
   const showOnboarding =
@@ -211,9 +227,9 @@ export function CodingArenaView({
         onRun={() => void handleRun()}
       />
 
-      {error ? (
+      {displayError ? (
         <div className="shrink-0 border-b border-fail/35 bg-fail/10 px-4 py-1.5 text-xs text-fail">
-          {error}
+          {displayError}
         </div>
       ) : null}
 
@@ -289,6 +305,9 @@ export function CodingArenaView({
           onSendAnswer={(e) => void handleSendAnswer(e)}
           onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
           onComplete={(rating, manual) => void handleComplete(rating, manual)}
+          showRedo={canRedo}
+          redoing={redoing}
+          onRedo={() => void startRedoSession()}
         />
 
         <CheatsheetDrawer
@@ -301,37 +320,11 @@ export function CodingArenaView({
         />
       </div>
 
-      {/* Practice-mode Give Up Confirmation */}
-      {giveUpModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-sm rounded-xl border border-border-strong bg-surface p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-fg-primary">
-              Reveal reference solution?
-            </h3>
-            <p className="text-xs text-fg-secondary leading-relaxed">
-              In <span className="font-semibold text-accent-hover">Practice</span> mode,
-              giving up logs <span className="font-mono text-warn">solution_reveal</span>{" "}
-              and transitions to Guided Review.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setGiveUpModalOpen(false)}
-                className="rounded-md border border-border-strong bg-elevated px-3 py-1.5 text-xs text-fg-secondary hover:text-fg-primary"
-              >
-                Keep trying
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleGiveUp()}
-                className="rounded-md bg-warn px-3 py-1.5 text-xs font-semibold text-canvas hover:bg-warn/90"
-              >
-                Give Up &amp; Reveal
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <GiveUpModal
+        open={giveUpModalOpen}
+        onCancel={() => setGiveUpModalOpen(false)}
+        onConfirm={() => void handleGiveUp()}
+      />
     </div>
   );
 }
