@@ -8,7 +8,7 @@ import {
   MessageSquare,
   Send,
 } from "lucide-react";
-import type { FsrsRating, HintTier } from "@/core/contracts";
+import type { FsrsRating, HintTier, WeaknessEnrollment } from "@/core/contracts";
 import type { SessionDetailData } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
@@ -34,7 +34,12 @@ export interface ExaminerPaneProps {
   onHint: (tier: HintTier) => void;
   onSendAnswer: (e?: FormEvent) => void;
   onEvaluate: (preferManual: boolean) => void;
-  onComplete: (rating: FsrsRating | null, manual?: ManualAssessmentDraft[]) => void;
+  onComplete: (
+    rating: FsrsRating | null,
+    manual?: ManualAssessmentDraft[],
+    enrollWeaknesses?: WeaknessEnrollment[],
+  ) => void;
+  onWeaknessUpdated?: () => void;
   showRedo?: boolean;
   redoing?: boolean;
   onRedo?: () => void;
@@ -61,6 +66,7 @@ export function ExaminerPane({
   onSendAnswer,
   onEvaluate,
   onComplete,
+  onWeaknessUpdated,
   showRedo = false,
   redoing = false,
   onRedo,
@@ -234,6 +240,10 @@ export function ExaminerPane({
             userFinalRating={session.userFinalRating}
             evaluating={evaluating}
             completing={completing}
+            weaknesses={data.weaknesses}
+            drillMatches={data.drillMatches}
+            knownSkillIds={data.knownSkillIds}
+            onWeaknessUpdated={onWeaknessUpdated}
             onEvaluate={onEvaluate}
             onComplete={onComplete}
             showRedo={showRedo}

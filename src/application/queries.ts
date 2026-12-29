@@ -13,6 +13,10 @@ import type {
   SessionDetailData,
 } from "./types";
 import { type ApplicationContext, safeParseDebrief } from "./context";
+import {
+  resolveDrillMatchesForSkills,
+  scopeSnapshotForReviewItem,
+} from "./weakness-enrollment";
 
 async function computeWorkspaceTransferMetric(
   repos: RepositoryBundle,
@@ -208,10 +212,36 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         session.endReason,
       );
 
+      const scopedSnapshot = snapshot
+        ? scopeSnapshotForReviewItem(snapshot, reviewItem)
+        : null;
+      const sessionSkillIds = new Set<string>([
+        ...(card?.skillIds ?? []),
+        ...(snapshot?.payload.rubric.map((r) => r.skill_id) ?? []),
+        ...(scopedSnapshot?.payload.rubric.map((r) => r.skill_id) ?? []),
+        ...(debrief?.proposedWeaknesses.map((pw) => pw.skillId) ?? []),
+        ...(debrief?.weaknessTransitions?.map((wt) => wt.skillId) ?? []),
+        ...(reviewItem?.skillId ? [reviewItem.skillId] : []),
+      ]);
+      const [allWeaknesses, allCards, allSkills] = await Promise.all([
+        repos.weaknesses.list(),
+        repos.cards.list(),
+        repos.skills.list(),
+      ]);
+      const weaknesses = allWeaknesses.filter(
+        (w) =>
+          sessionSkillIds.has(w.skillId) || w.latestSessionId === session.id,
+      );
+      const drillMatches = resolveDrillMatchesForSkills(
+        allCards,
+        sessionSkillIds,
+      );
+      const knownSkillIds = allSkills.map((s) => s.id);
+
       return {
         session,
         card,
-        snapshot,
+        snapshot: scopedSnapshot,
         reviewItem,
         fsrsState,
         fsrsPreview,
@@ -219,8 +249,11 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         messages,
         assessments,
         debrief,
+        weaknesses,
+        drillMatches,
+        knownSkillIds,
         solutionCodeVisible: revealAllowed
-          ? snapshot?.payload.solution_code ?? null
+          ? scopedSnapshot?.payload.solution_code ?? null
           : null,
         clearedStaleOperationId: recovery.clearedStaleOperationId,
       };

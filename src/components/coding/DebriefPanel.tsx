@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Loader2,
-  RotateCcw,
   Sparkles,
 } from "lucide-react";
 import type { AssistantStatus } from "@/core/assistant-status";
@@ -21,10 +20,16 @@ import type {
   ObservationRecord,
   RubricCriterion,
   SessionMode,
+  WeaknessEnrollment,
+  WeaknessItemRecord,
 } from "@/core/contracts";
 import type { ExpressionAnalysis } from "@/core/assessment";
 import { AssessmentVerdictBadge } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
+import {
+  classifyWeaknessCandidates,
+  type DrillMatchInfo,
+} from "@/components/lib/weakness-helpers";
 
 import {
   buildEvidenceMap,
@@ -33,7 +38,9 @@ import {
   type EvidenceTarget,
 } from "./evidence-labels";
 import { EvidencePill } from "./EvidencePill";
+import { DebriefFeedbackGrid, DebriefRedoBanner } from "./DebriefFeedbackGrid";
 import { RatingPanel, RATING_OPTIONS } from "./RatingPanel";
+import { WeaknessFollowUpSection } from "./WeaknessFollowUpSection";
 
 export interface ManualAssessmentDraft {
   criterionId: string;
@@ -56,8 +63,16 @@ export interface DebriefPanelProps {
   evaluating: boolean;
   completing: boolean;
   assistantStatus?: AssistantStatus;
+  weaknesses?: WeaknessItemRecord[];
+  drillMatches?: Record<string, DrillMatchInfo>;
+  knownSkillIds?: string[];
+  onWeaknessUpdated?: () => void;
   onEvaluate: (preferManual: boolean) => void;
-  onComplete: (rating: FsrsRating | null, manualAssessments?: ManualAssessmentDraft[]) => void;
+  onComplete: (
+    rating: FsrsRating | null,
+    manualAssessments?: ManualAssessmentDraft[],
+    enrollWeaknesses?: WeaknessEnrollment[],
+  ) => void;
   expressionAnalysis?: ExpressionAnalysis | null;
   showRedo?: boolean;
   redoing?: boolean;
@@ -79,6 +94,10 @@ export function DebriefPanel({
   evaluating,
   completing,
   assistantStatus: assistantStatusProp,
+  weaknesses = [],
+  drillMatches = {},
+  knownSkillIds,
+  onWeaknessUpdated,
   onEvaluate,
   onComplete,
   expressionAnalysis = null,
@@ -96,6 +115,9 @@ export function DebriefPanel({
   );
   // Only user edits override the evaluator. Collapsing the editor keeps edits.
   const [edits, setEdits] = useState<Record<string, ManualAssessmentDraft>>({});
+  const [selectedEnrollSkills, setSelectedEnrollSkills] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [showManualOverrides, setShowManualOverrides] = useState(debrief?.evaluatorType !== "llm");
   const effectiveAssessments = isCompleted ? assessments : debrief?.assessments ?? assessments;
   const evidenceMap = useMemo(
@@ -112,6 +134,18 @@ export function DebriefPanel({
     };
     return [id, isCompleted ? original : edits[id] ?? original];
   }));
+  const {
+    items: enrollableItems,
+    dismissedSkillIds,
+    unknownSkillIds,
+  } = classifyWeaknessCandidates({
+    rubric,
+    debrief,
+    verdictByCriterionId: manualDrafts,
+    drillMatches,
+    existingWeaknesses: weaknesses,
+    knownSkillIds,
+  });
 
   useEffect(() => {
     if (userFinalRating) {
@@ -124,7 +158,17 @@ export function DebriefPanel({
   useEffect(() => {
     setEdits({});
     setShowManualOverrides(debrief?.evaluatorType !== "llm");
+    setSelectedEnrollSkills(new Set());
   }, [debrief]);
+
+  const toggleEnrollSkill = (skillId: string) => {
+    setSelectedEnrollSkills((prev) => {
+      const next = new Set(prev);
+      if (next.has(skillId)) next.delete(skillId);
+      else next.add(skillId);
+      return next;
+    });
+  };
 
   // Keyboard shortcuts 1/2/3/4 for FSRS rating selection in Practice mode
   useEffect(() => {
@@ -163,7 +207,19 @@ export function DebriefPanel({
     const manualList = Object.keys(edits).length
       ? Array.from(manualDrafts.values())
       : undefined;
-    onComplete(ratingToSave, manualList);
+    const enrollList: WeaknessEnrollment[] =
+      mode === "learning"
+        ? []
+        : enrollableItems
+            .filter((item) => selectedEnrollSkills.has(item.skillId))
+            .map(({ skillId, title, prompt, successCondition, targetCardId }) => ({
+              skillId,
+              title,
+              prompt,
+              successCondition,
+              targetCardId,
+            }));
+    onComplete(ratingToSave, manualList, enrollList.length ? enrollList : undefined);
   };
 
   return (
@@ -255,61 +311,10 @@ export function DebriefPanel({
       ) : null}
 
       {debrief ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {(
-            [
-              ["correctness", t("debrief.correctness"), debrief.interviewFeedback.correctness],
-              ["independence", t("debrief.independence"), debrief.interviewFeedback.independence],
-              ["reasoning", t("debrief.reasoning"), debrief.interviewFeedback.reasoning],
-              ["expression", t("debrief.expression"), debrief.interviewFeedback.expression],
-            ] as const
-          ).map(([key, label, text]) => (
-            <div
-              key={key}
-              className="rounded-lg border border-border-subtle bg-canvas/70 px-3 py-2"
-            >
-              <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted mb-0.5">
-                {label}
-              </div>
-              {key === "expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
-                <div className="mb-1.5 flex flex-wrap items-center gap-1">
-                  <span
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
-                      expressionAnalysis.conclusionFirst
-                        ? "border-pass/35 bg-pass/10 text-pass"
-                        : "border-warn/35 bg-warn/10 text-warn"
-                    }`}
-                  >
-                    {expressionAnalysis.conclusionFirst ? "Conclusion-first" : "Lead w/ conclusion"}
-                  </span>
-                  <span
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
-                      expressionAnalysis.hasClearHierarchy
-                        ? "border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan"
-                        : "border-warn/35 bg-warn/10 text-warn"
-                    }`}
-                  >
-                    {expressionAnalysis.hasClearHierarchy ? "Clear hierarchy" : "Add structure"}
-                  </span>
-                  <span
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
-                      expressionAnalysis.concisenessStatus === "balanced"
-                        ? "border-pass/35 bg-pass/10 text-pass"
-                        : expressionAnalysis.concisenessStatus === "rambling"
-                          ? "border-fail/35 bg-fail/10 text-fail"
-                          : "border-border-subtle bg-elevated text-fg-muted"
-                    }`}
-                  >
-                    {expressionAnalysis.concisenessStatus === "balanced"
-                      ? "~90s pacing"
-                      : expressionAnalysis.concisenessStatus}
-                  </span>
-                </div>
-              ) : null}
-              <div className="text-xs text-fg-secondary leading-relaxed whitespace-pre-line">{text}</div>
-            </div>
-          ))}
-        </div>
+        <DebriefFeedbackGrid
+          debrief={debrief}
+          expressionAnalysis={expressionAnalysis}
+        />
       ) : null}
 
       <div className="space-y-2">
@@ -433,23 +438,28 @@ export function DebriefPanel({
         </div>
       </div>
 
-      {debrief && debrief.proposedWeaknesses.length > 0 ? (
-        <div className="rounded-lg border border-warn/25 bg-warn/5 p-3 space-y-1.5">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-warn">
-            {t("debrief.proposedTasks")}
-          </div>
-          {debrief.proposedWeaknesses.map((pw) => (
-            <div
-              key={pw.taskKey}
-              className="rounded border border-border-subtle bg-canvas/70 px-2.5 py-1.5 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-fg-primary">{pw.title}</span>
-                <span className="text-[10px] text-accent-cyan">{formatSkillLabel(pw.skillId)}</span>
-              </div>
-              <p className="text-[11px] text-fg-muted mt-0.5">{pw.prompt}</p>
-            </div>
-          ))}
+      {/* Atomic Weak Sub-Point Enrollment & Progression Feedback */}
+      <WeaknessFollowUpSection
+        mode={mode}
+        isCompleted={isCompleted}
+        debrief={debrief}
+        weaknesses={weaknesses}
+        drillMatches={drillMatches}
+        knownSkillIds={knownSkillIds}
+        enrollableItems={enrollableItems}
+        dismissedSkillIds={dismissedSkillIds}
+        unknownSkillIds={unknownSkillIds}
+        selectedSkillIds={selectedEnrollSkills}
+        onToggleSkill={toggleEnrollSkill}
+        onWeaknessUpdated={onWeaknessUpdated}
+      />
+
+      {!isCompleted && selectedEnrollSkills.size > 0 && mode === "practice" ? (
+        <div className="rounded-md border border-accent/35 bg-accent/10 px-3 py-1.5 text-[11px] text-accent-hover">
+          {selectedEnrollSkills.size} weak sub-point
+          {selectedEnrollSkills.size === 1 ? "" : "s"} will be queued as 3-min targeted
+          review item{selectedEnrollSkills.size === 1 ? "" : "s"} — rate the whole card
+          freely without forcing <span className="font-mono">Again</span>.
         </div>
       ) : null}
 
@@ -467,29 +477,7 @@ export function DebriefPanel({
       />
 
       {showRedo && onRedo ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warn/35 bg-warn/10 px-4 py-3">
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-xs font-semibold text-fg-primary">
-              Strike while it&apos;s fresh — lock in the fix
-            </div>
-            <p className="text-[11px] text-fg-secondary">
-              Opens a linked Practice retry with reference answers hidden again (遮住答案 · 趁热重来).
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={redoing}
-            onClick={onRedo}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-warn px-3.5 py-1.5 text-xs font-semibold text-canvas hover:bg-warn/90 disabled:opacity-50 transition-colors"
-          >
-            {redoing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <RotateCcw className="h-3.5 w-3.5" />
-            )}
-            Hide Answer · Redo Now
-          </button>
-        </div>
+        <DebriefRedoBanner redoing={redoing} onRedo={onRedo} />
       ) : null}
     </div>
   );

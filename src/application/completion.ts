@@ -6,6 +6,9 @@ import type {
   ObservationRecord,
   ReviewItem,
   SessionRecord,
+  WeaknessEnrollment,
+  WeaknessItemRecord,
+  WeaknessTransition,
 } from "@/core/contracts";
 import { assertTransition, validateCommandGuard } from "@/core/session";
 import {
@@ -15,7 +18,7 @@ import {
   extractWeaknessCandidatesFromSession,
 } from "@/core/assessment";
 import { evaluateRatingPolicy } from "@/core/scheduling";
-import type { RepositoryBundle } from "@/core/ports";
+import type { FsrsPort, RepositoryBundle } from "@/core/ports";
 import { ApplicationError } from "./errors";
 import type { BaguApplication, CompleteSessionInput } from "./types";
 import {
@@ -26,6 +29,11 @@ import {
   extractLatestRunVerdict,
   safeParseDebrief,
 } from "./context";
+import {
+  assertSkillExistsInTxn,
+  ensureTargetedReviewItemInTxn,
+  scopeSnapshotForReviewItem,
+} from "./weakness-enrollment";
 
 async function updateWeaknessesFromSessionInTxn(params: {
   repos: RepositoryBundle;
@@ -33,11 +41,42 @@ async function updateWeaknessesFromSessionInTxn(params: {
   assessments: AssessmentRecord[];
   observations: ObservationRecord[];
   reviewItem: ReviewItem | null;
+  enrollWeaknesses?: readonly WeaknessEnrollment[];
+  fsrs: FsrsPort;
+  now: Date;
   nowIso: string;
   nextId: (prefix: string) => string;
-}): Promise<void> {
-  const { repos, session, assessments, observations, reviewItem, nowIso, nextId } =
-    params;
+}): Promise<WeaknessTransition[]> {
+  const {
+    repos,
+    session,
+    assessments,
+    observations,
+    reviewItem,
+    enrollWeaknesses,
+    fsrs,
+    now,
+    nowIso,
+    nextId,
+  } = params;
+
+  const transitions = new Map<string, WeaknessTransition>();
+  const recordTransition = (entry: WeaknessTransition) => {
+    const prev = transitions.get(entry.skillId);
+    if (!prev) {
+      transitions.set(entry.skillId, entry);
+      return;
+    }
+    transitions.set(entry.skillId, {
+      ...entry,
+      previousStatus: prev.previousStatus,
+      enrolled: prev.enrolled || entry.enrolled,
+      reviewItemId: entry.reviewItemId ?? prev.reviewItemId,
+      targetCardId: entry.targetCardId ?? prev.targetCardId,
+      targetCardTitle: entry.targetCardTitle ?? prev.targetCardTitle,
+      targetCardType: entry.targetCardType ?? prev.targetCardType,
+    });
+  };
 
   const hadAssistance =
     session.solutionExposed ||
@@ -74,6 +113,20 @@ async function updateWeaknessesFromSessionInTxn(params: {
 
     if (existing?.status !== "dismissed") {
       await repos.weaknesses.upsert(updated);
+      if (!existing || existing.status !== updated.status) {
+        recordTransition({
+          weaknessId: updated.id,
+          skillId: updated.skillId,
+          title: updated.title,
+          previousStatus: existing?.status ?? null,
+          nextStatus: updated.status,
+          reviewItemId: updated.proposedReviewItemId,
+          targetCardId: null,
+          targetCardTitle: null,
+          targetCardType: null,
+          enrolled: false,
+        });
+      }
     }
   }
 
@@ -103,8 +156,96 @@ async function updateWeaknessesFromSessionInTxn(params: {
         nowIso,
       );
       await repos.weaknesses.upsert(updated);
+      if (updated.status !== existing.status) {
+        recordTransition({
+          weaknessId: updated.id,
+          skillId: updated.skillId,
+          title: updated.title,
+          previousStatus: existing.status,
+          nextStatus: updated.status,
+          reviewItemId: updated.proposedReviewItemId,
+          targetCardId: null,
+          targetCardTitle: null,
+          targetCardType: null,
+          enrolled: false,
+        });
+      }
     }
   }
+
+  // User-selected 1-click atomic enrollments from DebriefPanel
+  if (enrollWeaknesses?.length) {
+    const seen = new Set<string>();
+    for (const req of enrollWeaknesses) {
+      if (seen.has(req.skillId)) continue;
+      seen.add(req.skillId);
+      await assertSkillExistsInTxn(repos, req.skillId);
+
+      let weakness = await repos.weaknesses.findBySkillId(req.skillId);
+      let createdFresh = false;
+      if (weakness?.status === "dismissed") {
+        throw new ApplicationError(
+          "CONFLICT",
+          `Skill "${req.skillId}" was dismissed in History and cannot be enrolled automatically.`,
+        );
+      }
+
+      if (!weakness) {
+        createdFresh = true;
+        weakness = {
+          id: nextId("weak"),
+          skillId: req.skillId,
+          taskKey: card?.taskKey ?? session.cardId,
+          title: req.title,
+          description: req.prompt ?? `Enrolled from debrief on ${session.cardId}.`,
+          status: "proposed",
+          evidenceCount: 1,
+          distinctAttemptCount: 1,
+          severityScore: 0.5,
+          latestSessionId: session.id,
+          supportingAssessmentIds: assessments
+            .filter(
+              (a) =>
+                a.skillId === req.skillId &&
+                (a.verdict === "fail" || a.verdict === "partial"),
+            )
+            .map((a) => a.id),
+          proposedReviewItemId: null,
+          firstSeenAt: nowIso,
+          lastSeenAt: nowIso,
+          updatedAt: nowIso,
+        } satisfies WeaknessItemRecord;
+        await repos.weaknesses.upsert(weakness);
+      }
+
+      const enrolled = await ensureTargetedReviewItemInTxn({
+        txRepos: repos,
+        weakness,
+        fsrs,
+        now,
+        nowIso,
+        nextId,
+        prompt: req.prompt,
+        successCondition: req.successCondition,
+        targetCardId: req.targetCardId,
+      });
+
+      recordTransition({
+        weaknessId: enrolled.weakness.id,
+        skillId: enrolled.weakness.skillId,
+        title: enrolled.weakness.title,
+        previousStatus: createdFresh ? null : enrolled.previousStatus,
+        nextStatus: enrolled.weakness.status,
+        reviewItemId: enrolled.reviewItem.id,
+        targetCardId: enrolled.targetCard?.id ?? enrolled.reviewItem.cardId,
+        targetCardTitle: enrolled.targetCard?.title ?? null,
+        targetCardType: enrolled.targetCard?.type ?? null,
+        enrolled: true,
+      });
+    }
+  }
+
+  return Array.from(transitions.values());
 }
 
 export function completionCommands(deps: ApplicationContext): Pick<BaguApplication,
@@ -146,6 +287,9 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
               reviewLog: existingLog,
               fsrsState: currentFsrsState,
               assessmentsSaved: 0,
+              weaknessTransitions:
+                safeParseDebrief(current.debriefSummaryJson)
+                  ?.weaknessTransitions ?? [],
             };
           }
 
@@ -173,9 +317,34 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             );
           }
 
+          if (current.mode === "learning" && input.enrollWeaknesses?.length) {
+            throw new ApplicationError(
+              "MODE_FORBIDDEN",
+              "Learning mode cannot enroll FSRS-scheduled review items during completion. Finish the session first, then queue targeted drills separately.",
+            );
+          }
+
+          let reviewItem: ReviewItem | null = null;
+          if (current.reviewItemId) {
+            reviewItem = await txRepos.reviewItems.findById(current.reviewItemId);
+            if (
+              input.expectedReviewItemVersion !== undefined &&
+              reviewItem &&
+              reviewItem.version !== input.expectedReviewItemVersion
+            ) {
+              throw new ApplicationError(
+                "VERSION_CONFLICT",
+                `ReviewItem version conflict: expected ${input.expectedReviewItemVersion}, current ${reviewItem.version}.`,
+              );
+            }
+          }
+
           const now = clock.now();
           const nowIso = now.toISOString();
-          const snapshot = await requireSnapshot(current.snapshotDigest, txRepos);
+          const snapshot = scopeSnapshotForReviewItem(
+            await requireSnapshot(current.snapshotDigest, txRepos),
+            reviewItem,
+          );
           const observations = await txRepos.observations.listBySessionId(current.id);
           const messages = await txRepos.messages.listBySessionId(current.id);
           const validEvidenceIds = new Set([
@@ -208,21 +377,6 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           const assessmentsToSave = existingAssessments.length ? [] : debrief.assessments;
           if (assessmentsToSave.length) {
             await txRepos.assessments.insertMany(assessmentsToSave);
-          }
-
-          let reviewItem: ReviewItem | null = null;
-          if (current.reviewItemId) {
-            reviewItem = await txRepos.reviewItems.findById(current.reviewItemId);
-            if (
-              input.expectedReviewItemVersion !== undefined &&
-              reviewItem &&
-              reviewItem.version !== input.expectedReviewItemVersion
-            ) {
-              throw new ApplicationError(
-                "VERSION_CONFLICT",
-                `ReviewItem version conflict: expected ${input.expectedReviewItemVersion}, current ${reviewItem.version}.`,
-              );
-            }
           }
 
           // FSRS single-write update (NEVER called in Learning mode)
@@ -264,7 +418,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             savedFsrsState = scheduleResult.nextState;
           }
 
-          const finalSession: SessionRecord = {
+          const draftFinalSession: SessionRecord = {
             ...current,
             stage: "COMPLETED",
             debriefSummaryJson: JSON.stringify(debrief),
@@ -278,21 +432,35 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             endedAt: nowIso,
             updatedAt: nowIso,
           };
-          await saveUpdatedSession(finalSession, current.version, txRepos);
 
           const allSessionAssessments =
             existingAssessments.length > 0
               ? existingAssessments
               : assessmentsToSave;
-          await updateWeaknessesFromSessionInTxn({
+          const weaknessTransitions = await updateWeaknessesFromSessionInTxn({
             repos: txRepos,
-            session: finalSession,
+            session: draftFinalSession,
             assessments: allSessionAssessments,
             observations,
             reviewItem,
+            enrollWeaknesses: input.enrollWeaknesses,
+            fsrs,
+            now,
             nowIso,
             nextId: (p) => ids.nextId(p),
           });
+
+          const finalSession: SessionRecord =
+            weaknessTransitions.length > 0
+              ? {
+                  ...draftFinalSession,
+                  debriefSummaryJson: JSON.stringify({
+                    ...debrief,
+                    weaknessTransitions,
+                  }),
+                }
+              : draftFinalSession;
+          await saveUpdatedSession(finalSession, current.version, txRepos);
 
           return {
             session: finalSession,
@@ -300,6 +468,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             reviewLog: savedLog,
             fsrsState: savedFsrsState,
             assessmentsSaved: assessmentsToSave.length,
+            weaknessTransitions,
           };
         });
       } catch (err) {

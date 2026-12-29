@@ -66,6 +66,7 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 | `/api/settings/test` | `POST` | Test reachability, authentication status, and latency for a configured provider |
 | `/api/sync` | `POST` | Scan `content/` and apply atomic card/revision/skill synchronization |
 | `/api/weaknesses/[id]` | `POST` | Confirm, dismiss, or update a tracked weakness item |
+| `/api/weaknesses/enroll` | `POST` | Enroll an examiner-proposed skill directly into the targeted review queue |
 
 ## 4. SQLite Persistence Schema Catalog
 

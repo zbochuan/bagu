@@ -42,7 +42,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const {
     data, draft, edit, command, error, loading, busy, progress, sending, hintLoading, evaluating,
     completing, submit: handleSubmitAnswer, handleHint, handlePauseResume,
-    handleEvaluate, handleComplete,
+    handleEvaluate, handleComplete, refresh,
   } = usePracticeSession(sessionId);
   const { assistantStatus } = usePrivacyPolicy();
   const answer = draft.draftAnswer;
@@ -344,8 +344,12 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               userFinalRating={session.userFinalRating}
               evaluating={evaluating}
               completing={completing}
+              weaknesses={data.weaknesses}
+              drillMatches={data.drillMatches}
+              knownSkillIds={data.knownSkillIds}
+              onWeaknessUpdated={() => void refresh()}
               onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
-              onComplete={(rating, manual) => void handleComplete(rating, manual)}
+              onComplete={(rating, manual, enroll) => void handleComplete(rating, manual, enroll)}
               expressionAnalysis={expressionAnalysis}
               showRedo={canRedo}
               redoing={starting}

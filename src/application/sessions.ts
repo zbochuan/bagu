@@ -25,6 +25,7 @@ import type {
   StartSessionResult,
 } from "./types";
 import { type ApplicationContext, mapDomainError } from "./context";
+import { scopeSnapshotForReviewItem } from "./weakness-enrollment";
 
 export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
   "startSession" | "checkpointDraft" | "recordObservation" | "giveUp" | "pauseSession" | "resumeSession"
@@ -69,6 +70,10 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
             }
           }
 
+          const scopedSnapshot = scopeSnapshotForReviewItem(
+            snapshot,
+            reviewItem,
+          );
           const settings = await txRepos.settings.get();
           const nowIso = clock.nowIso();
           const stage = initialStageForCardType(card.type);
@@ -85,7 +90,7 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
             pausedFromStage: null,
             endReason: null,
             version: 1,
-            draftCode: snapshot.payload.starter_code ?? "",
+            draftCode: scopedSnapshot.payload.starter_code ?? "",
             draftAnswer: "",
             solutionExposed: false,
             pendingOperationId: null,
@@ -107,16 +112,16 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
           if (card.type === "bagu") {
             const isPractice = session.mode === "practice";
             const extractedOpening = isPractice
-              ? extractBaguPromptParts(snapshot.payload.prompt_markdown).openingPrompt
+              ? extractBaguPromptParts(scopedSnapshot.payload.prompt_markdown).openingPrompt
               : "";
-            const firstFollowUp = snapshot.payload.follow_up_prompts[0];
+            const firstFollowUp = scopedSnapshot.payload.follow_up_prompts[0];
             const useCardPrompt = isPractice && Boolean(extractedOpening);
             const useFollowUp = !useCardPrompt && Boolean(firstFollowUp);
             const openingContent = useCardPrompt
               ? extractedOpening
               : useFollowUp
                 ? firstFollowUp!
-                : snapshot.payload.prompt_markdown;
+                : scopedSnapshot.payload.prompt_markdown;
             const openingSource = useFollowUp ? "follow_up_0" : "card_prompt";
             await txRepos.messages.insert({
               id: ids.nextId("msg"),
@@ -134,7 +139,7 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
             });
           }
 
-          return { session, card, snapshot, reviewItem };
+          return { session, card, snapshot: scopedSnapshot, reviewItem };
         });
       } catch (err) {
         mapDomainError(err);

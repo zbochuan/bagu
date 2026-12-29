@@ -1,0 +1,108 @@
+"use client";
+
+import React from "react";
+import { Loader2, RotateCcw } from "lucide-react";
+import type { DebriefSummary } from "@/core/contracts";
+import type { ExpressionAnalysis } from "@/core/assessment";
+import { useLocale } from "@/components/lib/i18n";
+
+export function DebriefFeedbackGrid({
+  debrief,
+  expressionAnalysis = null,
+}: {
+  debrief: DebriefSummary;
+  expressionAnalysis?: ExpressionAnalysis | null;
+}) {
+  const { t } = useLocale();
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {(
+        [
+          ["correctness", t("debrief.correctness"), debrief.interviewFeedback.correctness],
+          ["independence", t("debrief.independence"), debrief.interviewFeedback.independence],
+          ["reasoning", t("debrief.reasoning"), debrief.interviewFeedback.reasoning],
+          ["expression", t("debrief.expression"), debrief.interviewFeedback.expression],
+        ] as const
+      ).map(([key, label, text]) => (
+        <div
+          key={key}
+          className="rounded-lg border border-border-subtle bg-canvas/70 px-3 py-2"
+        >
+          <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted mb-0.5">
+            {label}
+          </div>
+          {key === "expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
+            <div className="mb-1.5 flex flex-wrap items-center gap-1">
+              <span
+                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                  expressionAnalysis.conclusionFirst
+                    ? "border-pass/35 bg-pass/10 text-pass"
+                    : "border-warn/35 bg-warn/10 text-warn"
+                }`}
+              >
+                {expressionAnalysis.conclusionFirst ? "Conclusion-first" : "Lead w/ conclusion"}
+              </span>
+              <span
+                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                  expressionAnalysis.hasClearHierarchy
+                    ? "border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan"
+                    : "border-warn/35 bg-warn/10 text-warn"
+                }`}
+              >
+                {expressionAnalysis.hasClearHierarchy ? "Clear hierarchy" : "Add structure"}
+              </span>
+              <span
+                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                  expressionAnalysis.concisenessStatus === "balanced"
+                    ? "border-pass/35 bg-pass/10 text-pass"
+                    : expressionAnalysis.concisenessStatus === "rambling"
+                      ? "border-fail/35 bg-fail/10 text-fail"
+                      : "border-border-subtle bg-elevated text-fg-muted"
+                }`}
+              >
+                {expressionAnalysis.concisenessStatus === "balanced"
+                  ? "~90s pacing"
+                  : expressionAnalysis.concisenessStatus}
+              </span>
+            </div>
+          ) : null}
+          <div className="text-xs text-fg-secondary leading-relaxed whitespace-pre-line">{text}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function DebriefRedoBanner({
+  redoing,
+  onRedo,
+}: {
+  redoing: boolean;
+  onRedo: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warn/35 bg-warn/10 px-4 py-3">
+      <div className="space-y-0.5 min-w-0">
+        <div className="text-xs font-semibold text-fg-primary">
+          Strike while it&apos;s fresh — lock in the fix
+        </div>
+        <p className="text-[11px] text-fg-secondary">
+          Opens a linked Practice retry with reference answers hidden again (遮住答案 · 趁热重来).
+        </p>
+      </div>
+      <button
+        type="button"
+        disabled={redoing}
+        onClick={onRedo}
+        className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-warn px-3.5 py-1.5 text-xs font-semibold text-canvas hover:bg-warn/90 disabled:opacity-50 transition-colors"
+      >
+        {redoing ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <RotateCcw className="h-3.5 w-3.5" />
+        )}
+        Hide Answer · Redo Now
+      </button>
+    </div>
+  );
+}

@@ -16,6 +16,7 @@ import {
   extractLatestRunVerdict,
   safeParseDebrief,
 } from "./context";
+import { scopeSnapshotForReviewItem } from "./weakness-enrollment";
 
 export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplication,
   "evaluateSession"
@@ -44,7 +45,14 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           };
         }
 
-        const snapshot = await requireSnapshot(session.snapshotDigest);
+        const rawSnapshot = await requireSnapshot(session.snapshotDigest);
+        const reviewItem = session.reviewItemId
+          ? await repos.reviewItems.findById(session.reviewItemId)
+          : null;
+        const snapshot = scopeSnapshotForReviewItem(rawSnapshot, reviewItem);
+        const knownSkillIds = new Set(
+          (await repos.skills.list()).map((s) => s.id),
+        );
         const observations = await repos.observations.listBySessionId(session.id);
         const messages = await repos.messages.listBySessionId(session.id);
         const settings = await repos.settings.get();
@@ -238,6 +246,23 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
                 nextId: (p) => ids.nextId(p),
               });
             } else {
+              const validProposed: DebriefSummary["proposedWeaknesses"] = [];
+              const proposalWarnings: string[] = [];
+              for (const t of evalResult.proposed_tasks) {
+                if (!knownSkillIds.has(t.skill_id)) {
+                  proposalWarnings.push(
+                    `Ignored proposed follow-up "${t.title}" because skill "${t.skill_id}" is not in the skill catalog.`,
+                  );
+                  continue;
+                }
+                validProposed.push({
+                  skillId: t.skill_id,
+                  taskKey: t.task_key,
+                  title: t.title,
+                  prompt: t.prompt,
+                  successCondition: t.success_condition,
+                });
+              }
               debrief = {
                 sessionId: latest.id,
                 cardId: latest.cardId,
@@ -254,15 +279,9 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
                   latest.mode === "learning"
                     ? "Learning mode does not grade FSRS."
                     : evalResult.suggested_rating_reason,
-                proposedWeaknesses: evalResult.proposed_tasks.map((t) => ({
-                  skillId: t.skill_id,
-                  taskKey: t.task_key,
-                  title: t.title,
-                  prompt: t.prompt,
-                  successCondition: t.success_condition,
-                })),
+                proposedWeaknesses: validProposed,
                 evaluatorType: "llm",
-                warnings: validated.warnings,
+                warnings: [...validated.warnings, ...proposalWarnings],
               };
             }
           }

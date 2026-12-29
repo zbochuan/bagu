@@ -184,6 +184,16 @@ export interface ManageWeaknessResult {
   createdReviewItem: ReviewItem | null;
 }
 
+export interface EnrollSkillWeaknessInput {
+  skillId: string;
+  title: string;
+  prompt?: string;
+  successCondition?: string;
+  targetCardId?: string;
+  sessionId?: string;
+  taskKey?: string | null;
+}
+
 export interface DeleteRawEvidenceInput {
   sessionId: string;
   deleteFsrsHistory?: boolean;
@@ -230,6 +240,12 @@ export interface CommandCenterData {
   hotPassed: number;
 }
 
+export interface DrillMatch {
+  cardId: string;
+  title: string;
+  type: CardType;
+}
+
 export interface SessionDetailData {
   session: SessionRecord;
   card: CardRecord | null;
@@ -241,6 +257,9 @@ export interface SessionDetailData {
   messages: ExaminerMessageRecord[];
   assessments: AssessmentRecord[];
   debrief: DebriefSummary | null;
+  weaknesses: WeaknessItemRecord[];
+  drillMatches: Record<string, DrillMatch>;
+  knownSkillIds: string[];
   solutionCodeVisible: string | null;
   clearedStaleOperationId: string | null;
 }
@@ -282,6 +301,9 @@ export interface BaguApplication {
   evaluateSession(input: EvaluateSessionInput): Promise<EvaluateSessionResult>;
   completeSession(input: CompleteSessionInput): Promise<CompletionResult>;
   manageWeakness(input: ManageWeaknessInput): Promise<ManageWeaknessResult>;
+  enrollSkillWeakness(
+    input: EnrollSkillWeaknessInput,
+  ): Promise<ManageWeaknessResult>;
   deleteRawEvidence(
     input: DeleteRawEvidenceInput,
   ): Promise<DeleteRawEvidenceResult>;
