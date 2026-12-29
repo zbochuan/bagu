@@ -19,6 +19,7 @@ export interface SpeechRecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  processLocally?: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
@@ -27,10 +28,23 @@ export interface SpeechRecognitionLike {
   abort: () => void;
 }
 
-export type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+export type SpeechAvailabilityState =
+  | "available"
+  | "downloadable"
+  | "downloading"
+  | "unavailable";
+
+export interface SpeechRecognitionCtor {
+  new (): SpeechRecognitionLike;
+  available?: (options: {
+    langs: string[];
+    processLocally?: boolean;
+  }) => Promise<SpeechAvailabilityState>;
+}
 
 export interface SpeechSupportInfo {
   supported: boolean;
+  localSupported: boolean;
   ctor: SpeechRecognitionCtor | null;
   fallbackMessage: string | null;
 }
@@ -47,11 +61,35 @@ export interface VoiceErrorFeedback {
 }
 
 export const LOCAL_FIRST_VOICE_NOTICE =
-  "Local-first: uses browser SpeechRecognition only; bagu never uploads audio to third-party servers. Review dictated text before submitting.";
+  "Local-only: requires on-device SpeechRecognition (processLocally). bagu never sends audio to remote speech servers. Review dictated text before submitting.";
+
+export function supportsLocalSpeechRecognition(
+  ctor: SpeechRecognitionCtor,
+): boolean {
+  return typeof ctor.prototype === "object" && ctor.prototype !== null && "processLocally" in ctor.prototype;
+}
 
 /**
- * Safely detects Web Speech API support without crashing during SSR or in
- * browsers that omit SpeechRecognition / webkitSpeechRecognition.
+ * Verifies whether on-device speech recognition is ready for the selected
+ * language without ever falling back to remote/cloud recognition.
+ */
+export async function checkLocalSpeechAvailability(
+  ctor: SpeechRecognitionCtor,
+  lang: string,
+): Promise<"available" | "unavailable" | "unsupported"> {
+  if (!supportsLocalSpeechRecognition(ctor)) return "unsupported";
+  if (typeof ctor.available !== "function") return "available";
+  try {
+    const state = await ctor.available({ langs: [lang], processLocally: true });
+    return state === "available" ? "available" : "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
+/**
+ * Safely detects on-device Web Speech API support without crashing during SSR
+ * or in browsers that omit SpeechRecognition / processLocally.
  */
 export function detectSpeechRecognition(target?: unknown): SpeechSupportInfo {
   const scope =
@@ -64,6 +102,7 @@ export function detectSpeechRecognition(target?: unknown): SpeechSupportInfo {
   if (!scope) {
     return {
       supported: false,
+      localSupported: false,
       ctor: null,
       fallbackMessage:
         "Voice dictation is unavailable in this environment. Use Bullet Schema or typing instead.",
@@ -72,15 +111,21 @@ export function detectSpeechRecognition(target?: unknown): SpeechSupportInfo {
 
   const candidate = scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
   if (typeof candidate === "function") {
+    const ctor = candidate as SpeechRecognitionCtor;
+    const localSupported = supportsLocalSpeechRecognition(ctor);
     return {
       supported: true,
-      ctor: candidate as SpeechRecognitionCtor,
-      fallbackMessage: null,
+      localSupported,
+      ctor,
+      fallbackMessage: localSupported
+        ? null
+        : "Browser lacks on-device SpeechRecognition (processLocally) — bagu stays local-only and will not upload audio. Use Bullet Schema or typing instead.",
     };
   }
 
   return {
     supported: false,
+    localSupported: false,
     ctor: null,
     fallbackMessage:
       "Browser does not support Web Speech API dictation — use Bullet Schema or type directly.",

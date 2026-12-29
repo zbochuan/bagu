@@ -20,6 +20,7 @@ import { ApplicationError } from "./errors";
 import type { BaguApplication, CompleteSessionInput } from "./types";
 import {
   type ApplicationContext,
+  collectUserAnswers,
   mapDomainError,
   extractAssistanceList,
   extractLatestRunVerdict,
@@ -185,6 +186,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           // Persist one authoritative debrief, including manual edits and coverage.
           const existingAssessments = await txRepos.assessments.listBySessionId(current.id);
           const saved = safeParseDebrief(current.debriefSummaryJson);
+          const userAnswers = collectUserAnswers(messages, current.draftAnswer);
           const debrief = !input.manualAssessments?.length && saved?.assessments.length
             ? saved
             : buildStaticRubricDebrief({
@@ -199,6 +201,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
                 solutionExposed: current.solutionExposed,
                 mode: current.mode,
                 hasTargetReviewItem: current.reviewItemId !== null,
+                userAnswers,
                 createdAt: nowIso,
                 nextId: (p) => ids.nextId(p),
               });

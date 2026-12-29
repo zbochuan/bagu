@@ -99,6 +99,72 @@ function evaluateConciseness(answers: readonly string[]): {
   return { status: "balanced", avgUnits, wallOfText };
 }
 
+const SCHEMA_LINE_HEADING_RE =
+  /^(?:\*\*|#{1,4}\s*)?(①\s*One-sentence Conclusion|②\s*Core Mechanism(?:\s*&\s*Formula)?|③\s*Boundaries(?:\s*&\s*Engineering Trade-offs)?|一句话定性结论|核心机制与量化公式|适用边界与工程(?:\s*Trade-off)?)(?:\*\*)?\s*$/i;
+
+const CONCLUSION_SLOT_RE = /^(?:①\s*One-sentence Conclusion|一句话定性结论)$/i;
+
+interface SchemaTurnInspection {
+  isSchemaTurn: boolean;
+  startsWithPopulatedConclusion: boolean;
+  populatedSlotCount: number;
+  hasMultipleOrganizedPoints: boolean;
+}
+
+function inspectSchemaTurn(text: string): SchemaTurnInspection {
+  const lines = text.replace(/\r\n/g, "\n").trim().split("\n");
+  let sawHeading = false;
+  let firstContentKind: "preamble" | "conclusion" | "other_slot" | null = null;
+  let activeSlot: { isConclusion: boolean; lines: string[] } | null = null;
+  const slots: Array<{ isConclusion: boolean; lines: string[] }> = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const match = SCHEMA_LINE_HEADING_RE.exec(trimmed);
+    if (match?.[1]) {
+      sawHeading = true;
+      const isConclusion = CONCLUSION_SLOT_RE.test(match[1].trim());
+      if (firstContentKind === null) {
+        firstContentKind = isConclusion ? "conclusion" : "other_slot";
+      }
+      activeSlot = { isConclusion, lines: [] };
+      slots.push(activeSlot);
+      continue;
+    }
+    if (activeSlot) {
+      activeSlot.lines.push(line);
+    } else if (trimmed.length > 0 && firstContentKind === null) {
+      firstContentKind = "preamble";
+    }
+  }
+
+  if (!sawHeading) {
+    return {
+      isSchemaTurn: false,
+      startsWithPopulatedConclusion: false,
+      populatedSlotCount: 0,
+      hasMultipleOrganizedPoints: false,
+    };
+  }
+
+  const populatedSlots = slots.filter(
+    (s) => s.lines.join("\n").trim().length > 0,
+  );
+  const firstSlotBody = slots[0]?.lines.join("\n").trim() ?? "";
+  const startsWithPopulatedConclusion =
+    firstContentKind === "conclusion" && firstSlotBody.length > 0;
+  const hasMultipleOrganizedPoints =
+    populatedSlots.length >= 2 ||
+    populatedSlots.some((s) => HIERARCHY_MARKER_RE.test(s.lines.join("\n")));
+
+  return {
+    isSchemaTurn: true,
+    startsWithPopulatedConclusion,
+    populatedSlotCount: populatedSlots.length,
+    hasMultipleOrganizedPoints,
+  };
+}
+
 /**
  * Deterministic, local-first expression structure analysis for Bagu answers.
  * Checks conclusion-first framing, structural hierarchy, and 90s verbosity.
@@ -122,27 +188,32 @@ export function analyzeExpressionStructure(
     };
   }
 
-  const usedBulletSchema = nonEmpty.some((a) => SCHEMA_HEADING_RE.test(a));
+  const turnInspections = nonEmpty.map((a) => {
+    const schema = inspectSchemaTurn(a);
+    const turnConclusionFirst = schema.isSchemaTurn
+      ? schema.startsWithPopulatedConclusion
+      : CONCLUSION_CUE_RE.test(a) ||
+        (() => {
+          const opener = firstSentence(a);
+          const openerUnits = estimateSpokenUnits(opener);
+          return openerUnits > 0 && openerUnits <= 32 && a.length > opener.length + 10;
+        })();
 
-  const conclusionFirstTurns = nonEmpty.filter((a) => {
-    if (SCHEMA_HEADING_RE.test(a)) return true;
-    if (CONCLUSION_CUE_RE.test(a)) return true;
-    const opener = firstSentence(a);
-    const openerUnits = estimateSpokenUnits(opener);
-    return openerUnits > 0 && openerUnits <= 32 && nonEmpty.some((x) => x.length > opener.length + 10);
+    const turnHasHierarchy = schema.isSchemaTurn
+      ? schema.hasMultipleOrganizedPoints
+      : HIERARCHY_MARKER_RE.test(a) ||
+        TRANSITION_CUE_RE.test(a) ||
+        a.split("\n").filter((l) => l.trim().length > 0).length >= 3;
+
+    return { schema, turnConclusionFirst, turnHasHierarchy };
   });
-  const conclusionFirst =
-    usedBulletSchema || conclusionFirstTurns.length >= Math.ceil(nonEmpty.length / 2);
 
-  const structuredTurns = nonEmpty.filter(
-    (a) =>
-      SCHEMA_HEADING_RE.test(a) ||
-      HIERARCHY_MARKER_RE.test(a) ||
-      TRANSITION_CUE_RE.test(a) ||
-      a.split("\n").filter((l) => l.trim().length > 0).length >= 3,
-  );
-  const hasClearHierarchy =
-    usedBulletSchema || structuredTurns.length >= Math.ceil(nonEmpty.length / 2);
+  const usedBulletSchema = turnInspections.some((t) => t.schema.isSchemaTurn);
+  const conclusionFirstCount = turnInspections.filter((t) => t.turnConclusionFirst).length;
+  const structuredCount = turnInspections.filter((t) => t.turnHasHierarchy).length;
+
+  const conclusionFirst = conclusionFirstCount > nonEmpty.length / 2;
+  const hasClearHierarchy = structuredCount > nonEmpty.length / 2;
 
   const { status: concisenessStatus, wallOfText } = evaluateConciseness(nonEmpty);
 

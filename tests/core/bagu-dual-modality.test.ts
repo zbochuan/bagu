@@ -10,23 +10,28 @@ import {
   EMPTY_BULLET_SCHEMA,
   GOLDEN_WINDOW_SECONDS,
   computeTurnPacing,
+  convertFreeformToBulletSchema,
   countFilledSchemaSlots,
   formatPacingClock,
   parseBulletSchema,
+  resolveBaguTurnKey,
   serializeBulletSchema,
 } from "@/components/bagu/composer-helpers";
 import {
   LOCAL_FIRST_VOICE_NOTICE,
   appendDictatedTranscript,
+  checkLocalSpeechAvailability,
   detectSpeechRecognition,
   resolveDefaultSpeechLang,
   resolveSpeechErrorState,
+  supportsLocalSpeechRecognition,
 } from "@/components/bagu/speech-helpers";
 import {
   buildManualFallbackEvaluation,
   validateAndNormalizeEvaluatorOutput,
 } from "@/infrastructure/llm/evaluator";
 import type { EvaluatorRequest } from "@/core/contracts/llm";
+import { setupHarness } from "./harness";
 
 describe("bullet schema serialization and parsing", () => {
   it("serializes filled slots into structured markdown and omits empty ones", () => {
@@ -61,6 +66,29 @@ describe("bullet schema serialization and parsing", () => {
     expect(parseBulletSchema(serializeBulletSchema(full))).toEqual(full);
     expect(parseBulletSchema("Just a plain paragraph answer.")).toBeNull();
     expect(parseBulletSchema("")).toBeNull();
+  });
+
+  it("preserves freeform text prepended before the first schema heading", () => {
+    const withPreamble = [
+      "Quick intuition before diving in:",
+      "",
+      "**① One-sentence Conclusion**",
+      "FlashAttention avoids materializing N×N scores in HBM.",
+      "",
+      "**② Core Mechanism & Formula**",
+      "Tiles Q/K/V in SRAM with online softmax.",
+    ].join("\n");
+
+    // Strict parser declines drafts with preamble rather than dropping text
+    expect(parseBulletSchema(withPreamble)).toBeNull();
+
+    // Freeform conversion preserves the preamble in slot ① cleanly
+    const converted = convertFreeformToBulletSchema(withPreamble);
+    expect(converted.conclusion).toContain("Quick intuition before diving in:");
+    expect(converted.conclusion).toContain("FlashAttention avoids materializing N×N scores in HBM.");
+    expect(converted.mechanism).toBe("Tiles Q/K/V in SRAM with online softmax.");
+    expect(converted.tradeoffs).toBe("");
+    expect(serializeBulletSchema(converted)).toContain("Quick intuition before diving in:");
   });
 });
 
@@ -97,19 +125,64 @@ describe("90s golden window pacing helper", () => {
     expect(state.elapsedSeconds).toBe(0);
     expect(state.remainingSeconds).toBe(90);
   });
+
+  it("keeps turn key unchanged when an examiner hint arrives", () => {
+    const baseMessages = [
+      { id: "msg_open", role: "examiner", hintTier: null },
+    ];
+    const keyBeforeHint = resolveBaguTurnKey("sess_1", baseMessages);
+    const keyAfterHint = resolveBaguTurnKey("sess_1", [
+      ...baseMessages,
+      { id: "msg_hint_1", role: "examiner", hintTier: "outline" },
+      { id: "msg_hint_2", role: "examiner", hintTier: "intuition" },
+    ]);
+    expect(keyAfterHint).toBe(keyBeforeHint);
+
+    const keyAfterNextTurn = resolveBaguTurnKey("sess_1", [
+      ...baseMessages,
+      { id: "msg_hint_1", role: "examiner", hintTier: "outline" },
+      { id: "msg_u1", role: "user", hintTier: null },
+      { id: "msg_probe_2", role: "examiner", hintTier: null },
+    ]);
+    expect(keyAfterNextTurn).not.toBe(keyBeforeHint);
+  });
 });
 
-describe("Web Speech API fallback and transcript helpers", () => {
-  it("detects missing, standard, and webkit SpeechRecognition safely", () => {
+describe("Web Speech API on-device detection, fallback, and transcript helpers", () => {
+  it("enforces processLocally support before enabling voice dictation", async () => {
     const missing = detectSpeechRecognition({});
     expect(missing.supported).toBe(false);
+    expect(missing.localSupported).toBe(false);
     expect(missing.ctor).toBeNull();
     expect(missing.fallbackMessage).toContain("Bullet Schema");
 
-    class FakeSpeech {}
-    expect(detectSpeechRecognition({ SpeechRecognition: FakeSpeech }).supported).toBe(true);
-    expect(detectSpeechRecognition({ webkitSpeechRecognition: FakeSpeech }).ctor).toBe(FakeSpeech);
-    expect(LOCAL_FIRST_VOICE_NOTICE.toLowerCase()).toContain("local-first");
+    class RemoteOnlySpeech {}
+    const remote = detectSpeechRecognition({ SpeechRecognition: RemoteOnlySpeech });
+    expect(remote.supported).toBe(true);
+    expect(remote.localSupported).toBe(false);
+    expect(remote.fallbackMessage).toContain("processLocally");
+    expect(supportsLocalSpeechRecognition(remote.ctor!)).toBe(false);
+    expect(await checkLocalSpeechAvailability(remote.ctor!, "en-US")).toBe("unsupported");
+
+    class LocalSpeech {
+      #local = false;
+      get processLocally() {
+        return this.#local;
+      }
+      set processLocally(v: boolean) {
+        this.#local = v;
+      }
+      static async available({ langs }: { langs: string[]; processLocally?: boolean }) {
+        return langs[0] === "en-US" ? "available" : "unavailable";
+      }
+    }
+    const local = detectSpeechRecognition({ webkitSpeechRecognition: LocalSpeech });
+    expect(local.supported).toBe(true);
+    expect(local.localSupported).toBe(true);
+    expect(local.fallbackMessage).toBeNull();
+    expect(await checkLocalSpeechAvailability(local.ctor!, "en-US")).toBe("available");
+    expect(await checkLocalSpeechAvailability(local.ctor!, "zh-CN")).toBe("unavailable");
+    expect(LOCAL_FIRST_VOICE_NOTICE.toLowerCase()).toContain("processlocally");
   });
 
   it("maps error codes and appends transcript chunks cleanly", () => {
@@ -145,6 +218,32 @@ describe("expression structure analysis and evaluator integration", () => {
     expect(analysis.concisenessStatus).toBe("balanced");
     expect(analysis.scoreHint).toBe("strong");
     expect(formatExpressionFeedback(analysis)).toContain("conclusion-first");
+  });
+
+  it("does not award conclusion-first or hierarchy credit for a mechanism-only schema turn", () => {
+    const mechanismOnly = serializeBulletSchema({
+      conclusion: "",
+      mechanism: "Tiles Q/K/V in SRAM with online softmax rescaling.",
+      tradeoffs: "",
+    });
+    const analysis = analyzeExpressionStructure([mechanismOnly]);
+    expect(analysis.usedBulletSchema).toBe(true);
+    expect(analysis.conclusionFirst).toBe(false);
+    expect(analysis.hasClearHierarchy).toBe(false);
+    expect(analysis.scoreHint).toBe("needs_structure");
+
+    // A full schema turn alongside a flat unstructured turn should not hide the gap
+    const fullTurn = serializeBulletSchema({
+      conclusion: "Core idea: tile Q/K/V to reduce HBM traffic.",
+      mechanism: "Online softmax keeps running max m and normalizer l.",
+      tradeoffs: "Trades extra FLOPs for bandwidth savings.",
+    });
+    const mixed = analyzeExpressionStructure([
+      fullTurn,
+      "Just rambling without a clear opening or layered structure in the follow-up turn here because I forgot how to organize it cleanly.",
+    ]);
+    expect(mixed.conclusionFirst).toBe(false);
+    expect(mixed.hasClearHierarchy).toBe(false);
   });
 
   it("flags rambling flat walls of text and handles bilingual estimation", () => {
@@ -249,5 +348,50 @@ describe("expression structure analysis and evaluator integration", () => {
       nextId: (p) => `${p}_1`,
     });
     expect(staticDebrief.interviewFeedback.expression).toContain("conclusion-first");
+  });
+
+  it("preserves expression structure feedback when completing with manual grade edits", async () => {
+    const { app, repos } = await setupHarness();
+    const card = await repos.cards.findById("attention.self");
+    const snapshot = card ? await repos.snapshots.findByDigest(card.activeSnapshotDigest) : null;
+    expect(card && snapshot).toBeTruthy();
+    const started = await app.startSession({ cardId: card!.id, mode: "practice" });
+
+    const answer = serializeBulletSchema({
+      conclusion: "Essentially FlashAttention minimizes HBM reads/writes.",
+      mechanism: "Tiles Q/K/V in SRAM with online softmax rescaling.",
+      tradeoffs: "Trades extra backward FLOPs for lower HBM bandwidth.",
+    });
+    const answered = await app.submitAnswer({ sessionId: started.session.id, answer });
+    const gaveUp = await app.giveUp({
+      sessionId: started.session.id,
+      expectedVersion: answered.session.version,
+    });
+    const evaluated = await app.evaluateSession({
+      sessionId: started.session.id,
+      expectedVersion: gaveUp.session.version,
+      preferManual: true,
+    });
+    expect(evaluated.debrief?.interviewFeedback.expression).toContain("Structure check (1 turn)");
+
+    const firstCrit = snapshot!.payload.rubric[0]!;
+    const completed = await app.completeSession({
+      sessionId: started.session.id,
+      expectedSessionVersion: evaluated.session.version,
+      rating: "hard",
+      manualAssessments: [
+        {
+          criterionId: firstCrit.id,
+          verdict: "partial",
+          rationale: "Edited one grade manually.",
+          evidenceIds: [],
+        },
+      ],
+    });
+    const savedDebrief = JSON.parse(completed.session.debriefSummaryJson!) as {
+      interviewFeedback: { expression: string };
+    };
+    expect(savedDebrief.interviewFeedback.expression).toContain("Structure check (1 turn)");
+    expect(savedDebrief.interviewFeedback.expression).toContain("bullet schema");
   });
 });

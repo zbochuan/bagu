@@ -1,6 +1,7 @@
 import type {
   CardSnapshotRecord,
   DebriefSummary,
+  ExaminerMessageRecord,
   ObservationRecord,
   SessionRecord,
 } from "@/core/contracts";
@@ -45,6 +46,17 @@ export function mapDomainError(err: unknown): never {
     throw new ApplicationError("INVALID_TRANSITION", err.message);
   }
   throw err;
+}
+
+export function collectUserAnswers(
+  messages: readonly Pick<ExaminerMessageRecord, "role" | "content">[],
+  draftAnswer: string,
+): string[] {
+  const userAnswers = messages.filter((m) => m.role === "user").map((m) => m.content);
+  if (userAnswers.length === 0 && draftAnswer.trim()) {
+    userAnswers.push(draftAnswer);
+  }
+  return userAnswers;
 }
 
 export function extractAssistanceList(observations: readonly ObservationRecord[]): string[] {

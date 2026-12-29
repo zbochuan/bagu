@@ -10,6 +10,7 @@ import type { LlmEvaluatorPort } from "@/core/ports";
 import type { BaguApplication, EvaluateSessionInput, EvaluateSessionResult } from "./types";
 import {
   type ApplicationContext,
+  collectUserAnswers,
   mapDomainError,
   extractAssistanceList,
   extractLatestRunVerdict,
@@ -54,10 +55,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           ...messages.map((m) => m.id),
         ]);
 
-        const userAnswers = messages.filter((m) => m.role === "user").map((m) => m.content);
-        if (userAnswers.length === 0 && session.draftAnswer.trim()) {
-          userAnswers.push(session.draftAnswer);
-        }
+        const userAnswers = collectUserAnswers(messages, session.draftAnswer);
 
         // Offline / Manual static-rubric path (no LLM call)
         if (input.preferManual || input.manualAssessments?.length) {

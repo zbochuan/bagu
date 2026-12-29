@@ -6,13 +6,8 @@
 
 ## 1. 归属源码范围
 
-<<<<<<< HEAD
 - **契约与订阅注册表**：`src/core/contracts/llm.ts`、`src/core/assistant-status.ts`、`src/core/subscriptions.ts`、`src/core/stream-lines.ts`
-- **评分标准与弱点引擎**：`src/core/assessment/rubric.ts`、`src/core/assessment/weakness.ts`
-=======
-- **契约与订阅注册表**：`src/core/contracts/llm.ts`、`src/core/subscriptions.ts`、`src/core/stream-lines.ts`
 - **评分标准与弱点引擎**：`src/core/assessment/expression.ts`、`src/core/assessment/rubric.ts`、`src/core/assessment/weakness.ts`
->>>>>>> d917fd9 (feat(bagu): add bullet schema composer, voice dictation, and 90s pacing (#4))
 - **应用编排服务**：`src/application/examiner.ts`、`src/application/evaluation.ts`、`src/application/assistant.ts`
 - **模型与 CLI 适配器**：`src/infrastructure/llm/outbound-client.ts`、`src/infrastructure/llm/configured-client.ts`、`src/infrastructure/llm/api-key-store.ts`、`src/infrastructure/llm/connection-test.ts`、`src/infrastructure/llm/codex.ts`、`src/infrastructure/llm/codex-stream.ts`、`src/infrastructure/llm/claude.ts`、`src/infrastructure/llm/cli.ts`、`src/infrastructure/llm/subscription-login.ts`、`src/infrastructure/llm/examiner.ts`、`src/infrastructure/llm/evaluator.ts`、`src/infrastructure/llm/eval-check.ts`
 - **BFF 接口路由**：`src/app/api/chatgpt/route.ts`、`src/app/api/claude/route.ts`、`src/app/api/settings/route.ts`、`src/app/api/settings/test/route.ts`、`src/app/api/_lib/assistant.ts`、`src/app/api/_lib/subscription.ts`

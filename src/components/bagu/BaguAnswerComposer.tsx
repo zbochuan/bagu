@@ -20,6 +20,7 @@ import {
   EMPTY_BULLET_SCHEMA,
   GOLDEN_WINDOW_SECONDS,
   computeTurnPacing,
+  convertFreeformToBulletSchema,
   countFilledSchemaSlots,
   parseBulletSchema,
   serializeBulletSchema,
@@ -44,6 +45,7 @@ export interface BaguAnswerComposerProps {
   onSubmit: (e?: FormEvent) => void;
   onHint: (tier: HintTier) => void;
   onGiveUp: () => void;
+  placeholder?: string;
 }
 
 const HINT_BUTTONS: ReadonlyArray<{ tier: HintTier; label: string }> = [
@@ -63,6 +65,7 @@ export function BaguAnswerComposer({
   onSubmit,
   onHint,
   onGiveUp,
+  placeholder,
 }: BaguAnswerComposerProps) {
   const [composerMode, setComposerMode] = useState<BaguComposerMode>(() =>
     parseBulletSchema(answer) ? "schema" : "freeform",
@@ -108,10 +111,38 @@ export function BaguAnswerComposer({
     }
   }, []);
 
+  const [submitAfterDictation, setSubmitAfterDictation] = useState(false);
+
   const voice = useVoiceDictation({
     disabled: isPaused || busy || sending,
     onFinalTranscript: applyDictatedChunk,
+    onSessionEnd: () => {
+      if (submitAfterDictationRef.current) {
+        submitAfterDictationRef.current = false;
+        setSubmitAfterDictation(true);
+      }
+    },
   });
+  const submitAfterDictationRef = useRef(false);
+
+  useEffect(() => {
+    if (!submitAfterDictation || voice.isListening) return;
+    setSubmitAfterDictation(false);
+    if (answerRef.current.trim()) {
+      onSubmit();
+    }
+  }, [submitAfterDictation, voice.isListening, onSubmit]);
+
+  const requestSubmit = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (voice.isListening) {
+      submitAfterDictationRef.current = true;
+      voice.stopDictation(false);
+      return;
+    }
+    if (voice.interimText) return;
+    onSubmit(e);
+  };
 
   // Reset per-turn 90s pacing timer on each new examiner prompt / submitted turn
   useEffect(() => {
@@ -140,16 +171,11 @@ export function BaguAnswerComposer({
   const handleModeSwitch = (nextMode: BaguComposerMode) => {
     if (nextMode === composerMode) return;
     if (nextMode === "schema") {
-      const parsed = parseBulletSchema(answer);
-      if (parsed) {
-        setSlots(parsed);
-      } else if (answer.trim()) {
-        const seeded: BulletSchemaSlots = {
-          ...EMPTY_BULLET_SCHEMA,
-          conclusion: answer.trim(),
-        };
-        setSlots(seeded);
-        onChange(serializeBulletSchema(seeded));
+      const converted = convertFreeformToBulletSchema(answer);
+      setSlots(converted);
+      const serialized = serializeBulletSchema(converted);
+      if (serialized !== answer.trim()) {
+        onChange(serialized);
       }
       setActiveSlot("conclusion");
     } else {
@@ -168,7 +194,7 @@ export function BaguAnswerComposer({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
-      onSubmit();
+      requestSubmit();
     }
   };
 
@@ -190,10 +216,7 @@ export function BaguAnswerComposer({
   return (
     <form
       inert={busy}
-      onSubmit={(e) => {
-        voice.stopDictation(true);
-        onSubmit(e);
-      }}
+      onSubmit={requestSubmit}
       className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3"
     >
       {/* Top Composer Bar: Mode Toggle + 90s Golden Window + Voice Dictation */}
@@ -305,7 +328,10 @@ export function BaguAnswerComposer({
           disabled={isPaused}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Write your explanation in plain text or switch to Bullet Schema / Voice. Reference answers stay withheld until grilling finishes (2–4 probes)."
+          placeholder={
+            placeholder ??
+            "Write your explanation in plain text or switch to Bullet Schema / Voice. Reference answers stay withheld until grilling finishes (2–4 probes)."
+          }
           className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none disabled:opacity-50"
         />
       ) : (
@@ -406,11 +432,11 @@ export function BaguAnswerComposer({
         </div>
         <button
           type="submit"
-          disabled={sending || !answer.trim() || isPaused}
+          disabled={sending || isPaused || (!answer.trim() && !voice.isListening) || (!voice.isListening && Boolean(voice.interimText))}
           className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
         >
-          {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-          Submit Answer
+          {sending || submitAfterDictation ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+          {voice.isListening ? "Finish & Submit" : submitAfterDictation ? "Finalizing…" : "Submit Answer"}
         </button>
       </div>
     </form>

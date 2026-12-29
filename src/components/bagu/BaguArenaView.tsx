@@ -29,6 +29,7 @@ import { MarkdownView } from "@/components/ui/MarkdownView";
 import { CheatsheetDrawer } from "@/components/coding/CheatsheetDrawer";
 import { DebriefPanel } from "@/components/coding/DebriefPanel";
 import { BaguAnswerComposer } from "@/components/bagu/BaguAnswerComposer";
+import { resolveBaguTurnKey } from "@/components/bagu/composer-helpers";
 import { ReferenceAnswerPanel } from "@/components/bagu/ReferenceAnswerPanel";
 
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
@@ -106,15 +107,10 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const promptCardMarkdown = isPractice && !isChecklistUnlocked
     ? openingPrompt || snapshot.payload.prompt_markdown
     : snapshot.payload.prompt_markdown;
-<<<<<<< HEAD
-  const userTurnCount = data.messages.filter((m) => m.role === "user").length;
-  const targetProbes = targetProbesForStrictness(session.strictness);
-=======
   const userMessages = data.messages.filter((m) => m.role === "user");
   const userTurnCount = userMessages.length;
-  const lastExaminerMsgId =
-    [...data.messages].reverse().find((m) => m.role === "examiner")?.id ?? "init";
-  const turnKey = `${session.id}:${userTurnCount}:${lastExaminerMsgId}`;
+  const targetProbes = targetProbesForStrictness(session.strictness);
+  const turnKey = resolveBaguTurnKey(session.id, data.messages);
   const expressionAnalysis = analyzeExpressionStructure(
     userMessages.length > 0
       ? userMessages.map((m) => m.content)
@@ -122,7 +118,6 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         ? [answer]
         : [],
   );
->>>>>>> d917fd9 (feat(bagu): add bullet schema composer, voice dictation, and 90s pacing (#4))
   const effectiveAssessments = isCompleted
     ? data.assessments
     : data.debrief?.assessments ?? data.assessments;
@@ -288,6 +283,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
           onSubmit={(e) => void handleSubmitAnswer(e)}
           onHint={(tier) => void handleHint(tier)}
           onGiveUp={() => void handleGiveUp()}
+          placeholder={`Write your explanation in plain text or switch to Bullet Schema / Voice. Reference answers stay withheld until grilling finishes (up to ${targetProbes} probes for ${session.strictness}).`}
         />
       ) : null}
 

@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/examiner-and-assistant.md"
   zh: "doc/subsystems/examiner-and-assistant.zh.md"
 document:
-  en_sha256: "1de596173ae3fe82eeecb2ea64aab5100f7c3afe8746fc6cf0cf4849b0c285a0"
-  zh_sha256: "fc2c474fa6c7a7041dd8251dc117ff797c4530711f464489e985c83727754cc1"
+  en_sha256: "44764f955e1db86c5367ed6da41ff6c3059315a80342addec0837c662f845590"
+  zh_sha256: "328430d431867b46983cc34c3ff7ac6a3abd229dd4ab9111a8e906c3f93b4a2b"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "eadc890f1188f4b16db5c3941eb73b58f4bf65ebde2f5fa517b6250a38d10d7d"
-    zh_sha256: "aa9b67955622ee750e8e9dda9f5ff84c469081133d235930cc55a710d9f242d8"
+    en_sha256: "00a57a594f530975dd6707d7af6fa66d454c82cf05c87748f27549f891e0dd8b"
+    zh_sha256: "f6463fc3c578e9449152bb6e178035ab1dd5c7a6b15909218f328d9ee31cc85b"
   - index: 2
     level: 2
     en_heading: "2. Authoritative Contracts"

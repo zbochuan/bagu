@@ -70,13 +70,58 @@ const SLOT_HEADING_PATTERN = /^\*\*(①\s*One-sentence Conclusion|②\s*Core Mec
 
 /**
  * Parses a previously serialized Bullet Schema Markdown draft back into its
- * 3 structured slots. Returns null for ordinary freeform text.
+ * 3 structured slots. Returns null for ordinary freeform text or when
+ * non-empty text appears before the first schema heading so callers never
+ * silently drop preamble during conversion.
  */
 export function parseBulletSchema(markdown: string): BulletSchemaSlots | null {
   const normalized = markdown.replace(/\r\n/g, "\n").trim();
   if (!normalized) return null;
 
   const lines = normalized.split("\n");
+  const buckets: Partial<Record<BulletSchemaSlotKey, string[]>> = {};
+  let activeKey: BulletSchemaSlotKey | null = null;
+  let matchedHeading = false;
+  let hasPreamble = false;
+
+  for (const line of lines) {
+    const match = SLOT_HEADING_PATTERN.exec(line.trim());
+    if (match?.[1]) {
+      matchedHeading = true;
+      const def = BULLET_SCHEMA_SLOTS.find((s) => s.heading === match[1]);
+      activeKey = def ? def.key : null;
+      if (activeKey && !buckets[activeKey]) buckets[activeKey] = [];
+      continue;
+    }
+    if (activeKey) {
+      buckets[activeKey]!.push(line);
+    } else if (line.trim().length > 0) {
+      hasPreamble = true;
+    }
+  }
+
+  if (!matchedHeading || hasPreamble) return null;
+
+  return {
+    conclusion: (buckets.conclusion ?? []).join("\n").trim(),
+    mechanism: (buckets.mechanism ?? []).join("\n").trim(),
+    tradeoffs: (buckets.tradeoffs ?? []).join("\n").trim(),
+  };
+}
+
+/**
+ * Converts arbitrary freeform text into Bullet Schema slots without losing
+ * text prepended before the first schema heading (places preamble in ①).
+ */
+export function convertFreeformToBulletSchema(markdown: string): BulletSchemaSlots {
+  const exact = parseBulletSchema(markdown);
+  if (exact) return exact;
+
+  const normalized = markdown.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return EMPTY_BULLET_SCHEMA;
+
+  const lines = normalized.split("\n");
+  const preamble: string[] = [];
   const buckets: Partial<Record<BulletSchemaSlotKey, string[]>> = {};
   let activeKey: BulletSchemaSlotKey | null = null;
   let matchedHeading = false;
@@ -92,16 +137,42 @@ export function parseBulletSchema(markdown: string): BulletSchemaSlots | null {
     }
     if (activeKey) {
       buckets[activeKey]!.push(line);
+    } else {
+      preamble.push(line);
     }
   }
 
-  if (!matchedHeading) return null;
+  if (!matchedHeading) {
+    return { ...EMPTY_BULLET_SCHEMA, conclusion: normalized };
+  }
+
+  const conclusionParts = [
+    preamble.join("\n").trim(),
+    (buckets.conclusion ?? []).join("\n").trim(),
+  ].filter(Boolean);
 
   return {
-    conclusion: (buckets.conclusion ?? []).join("\n").trim(),
+    conclusion: conclusionParts.join("\n\n"),
     mechanism: (buckets.mechanism ?? []).join("\n").trim(),
     tradeoffs: (buckets.tradeoffs ?? []).join("\n").trim(),
   };
+}
+
+/**
+ * Computes the per-turn pacing key for the 90s Golden Window timer.
+ * Excludes examiner hint messages (`hintTier != null`) so requesting a hint
+ * never resets the active turn's timer.
+ */
+export function resolveBaguTurnKey(
+  sessionId: string,
+  messages: ReadonlyArray<{ id: string; role: string; hintTier: string | null }>,
+): string {
+  const userTurnCount = messages.filter((m) => m.role === "user").length;
+  const lastPromptMsgId =
+    [...messages]
+      .reverse()
+      .find((m) => m.role === "examiner" && m.hintTier === null)?.id ?? "init";
+  return `${sessionId}:${userTurnCount}:${lastPromptMsgId}`;
 }
 
 export function countFilledSchemaSlots(slots: BulletSchemaSlots): number {
