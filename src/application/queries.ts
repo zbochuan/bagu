@@ -340,7 +340,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         allCards,
         weaknesses,
         reviewLogs,
-        allReviewLogs,
+        hardReviewLogs,
         allReviewItems,
         allAssessments,
         syntaxLookupObs,
@@ -351,7 +351,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         repos.cards.list({ includeArchived: true }),
         repos.weaknesses.list(),
         repos.fsrs.listLogs({ limit: limit * 2 }),
-        repos.fsrs.listLogs({ limit: 10000 }),
+        repos.fsrs.listLogsByRatings(["again", "hard"]),
         repos.reviewItems.listAll(),
         repos.assessments.listAll(),
         repos.observations.listByEventType("syntax_lookup"),
@@ -374,20 +374,49 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         });
       }
 
-      // Resolve human-readable rubric criterion titles from active snapshots for cram mode.
+      // Resolve historical criterion titles against each assessed session's frozen snapshot.
+      const sessionCriterionTitles = new Map<string, string>();
       const criterionTitles = new Map<string, string>();
-      const weakCardIds = new Set(
-        allAssessments
-          .filter((a) => a.verdict === "partial" || a.verdict === "fail")
-          .map((a) => a.cardId),
+      const weakAssessments = allAssessments.filter(
+        (a) => a.verdict === "partial" || a.verdict === "fail",
       );
-      for (const cardId of weakCardIds) {
-        const card = cardById.get(cardId);
-        if (!card) continue;
-        const snap = await repos.snapshots.findByDigest(card.activeSnapshotDigest);
-        if (!snap) continue;
-        for (const crit of snap.payload.rubric) {
-          criterionTitles.set(`${cardId}::${crit.id}`, crit.title);
+      const snapshotRubricCache = new Map<string, Map<string, string>>();
+      const getRubricTitles = async (digest: string) => {
+        const cached = snapshotRubricCache.get(digest);
+        if (cached) return cached;
+        const snap = await repos.snapshots.findByDigest(digest);
+        const map = new Map<string, string>();
+        if (snap) {
+          for (const crit of snap.payload.rubric) {
+            map.set(crit.id, crit.title);
+          }
+        }
+        snapshotRubricCache.set(digest, map);
+        return map;
+      };
+
+      const weakSessionIds = new Set(weakAssessments.map((a) => a.sessionId));
+      const sessionById = new Map<string, { snapshotDigest: string }>();
+      for (const sessionId of weakSessionIds) {
+        const sess = await repos.sessions.findById(sessionId);
+        if (sess) sessionById.set(sessionId, { snapshotDigest: sess.snapshotDigest });
+      }
+      for (const a of weakAssessments) {
+        const sessInfo = sessionById.get(a.sessionId);
+        if (sessInfo) {
+          const titles = await getRubricTitles(sessInfo.snapshotDigest);
+          const title = titles.get(a.criterionId);
+          if (title) {
+            sessionCriterionTitles.set(`${a.sessionId}::${a.criterionId}`, title);
+          }
+        }
+        if (!criterionTitles.has(`${a.cardId}::${a.criterionId}`)) {
+          const card = cardById.get(a.cardId);
+          if (card) {
+            const titles = await getRubricTitles(card.activeSnapshotDigest);
+            const title = titles.get(a.criterionId);
+            if (title) criterionTitles.set(`${a.cardId}::${a.criterionId}`, title);
+          }
         }
       }
 
@@ -395,11 +424,12 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         generatedAt: clock.nowIso(),
         cards: allCards,
         reviewItems: allReviewItems,
-        reviewLogs: allReviewLogs,
+        reviewLogs: hardReviewLogs,
         assessments: allAssessments,
         observations: syntaxLookupObs,
         takeaways,
         criterionTitles,
+        sessionCriterionTitles,
       });
 
       return {

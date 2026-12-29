@@ -292,10 +292,22 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <AssessmentVerdictBadge verdict={c.latestVerdict} />
+                      {c.evidenceInvalidated || c.invalidatedCount > 0 ? (
+                        <span
+                          className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[9px] text-warn"
+                          title="Raw evidence was deleted for one or more attempts"
+                        >
+                          UNVERIFIABLE
+                        </span>
+                      ) : null}
                       <span className="font-mono text-[10px] text-fg-muted">
-                        {c.failCount > 0 ? `${c.failCount}F` : ""}
-                        {c.failCount > 0 && c.partialCount > 0 ? " / " : ""}
-                        {c.partialCount > 0 ? `${c.partialCount}P` : ""}
+                        {[
+                          c.failCount > 0 ? `${c.failCount}F` : null,
+                          c.partialCount > 0 ? `${c.partialCount}P` : null,
+                          c.invalidatedCount > 0 ? `${c.invalidatedCount}U` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" / ")}
                       </span>
                     </div>
                   </div>

@@ -2,7 +2,13 @@
 // @see doc/subsystems/web-arenas.md
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { FsrsRating, HintTier, SessionRecord, WeaknessEnrollment } from "@/core/contracts";
+import type {
+  FsrsRating,
+  HintTier,
+  PersonalTakeawayRecord,
+  SessionRecord,
+  WeaknessEnrollment,
+} from "@/core/contracts";
 import type { ManualAssessmentDraft } from "@/components/coding/DebriefPanel";
 import type { AssistantTask } from "./AssistantProgress";
 import type { SessionDetailData } from "./ui-types";
@@ -229,5 +235,16 @@ export function usePracticeSession(sessionId: string) {
       enrollWeaknesses?: WeaknessEnrollment[],
     ) => command("complete", { rating, manualAssessments, enrollWeaknesses }),
     refresh: () => apiGet<SessionDetailData>(url).then(restore).catch(() => undefined),
+    refreshTakeaways: () => {
+      const cardId = data?.card.id;
+      if (!cardId) return Promise.resolve();
+      return apiGet<{ takeaways: PersonalTakeawayRecord[] }>(
+        `/api/takeaways?cardId=${encodeURIComponent(cardId)}`,
+      )
+        .then((res) =>
+          setData((prev) => (prev ? { ...prev, takeaways: res.takeaways } : prev)),
+        )
+        .catch(() => undefined);
+    },
   };
 }

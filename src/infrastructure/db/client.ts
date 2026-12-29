@@ -227,7 +227,7 @@ const SCHEMA_STATEMENTS: string[] = [
     id TEXT PRIMARY KEY NOT NULL,
     card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE RESTRICT,
     skill_id TEXT REFERENCES skills(id) ON DELETE RESTRICT,
-    session_id TEXT REFERENCES sessions(id) ON DELETE RESTRICT,
+    session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL,
     note TEXT NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL

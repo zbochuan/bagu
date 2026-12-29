@@ -224,12 +224,15 @@ export function DebriefPanel({
     }
   }, [suggestedRating, userFinalRating, selectedRating]);
 
+  const debriefKey = debrief
+    ? `${debrief.sessionId}:${debrief.evaluatorType}:${debrief.rubricRevision}:${debrief.assessments.map((a) => `${a.id}:${a.verdict}`).join(",")}`
+    : "";
   useEffect(() => {
     setEdits({});
     setPrefillsCleared(false);
     setShowManualOverrides(debrief?.evaluatorType !== "llm");
     setSelectedEnrollSkills(new Set());
-  }, [debrief]);
+  }, [debriefKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleEnrollSkill = (skillId: string) => {
     setSelectedEnrollSkills((prev) => {

@@ -138,6 +138,7 @@ export interface FsrsRepository {
   ): Promise<FsrsReviewLogRecord | null>;
   appendLog(log: FsrsReviewLogRecord): Promise<void>;
   listLogs(options?: { reviewItemId?: string; limit?: number }): Promise<FsrsReviewLogRecord[]>;
+  listLogsByRatings(ratings: FsrsRating[]): Promise<FsrsReviewLogRecord[]>;
 }
 
 export interface SessionRepository {
@@ -211,6 +212,7 @@ export interface TakeawayRepository {
     sessionId?: string;
   }): Promise<PersonalTakeawayRecord[]>;
   upsert(item: PersonalTakeawayRecord): Promise<void>;
+  detachSession(sessionId: string): Promise<void>;
   deleteById(id: string): Promise<boolean>;
 }
 

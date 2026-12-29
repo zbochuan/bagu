@@ -358,7 +358,7 @@ export const personalTakeaways = sqliteTable(
       onDelete: "restrict",
     }),
     sessionId: text("session_id").references(() => sessions.id, {
-      onDelete: "restrict",
+      onDelete: "set null",
     }),
     note: text("note").notNull(),
     createdAt: text("created_at").notNull(),

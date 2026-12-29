@@ -222,4 +222,169 @@ describe("Personal takeaways, Cram Mode aggregation, and backup round-trip (#11)
     await app.restoreWorkspaceData(legacyBackup);
     expect(await app.listTakeaways()).toHaveLength(0);
   });
+
+  it("allows discarding a draft that has saved takeaways and preserves the card note", async () => {
+    const { app, wholeCardItem } = await setupHarness();
+    const { session } = await app.startSession({ cardId: wholeCardItem.cardId });
+    const note = await app.saveTakeaway({
+      cardId: wholeCardItem.cardId,
+      skillId: "tensor.mask_broadcast",
+      sessionId: session.id,
+      note: "Keep this takeaway even if I discard the draft.",
+    });
+
+    const discarded = await app.discardDraft({
+      sessionId: session.id,
+      expectedVersion: session.version,
+    });
+    expect(discarded.discarded).toBe(true);
+
+    const remaining = await app.listTakeaways({ cardId: wholeCardItem.cardId });
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]).toMatchObject({
+      id: note.id,
+      cardId: wholeCardItem.cardId,
+      sessionId: null,
+      note: "Keep this takeaway even if I discard the draft.",
+    });
+  });
+
+  it("scopes takeaways accurately per skill and marks evidence-deleted grades unverifiable", async () => {
+    const { app, repos, clock, wholeCardItem } = await setupHarness();
+
+    // Whole-card note + mask-specific note
+    const wholeNote = await app.saveTakeaway({
+      cardId: wholeCardItem.cardId,
+      skillId: null,
+      note: "Whole-card reminder.",
+    });
+    const maskNote = await app.saveTakeaway({
+      cardId: wholeCardItem.cardId,
+      skillId: "tensor.mask_broadcast",
+      note: "Mask-only reminder.",
+    });
+
+    const s1 = await app.startSession({ cardId: wholeCardItem.cardId });
+    const ev1 = await app.evaluateSession({ sessionId: s1.session.id, preferManual: true });
+    await app.completeSession({
+      sessionId: s1.session.id,
+      rating: "hard",
+      expectedSessionVersion: ev1.session.version,
+      manualAssessments: [
+        {
+          criterionId: "scaling",
+          verdict: "partial",
+          rationale: "Scaling rationale.",
+          evidenceIds: [],
+        },
+        {
+          criterionId: "mask",
+          verdict: "fail",
+          rationale: "Sensitive mask rationale that will be invalidated.",
+          evidenceIds: [],
+        },
+      ],
+    });
+
+    // Update the card's active snapshot to rename `scaling` and remove `mask`
+    const originalCard = (await repos.cards.findById(wholeCardItem.cardId))!;
+    const oldSnap = (await repos.snapshots.findByDigest(originalCard.activeSnapshotDigest))!;
+    await repos.snapshots.insertIfAbsent({
+      ...oldSnap,
+      digest: "snap_attention_v2",
+      rubricRevision: 2,
+      payload: {
+        ...oldSnap.payload,
+        rubric_revision: 2,
+        rubric: [
+          {
+            id: "scaling",
+            skill_id: "attention.scaling",
+            required: true,
+            title: "Renamed Scaling Title v2",
+            description: "Updated description.",
+            criteria: ["Updated criterion."],
+          },
+        ],
+      },
+    });
+    await repos.cards.upsert({
+      ...originalCard,
+      rubricRevision: 2,
+      activeSnapshotDigest: "snap_attention_v2",
+    });
+
+    // Delete raw evidence for s1 -> marks both assessments evidenceInvalidated
+    clock.advanceMinutes(5);
+    await app.deleteRawEvidence({ sessionId: s1.session.id });
+
+    const { cram } = await app.getHistory();
+    const scaling = cram.weakCriteria.find((c) => c.criterionId === "scaling")!;
+    const mask = cram.weakCriteria.find((c) => c.criterionId === "mask")!;
+
+    // Title resolves from the session's original snapshot (v1), NOT the renamed/removed v2 snapshot
+    expect(scaling.criterionTitle).toBe("Dot-product scaling");
+    expect(mask.criterionTitle).toBe("Mask broadcast");
+
+    // Skill scoping: whole-card note on both; mask-only note ONLY on mask
+    expect(scaling.takeaways.map((t) => t.id)).toEqual([wholeNote.id]);
+    expect(mask.takeaways.map((t) => t.id).sort()).toEqual([maskNote.id, wholeNote.id].sort());
+
+    // Invalidated grades are marked unverifiable and never expose deleted rationale as verified
+    expect(scaling).toMatchObject({
+      failCount: 0,
+      partialCount: 0,
+      invalidatedCount: 1,
+      evidenceInvalidated: true,
+    });
+    expect(mask.evidenceInvalidated).toBe(true);
+    expect(mask.latestRationale).toContain("unverifiable");
+    expect(mask.latestRationale).not.toContain("Sensitive mask rationale");
+
+    const md = formatCramMarkdown(cram);
+    expect(md).toContain("[UNVERIFIABLE]");
+    expect(md).toContain("1 unverifiable");
+  });
+
+  it("includes old Again/Hard logs in Cram Mode regardless of newer Good/Easy log volume", async () => {
+    const { app, repos, wholeCardItem } = await setupHarness();
+    const s1 = await app.startSession({ cardId: wholeCardItem.cardId });
+    const ev1 = await app.evaluateSession({ sessionId: s1.session.id, preferManual: true });
+    await app.completeSession({
+      sessionId: s1.session.id,
+      rating: "again",
+      expectedSessionVersion: ev1.session.version,
+    });
+
+    const original = await app.exportWorkspaceData();
+    const againLog = original.fsrsReviewLogs[0]!;
+    // Simulate >10,000 newer "good" reviews after the older "again" review
+    const olderAgain = {
+      ...againLog,
+      reviewedAt: "2020-01-01T00:00:00.000Z",
+    };
+    const newerGoodSession = {
+      ...original.sessions[0]!,
+      id: "sess_newer_good",
+    };
+    const newerGoodLog = {
+      ...againLog,
+      id: "log_newer_good",
+      sessionId: newerGoodSession.id,
+      rating: "good" as const,
+      reviewedAt: "2026-12-28T12:00:00.000Z",
+    };
+    await app.restoreWorkspaceData({
+      ...original,
+      sessions: [original.sessions[0]!, newerGoodSession],
+      fsrsReviewLogs: [olderAgain, newerGoodLog],
+    });
+
+    const filtered = await repos.fsrs.listLogsByRatings(["again", "hard"]);
+    expect(filtered.map((l) => l.id)).toEqual([olderAgain.id]);
+
+    const { cram } = await app.getHistory({ limit: 1 });
+    expect(cram.hardCards).toHaveLength(1);
+    expect(cram.hardCards[0]?.againCount).toBe(1);
+  });
 });

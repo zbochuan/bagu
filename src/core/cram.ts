@@ -32,6 +32,8 @@ export interface CramWeakCriterion {
   skillId: string;
   failCount: number;
   partialCount: number;
+  invalidatedCount: number;
+  evidenceInvalidated: boolean;
   latestVerdict: "partial" | "fail";
   latestRationale: string;
   latestAt: string;
@@ -75,6 +77,7 @@ export interface BuildCramSheetInput {
   observations: ObservationRecord[];
   takeaways: PersonalTakeawayRecord[];
   criterionTitles?: Map<string, string>;
+  sessionCriterionTitles?: Map<string, string>;
 }
 
 function parseLookupLabel(obs: ObservationRecord): {
@@ -116,7 +119,6 @@ export function buildCramSheet(input: BuildCramSheetInput): CramSheetData {
   const reviewItemById = new Map(input.reviewItems.map((r) => [r.id, r]));
 
   const takeawaysByCard = new Map<string, PersonalTakeawayRecord[]>();
-  const takeawaysByCardSkill = new Map<string, PersonalTakeawayRecord[]>();
   const sortedTakeaways = [...input.takeaways].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   );
@@ -124,12 +126,6 @@ export function buildCramSheet(input: BuildCramSheetInput): CramSheetData {
     const cardList = takeawaysByCard.get(t.cardId) ?? [];
     cardList.push(t);
     takeawaysByCard.set(t.cardId, cardList);
-    if (t.skillId) {
-      const k = `${t.cardId}::${t.skillId}`;
-      const skillList = takeawaysByCardSkill.get(k) ?? [];
-      skillList.push(t);
-      takeawaysByCardSkill.set(k, skillList);
-    }
   }
 
   // 1. Cards previously rated Again / Hard
@@ -168,48 +164,82 @@ export function buildCramSheet(input: BuildCramSheetInput): CramSheetData {
   });
 
   // 2. Partial / Fail criteria from bagu & coding debriefs
-  const criteriaMap = new Map<string, CramWeakCriterion>();
+  const criteriaGroups = new Map<
+    string,
+    {
+      cardId: string;
+      criterionId: string;
+      skillId: string;
+      verified: AssessmentRecord[];
+      invalidated: AssessmentRecord[];
+    }
+  >();
   const sortedAssessments = [...input.assessments].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt),
   );
   for (const a of sortedAssessments) {
     if (a.verdict !== "partial" && a.verdict !== "fail") continue;
     const key = `${a.cardId}::${a.criterionId}::${a.skillId}`;
-    const card = cardById.get(a.cardId);
-    const existing = criteriaMap.get(key);
-    const criterionTitle =
-      input.criterionTitles?.get(`${a.cardId}::${a.criterionId}`) ?? a.criterionId;
-    if (!existing) {
-      const matchedTakeaways =
-        takeawaysByCardSkill.get(`${a.cardId}::${a.skillId}`) ??
-        takeawaysByCard.get(a.cardId) ??
-        [];
-      criteriaMap.set(key, {
-        key,
-        cardId: a.cardId,
-        cardTitle: card?.title ?? a.cardId,
-        cardType: card?.type ?? "ai_coding",
-        criterionId: a.criterionId,
-        criterionTitle,
-        skillId: a.skillId,
-        failCount: a.verdict === "fail" ? 1 : 0,
-        partialCount: a.verdict === "partial" ? 1 : 0,
-        latestVerdict: a.verdict,
-        latestRationale: a.rationale,
-        latestAt: a.createdAt,
-        takeaways: matchedTakeaways,
-      });
+    const group = criteriaGroups.get(key) ?? {
+      cardId: a.cardId,
+      criterionId: a.criterionId,
+      skillId: a.skillId,
+      verified: [],
+      invalidated: [],
+    };
+    if (a.evidenceInvalidated) {
+      group.invalidated.push(a);
     } else {
-      if (a.verdict === "fail") existing.failCount += 1;
-      if (a.verdict === "partial") existing.partialCount += 1;
+      group.verified.push(a);
     }
+    criteriaGroups.set(key, group);
   }
-  const weakCriteria = [...criteriaMap.values()].sort((a, b) => {
-    const scoreA = a.failCount * 2 + a.partialCount;
-    const scoreB = b.failCount * 2 + b.partialCount;
-    if (scoreB !== scoreA) return scoreB - scoreA;
-    return b.latestAt.localeCompare(a.latestAt);
-  });
+
+  const resolveTitle = (a: AssessmentRecord): string =>
+    input.sessionCriterionTitles?.get(`${a.sessionId}::${a.criterionId}`) ??
+    input.criterionTitles?.get(`${a.cardId}::${a.criterionId}`) ??
+    a.criterionId;
+
+  const weakCriteria: CramWeakCriterion[] = [...criteriaGroups.entries()]
+    .map(([key, group]) => {
+      const card = cardById.get(group.cardId);
+      const displayAssessment = group.verified[0] ?? group.invalidated[0]!;
+      const evidenceInvalidated = group.verified.length === 0;
+      const failCount = group.verified.filter((a) => a.verdict === "fail").length;
+      const partialCount = group.verified.filter((a) => a.verdict === "partial").length;
+      // Match whole-card takeaways (skillId === null) and notes scoped to this criterion's skillId.
+      const matchedTakeaways = (takeawaysByCard.get(group.cardId) ?? []).filter(
+        (t) => t.skillId === null || t.skillId === group.skillId,
+      );
+      return {
+        key,
+        cardId: group.cardId,
+        cardTitle: card?.title ?? group.cardId,
+        cardType: card?.type ?? "ai_coding",
+        criterionId: group.criterionId,
+        criterionTitle: resolveTitle(displayAssessment),
+        skillId: group.skillId,
+        failCount,
+        partialCount,
+        invalidatedCount: group.invalidated.length,
+        evidenceInvalidated,
+        latestVerdict: displayAssessment.verdict as "partial" | "fail",
+        latestRationale: evidenceInvalidated
+          ? "Raw evidence was deleted; verdict preserved as unverifiable."
+          : displayAssessment.rationale,
+        latestAt: displayAssessment.createdAt,
+        takeaways: matchedTakeaways,
+      };
+    })
+    .sort((a, b) => {
+      const scoreA = a.failCount * 2 + a.partialCount;
+      const scoreB = b.failCount * 2 + b.partialCount;
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      if (b.invalidatedCount !== a.invalidatedCount) {
+        return b.invalidatedCount - a.invalidatedCount;
+      }
+      return b.latestAt.localeCompare(a.latestAt);
+    });
 
   // 3. Frequently triggered syntax_lookup observations
   const lookupMap = new Map<
@@ -305,12 +335,14 @@ export function formatCramMarkdown(sheet: CramSheetData): string {
       const counts = [
         c.failCount > 0 ? `${c.failCount} fail` : null,
         c.partialCount > 0 ? `${c.partialCount} partial` : null,
+        c.invalidatedCount > 0 ? `${c.invalidatedCount} unverifiable` : null,
       ]
         .filter(Boolean)
         .join(", ");
+      const unvTag = c.evidenceInvalidated ? " [UNVERIFIABLE]" : "";
       const rationale = c.latestRationale ? ` — ${c.latestRationale}` : "";
       lines.push(
-        `- [ ] **${c.cardTitle}** · ${c.criterionTitle} ([\`${c.skillId}\`], ${counts})${rationale}`,
+        `- [ ] **${c.cardTitle}** · ${c.criterionTitle} ([\`${c.skillId}\`], ${counts})${unvTag}${rationale}`,
       );
     }
   }

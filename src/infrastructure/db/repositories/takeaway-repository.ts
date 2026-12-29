@@ -77,6 +77,13 @@ export class DrizzleTakeawayRepository implements TakeawayRepository {
       });
   }
 
+  async detachSession(sessionId: string): Promise<void> {
+    await this.db
+      .update(personalTakeaways)
+      .set({ sessionId: null })
+      .where(eq(personalTakeaways.sessionId, sessionId));
+  }
+
   async deleteById(id: string): Promise<boolean> {
     const rows = await this.db
       .delete(personalTakeaways)
