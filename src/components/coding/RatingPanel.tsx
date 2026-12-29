@@ -39,7 +39,7 @@ export const RATING_OPTIONS: Array<{
 ];
 
 type RatingProps = Pick<DebriefPanelProps,
-  "mode" | "isCompleted" | "completing" | "suggestedRating" | "userFinalRating" | "debrief" | "fsrsPreview"
+  "mode" | "isCompleted" | "completing" | "suggestedRating" | "userFinalRating" | "debrief" | "fsrsPreview" | "secondaryFinishAction"
 > & {
   selectedRating: FsrsRating | null;
   setSelectedRating: (rating: FsrsRating) => void;
@@ -48,7 +48,7 @@ type RatingProps = Pick<DebriefPanelProps,
 
 export function RatingPanel({
   mode, isCompleted, completing, suggestedRating, userFinalRating, debrief,
-  fsrsPreview, selectedRating, setSelectedRating, handleConfirm,
+  fsrsPreview, selectedRating, setSelectedRating, secondaryFinishAction = false, handleConfirm,
 }: RatingProps) {
   return (
     <div className="rounded-lg border border-border-subtle bg-elevated/40 p-3.5 space-y-3">
@@ -70,7 +70,11 @@ export function RatingPanel({
               type="button"
               disabled={completing}
               onClick={() => handleConfirm(true)}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-50 transition-colors ${
+                secondaryFinishAction
+                  ? "border border-border-strong bg-elevated text-fg-primary hover:bg-hover"
+                  : "bg-accent text-white hover:bg-accent-hover"
+              }`}
             >
               {completing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Finish Session

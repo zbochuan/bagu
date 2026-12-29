@@ -362,6 +362,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               expressionAnalysis={expressionAnalysis}
               showRedo={canRedo}
               redoing={starting}
+              secondaryFinishAction={!isCompleted}
               onRedo={() => void startRedoSession()}
               onJumpToEvidence={handleJumpToEvidence}
             />
@@ -371,7 +372,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         {isLearning ? (
           <div
             className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-5 py-4 ${
-              isCompleted
+              isCompleted && !showDebrief
                 ? "border-accent/35 bg-accent/10"
                 : "border-border-strong bg-elevated/50"
             }`}
@@ -389,7 +390,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               disabled={starting}
               onClick={() => void startBlindPractice()}
               className={`shrink-0 inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold disabled:opacity-50 transition-colors ${
-                isCompleted
+                isCompleted && !showDebrief
                   ? "bg-accent text-white hover:bg-accent-hover"
                   : "border border-accent/40 bg-accent/15 text-accent-hover hover:bg-accent/25"
               }`}

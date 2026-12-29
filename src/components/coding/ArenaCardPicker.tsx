@@ -216,19 +216,7 @@ export function ArenaCardPicker({
         maxMinutes,
         search,
       }),
-    [
-      cards,
-      masteryByCardId,
-      coding,
-      track,
-      topicKey,
-      domain,
-      difficulty,
-      mastery,
-      cardTypeFilter,
-      maxMinutes,
-      search,
-    ],
+    [cards, masteryByCardId, coding, track, topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search],
   );
 
   const clearFilters = () => {
@@ -244,7 +232,12 @@ export function ArenaCardPicker({
   const hasActiveFilters = Boolean(
     topicKey || domain || difficulty || mastery || cardTypeFilter || maxMinutes || search.trim(),
   );
-
+  const primaryDraftCardId = useMemo(() => {
+    const withDrafts = filtered.filter((c) => activeDrafts[c.id]);
+    if (withDrafts.length === 0) return null;
+    withDrafts.sort((a, b) => activeDrafts[b.id]!.updatedAt.localeCompare(activeDrafts[a.id]!.updatedAt) || a.id.localeCompare(b.id));
+    return withDrafts[0]!.id;
+  }, [filtered, activeDrafts]);
   const hotCount = useMemo(() => cards.filter((c) => hot100.has(c.id)).length, [cards]);
   const aiCount = useMemo(() => cards.filter((c) => c.type === "ai_coding").length, [cards]);
 
@@ -473,6 +466,7 @@ export function ArenaCardPicker({
               card={card}
               mastery={masteryByCardId[card.id] ?? DEFAULT_MASTERY}
               activeDraft={activeDrafts[card.id]}
+              isPrimaryDraft={card.id === primaryDraftCardId}
               launching={launchingId === card.id}
               discarding={discardingId === card.id}
               onLaunch={(c) => void handleLaunch(c)}

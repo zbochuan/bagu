@@ -74,6 +74,7 @@ export interface ArenaCardItemProps {
   card: CardRecord;
   mastery: CardMasteryInfo;
   activeDraft?: ActiveDraftSummary;
+  isPrimaryDraft?: boolean;
   launching: boolean;
   discarding?: boolean;
   onLaunch: (card: CardRecord) => void;
@@ -84,6 +85,7 @@ export function ArenaCardItem({
   card,
   mastery,
   activeDraft,
+  isPrimaryDraft = true,
   launching,
   discarding = false,
   onLaunch,
@@ -150,7 +152,11 @@ export function ArenaCardItem({
           {activeDraft ? (
             <Link
               href={cardTypeRoute(card.type, activeDraft.sessionId)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover transition-colors"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                isPrimaryDraft
+                  ? "bg-accent text-white hover:bg-accent-hover"
+                  : "border border-accent/40 bg-accent/15 text-accent-hover hover:bg-accent/25"
+              }`}
             >
               <Play className="h-3 w-3" />
               Resume Draft

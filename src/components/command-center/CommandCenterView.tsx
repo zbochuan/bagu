@@ -352,8 +352,9 @@ export function CommandCenterView() {
             </div>
           ) : (
             <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface overflow-hidden">
-              {data.dueQueue.map((entry) => {
+              {data.dueQueue.map((entry, idx) => {
                 const selectedMode = modeMap[entry.reviewItem.id] ?? "practice";
+                const isPrimaryDue = !data.activeSession && idx === 0;
                 return (
                   <div
                     key={entry.reviewItem.id}
@@ -417,7 +418,11 @@ export function CommandCenterView() {
                             entry.reviewItem.id,
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-primary hover:bg-accent hover:border-accent hover:text-white disabled:opacity-50 transition-colors"
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-50 transition-colors ${
+                          isPrimaryDue
+                            ? "bg-accent text-white hover:bg-accent-hover"
+                            : "border border-border-strong bg-elevated text-fg-primary hover:bg-accent hover:border-accent hover:text-white"
+                        }`}
                       >
                         {launchingKey === entry.reviewItem.id ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
