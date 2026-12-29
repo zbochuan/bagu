@@ -117,14 +117,14 @@ export function CustomProvidersPanel({
                       onChange={() => onSelect(p)}
                     />
                     {p.displayName}
-                    <span className="font-mono text-[10px] text-fg-muted">({p.kind})</span>
+                    <span className="font-mono text-xs text-fg-muted">({p.kind})</span>
                   </label>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       disabled={testing}
                       onClick={() => onTest(p)}
-                      className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-[11px] font-medium text-fg-primary hover:bg-hover disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50"
                     >
                       {testing ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -146,7 +146,7 @@ export function CustomProvidersPanel({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-mono text-[10px] text-fg-muted mb-1">
+                    <label className="block font-mono text-xs text-fg-muted mb-1">
                       Base URL
                     </label>
                     <input
@@ -157,7 +157,7 @@ export function CustomProvidersPanel({
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[10px] text-fg-muted mb-1">
+                    <label className="block font-mono text-xs text-fg-muted mb-1">
                       Model ID
                     </label>
                     <input
@@ -171,12 +171,12 @@ export function CustomProvidersPanel({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-1 font-mono text-[10px] text-fg-muted">
+                    <label className="inline-flex items-center gap-1 font-mono text-xs text-fg-muted">
                       <KeyRound className="h-3 w-3" />
                       API Key {local ? "(optional for local Ollama)" : "(stored locally, never exported)"}
                     </label>
                     {hasSavedKey ? (
-                      <div className="flex items-center gap-2 font-mono text-[10px]">
+                      <div className="flex items-center gap-2 font-mono text-xs">
                         <span className="text-pass">
                           Saved ({auth?.source === "env" ? "server env" : "local key"})
                         </span>
@@ -209,7 +209,7 @@ export function CustomProvidersPanel({
                 </div>
 
                 {!local ? (
-                  <label className="flex items-start gap-2 text-[11px] text-fg-secondary cursor-pointer">
+                  <label className="flex items-start gap-2 text-xs text-fg-secondary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={p.optedIn}
@@ -231,7 +231,7 @@ export function CustomProvidersPanel({
                 {testResult ? (
                   <div
                     role="status"
-                    className={`flex items-start gap-2 rounded border px-2.5 py-2 text-[11px] ${
+                    className={`flex items-start gap-2 rounded border px-2.5 py-2 text-xs ${
                       testResult.ok
                         ? "border-pass/35 bg-pass/10 text-pass"
                         : "border-fail/35 bg-fail/10 text-fail"
@@ -244,7 +244,7 @@ export function CustomProvidersPanel({
                     )}
                     <div className="space-y-0.5 min-w-0">
                       <div>{testResult.message}</div>
-                      <div className="font-mono text-[10px] opacity-80">
+                      <div className="font-mono text-xs opacity-80">
                         reachable: {String(testResult.reachable)} · auth: {testResult.authStatus} · latency: {testResult.latencyMs}ms
                       </div>
                     </div>

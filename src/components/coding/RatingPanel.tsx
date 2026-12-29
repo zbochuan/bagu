@@ -60,7 +60,7 @@ export function RatingPanel({
               <div className="text-xs font-semibold text-fg-primary">
                 Learning Mode — FSRS Rating Disabled
               </div>
-              <p className="text-[11px] text-fg-secondary">
+              <p className="text-xs text-fg-secondary">
                 Learning sessions allow free hints and solution reveals and never write FSRS recall ratings.
               </p>
             </div>
@@ -84,14 +84,14 @@ export function RatingPanel({
               <div className="text-xs font-semibold text-fg-primary">
                 Confirm FSRS Recall Rating
               </div>
-              <p className="text-[11px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 Human-in-the-loop: checklist verdicts never map directly to FSRS. Press{" "}
                 <span className="kbd">1</span>–<span className="kbd">4</span> to pick,{" "}
                 <span className="kbd">Enter</span> to confirm.
               </p>
             </div>
             {suggestedRating ? (
-              <span className="rounded border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-[10px] text-accent-hover">
+              <span className="rounded border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-xs text-accent-hover">
                 AI suggests: {suggestedRating.toUpperCase()}
               </span>
             ) : null}
@@ -123,7 +123,7 @@ export function RatingPanel({
                     <span className="text-xs font-semibold">{label}</span>
                     <span className="kbd">{key}</span>
                   </div>
-                  <span className="mt-1 font-mono text-[10px] opacity-80">
+                  <span className="mt-1 font-mono text-xs opacity-80">
                     {preview ? `next: ${formatIntervalDays(preview.scheduledDays)}` : "schedule"}
                   </span>
                 </button>
@@ -152,7 +152,7 @@ export function RatingPanel({
               </button>
             </div>
           ) : (
-            <p className="font-mono text-[11px] text-pass">
+            <p className="font-mono text-xs text-pass">
               Saved final rating: {userFinalRating ? userFinalRating.toUpperCase() : "SKIPPED (no FSRS write)"}
             </p>
           )}

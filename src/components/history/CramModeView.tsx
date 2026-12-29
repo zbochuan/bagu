@@ -153,7 +153,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
               className="w-full rounded-md border border-border-subtle bg-canvas pl-8 pr-3 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
             />
           </div>
-          <span className="font-mono text-[11px] text-fg-muted">
+          <span className="font-mono text-xs text-fg-muted">
             {totalItems} sprint item{totalItems === 1 ? "" : "s"}
           </span>
         </div>
@@ -194,7 +194,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
         </div>
       </div>
 
-      <p className="font-mono text-[10px] text-fg-muted">
+      <p className="font-mono text-xs text-fg-muted">
         Shortcuts: <span className="kbd">e</span> expand · <span className="kbd">c</span> collapse ·{" "}
         <span className="kbd">h</span> quick-flip recall · <span className="kbd">m</span> export Markdown
       </p>
@@ -228,7 +228,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                         {t.cardTitle}
                       </Link>
                       {t.skillId ? (
-                        <span className="font-mono text-[10px] text-accent-cyan">
+                        <span className="font-mono text-xs text-accent-cyan">
                           {t.skillId}
                         </span>
                       ) : null}
@@ -237,7 +237,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                       <button
                         type="button"
                         onClick={() => toggleReveal(`note:${t.id}`)}
-                        className="rounded border border-dashed border-border-strong bg-canvas px-2.5 py-1 text-[11px] text-fg-muted hover:text-fg-primary"
+                        className="rounded border border-dashed border-border-strong bg-canvas px-2.5 py-1 text-xs text-fg-muted hover:text-fg-primary"
                       >
                         Click to reveal pitfall note
                       </button>
@@ -286,7 +286,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                       <CardTypeBadge type={c.cardType} />
                       <span className="font-semibold text-fg-primary">{c.criterionTitle}</span>
                       <span className="text-fg-muted">· {c.cardTitle}</span>
-                      <span className="font-mono text-[10px] text-accent-cyan">
+                      <span className="font-mono text-xs text-accent-cyan">
                         {c.skillId}
                       </span>
                     </div>
@@ -300,7 +300,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                           UNVERIFIABLE
                         </span>
                       ) : null}
-                      <span className="font-mono text-[10px] text-fg-muted">
+                      <span className="font-mono text-xs text-fg-muted">
                         {[
                           c.failCount > 0 ? `${c.failCount}F` : null,
                           c.partialCount > 0 ? `${c.partialCount}P` : null,
@@ -315,7 +315,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                     <button
                       type="button"
                       onClick={() => toggleReveal(`crit:${c.key}`)}
-                      className="rounded border border-dashed border-border-strong bg-canvas px-2.5 py-1 text-[11px] text-fg-muted hover:text-fg-primary"
+                      className="rounded border border-dashed border-border-strong bg-canvas px-2.5 py-1 text-xs text-fg-muted hover:text-fg-primary"
                     >
                       Click to reveal rationale &amp; pitfall notes
                     </button>
@@ -329,7 +329,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                           {c.takeaways.map((t) => (
                             <span
                               key={t.id}
-                              className="inline-flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] text-accent-hover"
+                              className="inline-flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2 py-0.5 text-xs text-accent-hover"
                             >
                               <Pin className="h-2.5 w-2.5" />
                               {t.note}
@@ -373,13 +373,13 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                       {h.cardTitle}
                     </Link>
                     {h.skillIds.map((sid) => (
-                      <span key={sid} className="font-mono text-[10px] text-accent-cyan">
+                      <span key={sid} className="font-mono text-xs text-accent-cyan">
                         {sid}
                       </span>
                     ))}
                   </div>
                   {h.takeaways.length > 0 && !isMasked(`hard:${h.cardId}`) ? (
-                    <div className="text-[11px] text-fg-secondary">
+                    <div className="text-xs text-fg-secondary">
                       {h.takeaways.map((t) => (
                         <p key={t.id}>• {t.note}</p>
                       ))}
@@ -389,13 +389,13 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                     <button
                       type="button"
                       onClick={() => toggleReveal(`hard:${h.cardId}`)}
-                      className="rounded border border-dashed border-border-strong bg-canvas px-2 py-0.5 text-[11px] text-fg-muted hover:text-fg-primary"
+                      className="rounded border border-dashed border-border-strong bg-canvas px-2 py-0.5 text-xs text-fg-muted hover:text-fg-primary"
                     >
                       Reveal {h.takeaways.length} note{h.takeaways.length === 1 ? "" : "s"}
                     </button>
                   ) : null}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px]">
+                <div className="flex items-center gap-1.5 shrink-0 font-mono text-xs">
                   {h.againCount > 0 ? (
                     <span className="rounded border border-fail/35 bg-fail/10 px-2 py-0.5 text-fail">
                       Again ×{h.againCount}
@@ -432,11 +432,11 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="font-medium text-fg-primary">{s.label}</div>
-                  <div className="text-[11px] text-fg-muted">
+                  <div className="text-xs text-fg-muted">
                     {s.cardTitles.join(", ")}
                   </div>
                 </div>
-                <span className="rounded border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-[10px] text-accent-hover shrink-0">
+                <span className="rounded border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-xs text-accent-hover shrink-0">
                   {s.count}× lookup{s.count === 1 ? "" : "s"}
                 </span>
               </li>
@@ -479,7 +479,7 @@ function Section({
           {icon}
           {title}
         </span>
-        <span className="rounded-full border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-[10px] text-fg-muted">
+        <span className="rounded-full border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs text-fg-muted">
           {count}
         </span>
       </button>

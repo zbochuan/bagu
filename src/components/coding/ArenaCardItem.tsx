@@ -28,7 +28,7 @@ export function MasteryBadge({ info }: { info: CardMasteryInfo }) {
     case "weakness":
       return (
         <span
-          className="inline-flex items-center gap-1 rounded-full border border-fail/40 bg-fail/10 px-2 py-0.5 font-mono text-[10px] font-medium text-fail"
+          className="inline-flex items-center gap-1 rounded-full border border-fail/40 bg-fail/10 px-2 py-0.5 font-mono text-xs font-medium text-fail"
           title={info.weaknessTitle ? `Active weakness: ${info.weaknessTitle}` : "Active weakness"}
         >
           <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
@@ -37,14 +37,14 @@ export function MasteryBadge({ info }: { info: CardMasteryInfo }) {
       );
     case "draft":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-info/40 bg-info/10 px-2 py-0.5 font-mono text-[10px] font-medium text-info">
+        <span className="inline-flex items-center gap-1 rounded-full border border-info/40 bg-info/10 px-2 py-0.5 font-mono text-xs font-medium text-info">
           <RotateCcw className="h-2.5 w-2.5 shrink-0" />
           Draft in Progress
         </span>
       );
     case "due":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 font-mono text-[10px] font-medium text-warn">
+        <span className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 font-mono text-xs font-medium text-warn">
           <CalendarClock className="h-2.5 w-2.5 shrink-0" />
           Due Today
         </span>
@@ -54,7 +54,7 @@ export function MasteryBadge({ info }: { info: CardMasteryInfo }) {
         ? `Mastered · ${info.scheduledDays}d`
         : "Mastered";
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-pass/40 bg-pass/10 px-2 py-0.5 font-mono text-[10px] font-medium text-pass">
+        <span className="inline-flex items-center gap-1 rounded-full border border-pass/40 bg-pass/10 px-2 py-0.5 font-mono text-xs font-medium text-pass">
           <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
           {label}
         </span>
@@ -62,7 +62,7 @@ export function MasteryBadge({ info }: { info: CardMasteryInfo }) {
     }
     default:
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-elevated px-2 py-0.5 font-mono text-[10px] text-fg-muted">
+        <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-elevated px-2 py-0.5 font-mono text-xs text-fg-muted">
           <Circle className="h-2.5 w-2.5 shrink-0" />
           Unpracticed
         </span>
@@ -121,7 +121,7 @@ export function ArenaCardItem({
             ) : null}
             {card.title}
           </h3>
-          <p className="mt-0.5 text-[11px] text-fg-muted">
+          <p className="mt-0.5 text-xs text-fg-muted">
             {problem ? problem.title : card.domain} · {card.timeBudgetMin}m
           </p>
         </div>
@@ -130,7 +130,7 @@ export function ArenaCardItem({
           {(problem ? [problem.topic] : card.skillIds.slice(0, 3)).map((sid) => (
             <span
               key={sid}
-              className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 text-[10px] text-fg-secondary"
+              className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 text-xs text-fg-secondary"
             >
               {problem ? sid : formatSkillLabel(sid)}
             </span>
@@ -140,7 +140,7 @@ export function ArenaCardItem({
 
       <div className="mt-4 pt-3 border-t border-border-subtle space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] text-fg-muted truncate">
+          <span className="font-mono text-xs text-fg-muted truncate">
             {problem ? "Hot 100" : card.domain}
             {mastery.status === "weakness" && mastery.weaknessTitle
               ? ` · ${mastery.weaknessTitle}`
@@ -178,7 +178,7 @@ export function ArenaCardItem({
               type="button"
               disabled={launching || discarding}
               onClick={() => onLaunch(card)}
-              className="text-[11px] text-fg-secondary hover:text-fg-primary hover:underline disabled:opacity-50"
+              className="text-xs text-fg-secondary hover:text-fg-primary hover:underline disabled:opacity-50"
             >
               Start Fresh
             </button>
@@ -189,7 +189,7 @@ export function ArenaCardItem({
                   type="button"
                   disabled={discarding || launching}
                   onClick={() => onDiscardDraft(card.id, activeDraft)}
-                  className="inline-flex items-center gap-1 text-[11px] text-fg-muted hover:text-fail disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fail disabled:opacity-50"
                 >
                   {discarding ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

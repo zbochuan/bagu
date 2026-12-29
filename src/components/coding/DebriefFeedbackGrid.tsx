@@ -28,7 +28,7 @@ export function DebriefFeedbackGrid({
           key={key}
           className="rounded-lg border border-border-subtle bg-canvas/70 px-3 py-2"
         >
-          <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted mb-0.5">
+          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted mb-0.5">
             {label}
           </div>
           {key === "expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
@@ -86,7 +86,7 @@ export function DebriefRedoBanner({
         <div className="text-xs font-semibold text-fg-primary">
           Strike while it&apos;s fresh — lock in the fix
         </div>
-        <p className="text-[11px] text-fg-secondary">
+        <p className="text-xs text-fg-secondary">
           Opens a linked Practice retry with reference answers hidden again (遮住答案 · 趁热重来).
         </p>
       </div>

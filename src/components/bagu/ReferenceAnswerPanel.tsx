@@ -71,7 +71,7 @@ export function ReferenceAnswerPanel({
             <div className="text-xs font-semibold text-fg-primary">
               Reference Model Answer &amp; 90s Spoken Script
             </div>
-            <div className="font-mono text-[10px] text-fg-muted">
+            <div className="font-mono text-xs text-fg-muted">
               {contextLabel}
             </div>
           </div>
@@ -83,7 +83,7 @@ export function ReferenceAnswerPanel({
         <div className="p-5 space-y-5">
           {/* Core Intuition */}
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-accent-cyan">
+            <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-accent-cyan">
               <Sparkles className="h-3.5 w-3.5" />
               Core Intuition
             </div>
@@ -95,12 +95,12 @@ export function ReferenceAnswerPanel({
           {/* Architecture / Mental Model Diagram */}
           {referenceAnswer.diagram ? (
             <div className="overflow-hidden rounded-lg border border-border-subtle bg-[#0d0d10]">
-              <div className="border-b border-border-subtle bg-elevated/60 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+              <div className="border-b border-border-subtle bg-elevated/60 px-3 py-1 font-mono text-xs uppercase tracking-wider text-fg-muted">
                 {referenceAnswer.diagram_format === "mermaid"
                   ? "Diagram (Mermaid)"
                   : "Mental Model Diagram (ASCII)"}
               </div>
-              <pre className="overflow-x-auto p-3.5 font-mono text-[11px] leading-relaxed text-fg-primary">
+              <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-fg-primary">
                 <code>{referenceAnswer.diagram.trimEnd()}</code>
               </pre>
             </div>
@@ -108,7 +108,7 @@ export function ReferenceAnswerPanel({
 
           {/* 90s Spoken Model Answer */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-accent-hover">
+            <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-accent-hover">
               <Mic className="h-3.5 w-3.5" />
               90-Second Spoken Model Answer
             </div>
@@ -122,7 +122,7 @@ export function ReferenceAnswerPanel({
                     <span className="text-xs font-semibold text-fg-primary">
                       {step}. {title}
                     </span>
-                    <span className="font-mono text-[10px] text-fg-muted">
+                    <span className="font-mono text-xs text-fg-muted">
                       {subtitle}
                     </span>
                   </div>
@@ -137,7 +137,7 @@ export function ReferenceAnswerPanel({
           {/* Common Pitfalls Comparison */}
           {referenceAnswer.pitfalls.length > 0 ? (
             <div className="space-y-2.5">
-              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-warn">
+              <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-warn">
                 <EyeOff className="h-3.5 w-3.5" />
                 Common Pitfalls vs. High-Score Framing
               </div>

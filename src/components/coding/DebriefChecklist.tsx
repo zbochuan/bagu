@@ -56,7 +56,7 @@ export function DebriefChecklist({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
+        <h4 className="font-mono text-xs uppercase tracking-wider text-fg-muted">
           {t("debrief.checklistHeader")} ({rubric.length})
         </h4>
         {!isCompleted ? (
@@ -65,7 +65,7 @@ export function DebriefChecklist({
               <button
                 type="button"
                 onClick={onClearSuggestions}
-                className="text-[11px] text-fg-muted hover:text-fg-primary hover:underline"
+                className="text-xs text-fg-muted hover:text-fg-primary hover:underline"
               >
                 Clear {activeSuggestionCount} suggested
               </button>
@@ -73,7 +73,7 @@ export function DebriefChecklist({
             <button
               type="button"
               onClick={onToggleManualOverrides}
-              className="text-[11px] text-accent-hover hover:underline"
+              className="text-xs text-accent-hover hover:underline"
             >
               {showManualOverrides ? t("debrief.hideManual") : t("debrief.editManual")}
             </button>
@@ -107,12 +107,12 @@ export function DebriefChecklist({
                       <span className="rounded bg-elevated px-1 py-0.2 font-mono text-[9px] text-fg-muted border border-border-subtle">
                         {crit.required ? "REQ" : "OPT"}
                       </span>
-                      <span className="text-[10px] text-accent-cyan">
+                      <span className="text-xs text-accent-cyan">
                         {formatSkillLabel(crit.skill_id)}
                       </span>
                     </div>
                     {crit.criteria.length > 0 ? (
-                      <ul className="mt-1 space-y-0.5 text-[11px] text-fg-muted">
+                      <ul className="mt-1 space-y-0.5 text-xs text-fg-muted">
                         {crit.criteria.map((item, idx) => (
                           <li key={idx}>• {item}</li>
                         ))}
@@ -140,7 +140,7 @@ export function DebriefChecklist({
 
                 {draft.evidenceIds.length > 0 ? (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] text-fg-muted">{t("debrief.sources")}</span>
+                    <span className="text-xs text-fg-muted">{t("debrief.sources")}</span>
                     {draft.evidenceIds.map((eid) => (
                       <EvidencePill
                         key={eid}
@@ -152,7 +152,7 @@ export function DebriefChecklist({
                 ) : null}
 
                 {found?.evidenceInvalidated ? (
-                  <p className="text-[10px] text-warn">
+                  <p className="text-xs text-warn">
                     ⚠ {t("debrief.evidenceCleared")}
                   </p>
                 ) : null}
@@ -168,7 +168,7 @@ export function DebriefChecklist({
                             onClick={() =>
                               onEditCriterion(crit.id, { ...draft, verdict: v })
                             }
-                            className={`rounded border px-2 py-1 font-mono text-[10px] uppercase transition-colors ${
+                            className={`rounded border px-2 py-1 font-mono text-xs uppercase transition-colors ${
                               draft.verdict === v
                                 ? "border-accent bg-accent/20 text-accent-hover"
                                 : "border-border-subtle bg-elevated text-fg-muted hover:text-fg-primary"

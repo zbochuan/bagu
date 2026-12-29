@@ -94,7 +94,7 @@ export function ProblemPanel({
             )}
             <MarkdownView content={snapshot.payload.prompt_markdown} />
             {snapshot.payload.entrypoint ? (
-              <div className="rounded-lg border border-border-subtle bg-canvas px-3 py-2 font-mono text-[11px] text-fg-secondary">
+              <div className="rounded-lg border border-border-subtle bg-canvas px-3 py-2 font-mono text-xs text-fg-secondary">
                 entrypoint:{" "}
                 <span className="text-accent-cyan">
                   {snapshot.payload.entrypoint}
@@ -140,7 +140,7 @@ export function ProblemPanel({
 
         {leftTab === "rubric" ? (
           <div className="space-y-2.5">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+            <p className="font-mono text-xs uppercase tracking-wider text-fg-muted">
               {t("arena.checklistTitle")}
             </p>
             {snapshot.payload.rubric.map((crit) => (
@@ -152,11 +152,11 @@ export function ProblemPanel({
                   <span className="text-xs font-semibold text-fg-primary">
                     {crit.title}
                   </span>
-                  <span className="font-mono text-[10px] text-accent-cyan">
+                  <span className="font-mono text-xs text-accent-cyan">
                     {crit.required ? "REQ" : "OPT"}
                   </span>
                 </div>
-                <div className="text-[10px] text-fg-muted">
+                <div className="text-xs text-fg-muted">
                   {formatSkillLabel(crit.skill_id)}
                 </div>
                 {crit.criteria.map((c, idx) => (
@@ -171,7 +171,7 @@ export function ProblemPanel({
 
         {leftTab === "solution" && (session.solutionExposed || isLearning) ? (
           <div className="space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-warn">
+            <div className="font-mono text-xs uppercase tracking-wider text-warn">
               Reference Solution ({session.solutionExposed ? "revealed" : "learning mode"})
             </div>
             <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-[#0d0d10] p-3 font-mono text-xs text-fg-primary leading-relaxed">

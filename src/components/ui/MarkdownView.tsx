@@ -87,7 +87,7 @@ export function MarkdownView({
           className="my-3 overflow-hidden rounded-lg border border-border-subtle bg-[#0d0d10]"
         >
           {lang ? (
-            <div className="border-b border-border-subtle bg-elevated/60 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-fg-muted">
+            <div className="border-b border-border-subtle bg-elevated/60 px-3 py-1 font-mono text-xs uppercase tracking-wider text-fg-muted">
               {lang}
             </div>
           ) : null}

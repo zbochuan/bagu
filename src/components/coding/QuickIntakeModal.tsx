@@ -246,7 +246,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
             <Sparkles className="h-3.5 w-3.5" />
             Paste Notes (AI)
           </button>
-          <span className="ml-auto font-mono text-[11px] text-fg-muted">
+          <span className="ml-auto font-mono text-xs text-fg-muted">
             {aiStatus?.aiAvailable ? `AI Online · ${aiStatus.providerName}` : "Offline mode"}
           </span>
         </div>
@@ -284,7 +284,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                   <label className="block text-xs font-medium text-fg-primary">
                     2. Key Scoring Criteria (one per line) *
                   </label>
-                  <span className={`font-mono text-[11px] ${manualOverLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
+                  <span className={`font-mono text-xs ${manualOverLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
                     {manualCriteriaCount}/{MAX_CRITERIA_LINES}
                   </span>
                 </div>

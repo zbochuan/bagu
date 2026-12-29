@@ -294,7 +294,7 @@ export function CodeEditor({
       data-vim-mode={vimMode}
     >
       <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden" />
-      <div className="flex h-6 shrink-0 items-center justify-between border-t border-border-subtle bg-surface px-3 font-mono text-[10px] text-fg-muted">
+      <div className="flex h-6 shrink-0 items-center justify-between border-t border-border-subtle bg-surface px-3 font-mono text-xs text-fg-muted">
         <div className="flex items-center gap-3">
           <span
             className={`font-semibold tracking-wider ${
