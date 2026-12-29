@@ -109,6 +109,12 @@ export class DrizzleSessionRepository implements SessionRepository {
     return rows.map(row => row.cardId);
   }
 
+  async completedPracticeCardIds(): Promise<string[]> {
+    const rows = await this.db.selectDistinct({ cardId: sessions.cardId }).from(sessions)
+      .where(and(eq(sessions.mode, "practice"), eq(sessions.stage, "COMPLETED")));
+    return rows.map(row => row.cardId);
+  }
+
   async findActive(): Promise<SessionRecord | null> {
     const rows = await this.db
       .select()

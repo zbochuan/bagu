@@ -10,8 +10,22 @@ export async function GET(request: Request) {
   if (denied) return denied;
 
   try {
+    const { searchParams } = new URL(request.url);
+    const budgetParam = searchParams.get("budgetMinutes");
+    const parsedBudget = budgetParam ? Number.parseInt(budgetParam, 10) : undefined;
+    const excludeParam = searchParams.get("exclude");
+    const excludeIds = excludeParam
+      ? excludeParam.split(",").map((s) => s.trim()).filter(Boolean)
+      : undefined;
+
     const { app } = await getAppContainer();
-    const data = await app.getCommandCenter();
+    const data = await app.getCommandCenter({
+      budgetMinutes:
+        typeof parsedBudget === "number" && Number.isFinite(parsedBudget)
+          ? parsedBudget
+          : undefined,
+      excludeIds,
+    });
     return NextResponse.json(adaptCommandCenter(data));
   } catch (err) {
     return handleApiError(err);

@@ -126,6 +126,15 @@ export class DrizzleReviewItemRepository implements ReviewItemRepository {
     }));
   }
 
+  async reviewedCardIds(): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ cardId: reviewItems.cardId })
+      .from(reviewItems)
+      .innerJoin(fsrsStates, eq(reviewItems.id, fsrsStates.reviewItemId))
+      .where(and(eq(reviewItems.targetType, "card"), gt(fsrsStates.reps, 0)));
+    return rows.map((r) => r.cardId);
+  }
+
   async listByStatus(status: ReviewItemStatus): Promise<ReviewItem[]> {
     const rows = await this.db
       .select()
