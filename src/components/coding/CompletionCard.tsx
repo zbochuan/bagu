@@ -19,10 +19,16 @@ import {
   type CompletionSummary,
 } from "@/components/lib/ui-types";
 import { launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
+import {
+  consumePlanStepForSession,
+  markPlanStepLaunched,
+  type QueuedPlanStep,
+} from "@/components/lib/daily-plan-queue";
 import { isActiveWeaknessStatus } from "@/components/lib/weakness-helpers";
 
 export interface CompletionCardProps {
   completionSummary: CompletionSummary | null;
+  sessionId?: string | null;
   weaknessTransitions?: WeaknessTransition[];
   weaknesses?: WeaknessItemRecord[];
   fallbackRoute?: string;
@@ -31,15 +37,25 @@ export interface CompletionCardProps {
 
 export function CompletionCard({
   completionSummary,
+  sessionId = null,
   weaknessTransitions = [],
   weaknesses = [],
   fallbackRoute = "/coding",
   fallbackLabel = "Browse Arenas",
 }: CompletionCardProps) {
   const router = useRouter();
-  const [busyAction, setBusyAction] = useState<"next" | "drill" | null>(null);
+  const [busyAction, setBusyAction] = useState<"next" | "due" | "drill" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [planResult, setPlanResult] = useState<{ isPlanSession: boolean; nextStep: QueuedPlanStep | null }>({
+    isPlanSession: false,
+    nextStep: null,
+  });
 
+  useEffect(() => {
+    setPlanResult(consumePlanStepForSession(sessionId));
+  }, [sessionId]);
+
+  const { isPlanSession, nextStep: nextPlanStep } = planResult;
   const nextDue = completionSummary?.nextDue ?? null;
   const progress = completionSummary?.queueProgress ?? null;
 
@@ -59,9 +75,51 @@ export function CompletionCard({
     return `${formatIntervalDays(completionSummary.priorScheduledDays)} → ${nextLabel}`;
   })();
 
+  const nextTarget = isPlanSession
+    ? nextPlanStep
+      ? {
+          cardId: nextPlanStep.cardId,
+          cardType: nextPlanStep.cardType,
+          reviewItemId: nextPlanStep.reviewItemId,
+          title: nextPlanStep.cardTitle,
+          buttonLabel: "Next in Daily Plan →",
+          planStepId: nextPlanStep.id,
+        }
+      : null
+    : nextDue
+      ? {
+          cardId: nextDue.cardId,
+          cardType: nextDue.cardType,
+          reviewItemId: nextDue.reviewItemId,
+          title: nextDue.targetType === "skill_task" ? nextDue.prompt : nextDue.cardTitle,
+          buttonLabel: "Next Due Card →",
+          planStepId: null,
+        }
+      : null;
+
   const handleNextDue = useCallback(async () => {
-    if (!nextDue || busyAction !== null) return;
+    if (!nextTarget || busyAction !== null) return;
     setBusyAction("next");
+    setError(null);
+    try {
+      const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
+        cardId: nextTarget.cardId,
+        reviewItemId: nextTarget.reviewItemId,
+        mode: "practice",
+      });
+      if (nextTarget.planStepId) {
+        markPlanStepLaunched(nextTarget.planStepId, res.session.id);
+      }
+      router.push(cardTypeRoute(nextTarget.cardType, res.session.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to start next card");
+      setBusyAction(null);
+    }
+  }, [busyAction, nextTarget, router]);
+
+  const handleLaunchGlobalDue = async () => {
+    if (!nextDue || busyAction !== null) return;
+    setBusyAction("due");
     setError(null);
     try {
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
@@ -74,7 +132,7 @@ export function CompletionCard({
       setError(err instanceof Error ? err.message : "Failed to start next due card");
       setBusyAction(null);
     }
-  }, [busyAction, nextDue, router]);
+  };
 
   const handleTargetedDrill = async () => {
     if (!surfacedWeaknessId || busyAction !== null) return;
@@ -90,7 +148,7 @@ export function CompletionCard({
   };
 
   useEffect(() => {
-    if (!nextDue) return;
+    if (!nextTarget) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -107,7 +165,7 @@ export function CompletionCard({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleNextDue, nextDue]);
+  }, [handleNextDue, nextTarget]);
 
   const progressPercent =
     progress && progress.totalToday > 0
@@ -160,11 +218,11 @@ export function CompletionCard({
         </div>
       </div>
 
-      {nextDue ? (
+      {nextTarget ? (
         <div className="rounded-lg border border-border-subtle bg-canvas/70 px-2.5 py-2 text-xs text-fg-secondary">
           Up next:{" "}
           <span className="font-medium text-fg-primary">
-            {nextDue.targetType === "skill_task" ? nextDue.prompt : nextDue.cardTitle}
+            {nextTarget.title}
           </span>
         </div>
       ) : null}
@@ -172,7 +230,7 @@ export function CompletionCard({
       {error ? <p className="text-xs text-fail">{error}</p> : null}
 
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        {nextDue ? (
+        {nextTarget ? (
           <button
             type="button"
             disabled={busyAction !== null}
@@ -184,20 +242,36 @@ export function CompletionCard({
             ) : (
               <ArrowRight className="h-3.5 w-3.5" />
             )}
-            Next Due Card →
+            {nextTarget.buttonLabel}
             <span className="kbd ml-1 text-[9px] bg-white/15 border-white/25 text-white">
               ↵
             </span>
           </button>
         ) : (
           <Link
-            href={fallbackRoute}
+            href={isPlanSession ? "/" : fallbackRoute}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
           >
-            {fallbackLabel}
+            {isPlanSession ? "Daily Plan Complete · Back to Today" : fallbackLabel}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         )}
+
+        {isPlanSession && !nextPlanStep && nextDue ? (
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={() => void handleLaunchGlobalDue()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-border-strong bg-elevated px-3 py-2 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
+          >
+            {busyAction === "due" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <ArrowRight className="h-3.5 w-3.5" />
+            )}
+            Next Due Card
+          </button>
+        ) : null}
 
         {surfacedWeaknessId ? (
           <button

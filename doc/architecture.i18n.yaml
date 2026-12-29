@@ -6,8 +6,8 @@ pair:
   en: "doc/architecture.md"
   zh: "doc/architecture.zh.md"
 document:
-  en_sha256: "98064c8d392f2c9f7e060583c5f7218498b153c17c8e1973cb3ae6ca3381250f"
-  zh_sha256: "6612fbad5e385164cfacbbe79a6b15e9127cd538eb7ef7a63ae66a1050f03cb8"
+  en_sha256: "6ad95a0dd91d780514d0b1244975a34bdb056ee46b51ce75065f6e398a656faf"
+  zh_sha256: "0470cf07b290e5c248175fbb595b3398603e583ba0ec7450300f7755a8197524"
 sections:
   - index: 0
     level: 1
@@ -25,8 +25,8 @@ sections:
     level: 2
     en_heading: "2. UI Pages Catalog"
     zh_heading: "2. 前端页面目录"
-    en_sha256: "d309aaab2c838a6643ee78652db18a9eb4da6f8a0cbf764dd27e198e7c867848"
-    zh_sha256: "65baa3d8922bae09d4d7f5386da43e8cf46e6a2ae180c638f272284c02e99199"
+    en_sha256: "b0dbf3922b6cb781f91a2159713c1fcdd7d0c8c72171887793f3b3e67bc334a9"
+    zh_sha256: "72fa97303bd98a651b3b47d3b829f36dc293c57b5903944be2e7aff6d0b338dc"
   - index: 3
     level: 2
     en_heading: "3. BFF HTTP API Catalog"

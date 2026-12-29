@@ -4,8 +4,8 @@ import AxeBuilder from "@axe-core/playwright";
 // The filled accent is the visual distinction between primary and secondary actions.
 const primary = (page: Page) => page.locator("button.bg-accent:visible, a.bg-accent:visible");
 
-test("two due reviews without a draft highlight only the first Start", async ({ page }) => {
-  await page.route("**/api/command-center", async route => {
+test("two due reviews without a plan or draft highlight only the first Start", async ({ page }) => {
+  await page.route(/\/api\/command-center(?:\?|$)/, async route => {
     const response = await route.fetch();
     const data = await response.json();
     const dueQueue = ["first", "second"].map(id => ({
@@ -13,7 +13,8 @@ test("two due reviews without a draft highlight only the first Start", async ({ 
       reviewItem: { id, targetType: "card" },
       fsrsState: { reps: 0 },
     }));
-    await route.fulfill({ response, json: { ...data, activeSession: null, dueQueue } });
+    const dailyPlan = { ...data.dailyPlan, tasks: [], totalEstimatedMinutes: 0 };
+    await route.fulfill({ response, json: { ...data, activeSession: null, dailyPlan, dueQueue } });
   });
   await page.goto("/");
   const starts = page.getByRole("button", { name: "Start", exact: true });
@@ -27,10 +28,6 @@ test("two due reviews without a draft highlight only the first Start", async ({ 
 });
 
 test("the most recent visible draft wins, including after filtering", async ({ page }) => {
-  // The picker merges draft maps from every track. Isolate both from prior journeys.
-  await page.route("**/api/cards?type=leetcode", route => route.fulfill({
-    json: { cards: [], passedIds: [], activeDraftsByCardId: {} },
-  }));
   await page.route("**/api/cards?type=ai_coding", async route => {
     const response = await route.fetch();
     const data = await response.json();
@@ -70,18 +67,18 @@ const widths = process.env.EXTENDED_DESKTOP === "true" ? [1024, 1152, 1280, 1440
 for (const width of widths) {
   test("desktop navigation and primary action at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.route("**/api/command-center", async route => {
+    await page.route(/\/api\/command-center(?:\?|$)/, async route => {
       const response = await route.fetch();
       await route.fulfill({ response, json: { ...await response.json(), activeSession: null, dueQueue: [] } });
     });
     await page.goto("/");
-    const action = page.getByRole("button", { name: "Launch Starter" });
-    await expect(action).toBeVisible();
+    const action = page.getByRole("button", { name: "Start plan" });
+    await expect(primary(page)).toHaveAccessibleName("Start plan");
     await action.hover();
     await action.focus();
     await expect(action).toBeFocused();
     const links = page.locator("nav a");
-    expect(await links.count()).toBeGreaterThan(0);
+    await expect(links).toHaveCount(4);
     for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
     await expect(action).toBeInViewport({ ratio: 1 });
     const result = await new AxeBuilder({ page }).include("nav").include("button.bg-accent")

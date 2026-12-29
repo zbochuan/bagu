@@ -12,14 +12,14 @@ import {
   Loader2,
   Play,
   RefreshCw,
-  Sparkles,
   Target,
 } from "lucide-react";
-import { hot100 } from "@/core/hot100";
+import { formatHot100Topic, hot100 } from "@/core/hot100";
 import type { SessionMode } from "@/core/contracts";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import {
   cardTypeRoute,
+  formatDomainLabel,
   formatRelativeDue,
   formatShortDate,
   formatStageLabel,
@@ -28,8 +28,16 @@ import {
 import { CardTypeBadge, DifficultyBadge } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
+import {
+  readSavedPlanBudget,
+  saveActivePlanSession,
+  savePlanBudget,
+} from "@/components/lib/daily-plan-queue";
+import { DEFAULT_DAILY_PLAN_MINUTES, type DailyPlanTask } from "@/core/scheduling";
 
+import { DailyPlanCard } from "./DailyPlanCard";
 import { PracticeHistory } from "./PracticeHistory";
+import { StarterCardPanel } from "./StarterCardPanel";
 export function CommandCenterView() {
   const router = useRouter();
   const { setPrivacyPolicy } = usePrivacyPolicy();
@@ -42,12 +50,22 @@ export function CommandCenterView() {
   const [modeMap, setModeMap] = useState<Record<string, SessionMode>>({});
   const [starterMode, setStarterMode] = useState<SessionMode>("practice");
   const [launchingKey, setLaunchingKey] = useState<string | null>(null);
+  const [planBudget, setPlanBudget] = useState<number>(DEFAULT_DAILY_PLAN_MINUTES);
+  const [excludedPlanIds, setExcludedPlanIds] = useState<string[]>([]);
+  const [budgetHydrated, setBudgetHydrated] = useState(false);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    setPlanBudget(readSavedPlanBudget());
+    setBudgetHydrated(true);
+  }, []);
+
+  const load = useCallback(async (budget = planBudget, excluded = excludedPlanIds) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiGet<CommandCenterData>("/api/command-center");
+      const qs = new URLSearchParams({ budgetMinutes: String(budget) });
+      if (excluded.length > 0) qs.set("exclude", excluded.join(","));
+      const res = await apiGet<CommandCenterData>(`/api/command-center?${qs.toString()}`);
       setData(res);
       if (res.privacyPolicy) {
         setPrivacyPolicy(res.privacyPolicy);
@@ -57,11 +75,12 @@ export function CommandCenterView() {
     } finally {
       setLoading(false);
     }
-  }, [setPrivacyPolicy]);
+  }, [setPrivacyPolicy, planBudget, excludedPlanIds]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!budgetHydrated) return;
+    void load(planBudget, excludedPlanIds);
+  }, [budgetHydrated, load, planBudget, excludedPlanIds]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -93,20 +112,38 @@ export function CommandCenterView() {
     mode: SessionMode,
     reviewItemId?: string,
     key = cardId,
+    planContext?: { tasks: readonly DailyPlanTask[]; launchedStepId: string },
   ) => {
     setLaunchingKey(key);
     setError(null);
     try {
-      const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
-        cardId,
-        mode,
-        reviewItemId,
-      });
+      const res = await apiPost<{ session: { id: string } }>("/api/sessions", { cardId, mode, reviewItemId });
+      if (planContext) saveActivePlanSession(planContext.tasks, planContext.launchedStepId, res.session.id);
       router.push(cardTypeRoute(cardType, res.session.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start session");
       setLaunchingKey(null);
     }
+  };
+
+  const handleSelectBudget = (minutes: number) => {
+    savePlanBudget(minutes);
+    setPlanBudget(minutes);
+  };
+
+  const handleExcludePlanTask = (taskId: string) => {
+    setExcludedPlanIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
+  };
+
+  const handleStartPlan = async (tasks: readonly DailyPlanTask[]) => {
+    const first = tasks[0];
+    if (!first) return;
+    await handleLaunch(first.card.id, first.card.type, "practice", first.reviewItemId, "daily-plan", { tasks, launchedStepId: first.id });
+  };
+  const handleStartPlanTask = async (task: DailyPlanTask) => {
+    const tasks = data?.dailyPlan.tasks ?? [task];
+    const reordered = [task, ...tasks.filter((t) => t.id !== task.id)];
+    await handleLaunch(task.card.id, task.card.type, "practice", task.reviewItemId, task.id, { tasks: reordered, launchedStepId: task.id });
   };
 
   if (loading && !data) {
@@ -117,6 +154,8 @@ export function CommandCenterView() {
       </div>
     );
   }
+
+  const hasPrimaryPlanCta = !data?.activeSession && (data?.dailyPlan?.tasks.length ?? 0) > 0;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-8 space-y-6">
@@ -141,7 +180,7 @@ export function CommandCenterView() {
             {t("cc.syncContent")}
           </button>
           <Link
-            href="/coding"
+            href="/library?tab=algorithms"
             className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover transition-colors"
           >
             {t("cc.hot100")}
@@ -199,6 +238,24 @@ export function CommandCenterView() {
         </div>
       ) : null}
 
+      {/* Daily Plan (ADR-0010 §2.4: no interview date required) */}
+      {data?.dailyPlan ? (
+        <DailyPlanCard
+          plan={data.dailyPlan}
+          budgetMinutes={planBudget}
+          hasActiveDraft={Boolean(data.activeSession)}
+          excludedCount={excludedPlanIds.length}
+          loading={loading}
+          launching={launchingKey !== null}
+          onSelectBudget={handleSelectBudget}
+          onSwapTask={handleExcludePlanTask}
+          onDeferTask={handleExcludePlanTask}
+          onResetExcluded={() => setExcludedPlanIds([])}
+          onStartPlan={(tasks) => void handleStartPlan(tasks)}
+          onStartSingle={(task) => void handleStartPlanTask(task)}
+        />
+      ) : null}
+
       {/* Stats Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border-subtle bg-surface p-4">
@@ -216,7 +273,7 @@ export function CommandCenterView() {
           </div>
         </div>
 
-        <Link href="/coding" className="rounded-xl border border-border-subtle bg-surface p-4 hover:border-accent">
+        <Link href="/library?tab=algorithms" className="rounded-xl border border-border-subtle bg-surface p-4 hover:border-accent">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
             <span>{t("cc.hot100")}</span>
             <Target className="h-3.5 w-3.5 text-pass" />
@@ -270,91 +327,31 @@ export function CommandCenterView() {
           </div>
 
           {!data || data.dueQueue.length === 0 ? (
-            <div className="rounded-xl border border-border-subtle bg-surface p-6 space-y-4">
-              <div className="flex items-start gap-3">
-                <Sparkles className="h-5 w-5 text-accent-cyan shrink-0 mt-0.5" />
-                <div>
-                  <h3 className="text-sm font-semibold text-fg-primary">
-                    {t("cc.noReviewsDue")}
-                  </h3>
-                  <p className="mt-1 text-xs text-fg-secondary leading-relaxed">
-                    {data?.starterCard
-                      ? "Rate a practice attempt to schedule its first review. New problems can wait until you’re ready."
-                      : "No cards indexed yet. Click Sync Content to load Hot 100 and the interview exercises."}
-                  </p>
-                </div>
-              </div>
-
-              {data?.starterCard ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-strong bg-elevated/60 p-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <CardTypeBadge type={data.starterCard.type} />
-                      <DifficultyBadge difficulty={data.starterCard.difficulty} />
-                      <span className="font-mono text-xs text-accent-cyan">
-                        {data.starterCard.type === "leetcode" ? "HOT 100" : "STARTER"}
-                      </span>
-                    </div>
-                    <div className="text-sm font-semibold text-fg-primary">
-                      {data.starterCard.title}
-                    </div>
-                    <div className="font-mono text-xs text-fg-muted">
-                      {hot100.get(data.starterCard.id)?.title ?? data.starterCard.id}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={starterMode}
-                      onChange={(e) => setStarterMode(e.target.value as SessionMode)}
-                      className="rounded-md border border-border-strong bg-canvas px-2 py-1.5 text-xs text-fg-primary"
-                    >
-                      <option value="practice">Practice</option>
-                      <option value="learning">Learning</option>
-                    </select>
-                    <button
-                      type="button"
-                      disabled={launchingKey === "starter"}
-                      onClick={() =>
-                        void handleLaunch(
-                          data.starterCard!.id,
-                          data.starterCard!.type,
-                          starterMode,
-                          undefined,
-                          "starter",
-                        )
-                      }
-                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-50 transition-colors ${
-                        data.activeSession
-                          ? "border border-border-strong bg-elevated text-fg-primary hover:bg-hover"
-                          : "bg-accent text-white hover:bg-accent-bg-hover"
-                      }`}
-                    >
-                      {launchingKey === "starter" ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5" />
-                      )}
-                      {t("cc.launchStarter")}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handleSync()}
-                  disabled={syncing}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-                  Sync Seed Pack
-                </button>
-              )}
-            </div>
+            <StarterCardPanel
+              starterCard={data?.starterCard ?? null}
+              starterMode={starterMode}
+              isPrimaryCta={!data?.activeSession && !hasPrimaryPlanCta}
+              launching={launchingKey === "starter"}
+              syncing={syncing}
+              onModeChange={setStarterMode}
+              onLaunchStarter={() =>
+                data?.starterCard
+                  ? void handleLaunch(
+                      data.starterCard.id,
+                      data.starterCard.type,
+                      starterMode,
+                      undefined,
+                      "starter",
+                    )
+                  : undefined
+              }
+              onSync={() => void handleSync()}
+            />
           ) : (
             <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface overflow-hidden">
               {data.dueQueue.map((entry, idx) => {
                 const selectedMode = modeMap[entry.reviewItem.id] ?? "practice";
-                const isPrimaryDue = !data.activeSession && idx === 0;
+                const isPrimaryDue = !data.activeSession && !hasPrimaryPlanCta && idx === 0;
                 return (
                   <div
                     key={entry.reviewItem.id}
@@ -383,7 +380,13 @@ export function CommandCenterView() {
                           : entry.card.title}
                       </div>
                       <div className="font-mono text-xs text-fg-muted">
-                        {hot100.get(entry.card.id)?.title ?? entry.card.domain}
+                        {(() => {
+                          const hot = hot100.get(entry.card.id);
+                          if (!hot) return formatDomainLabel(entry.card.domain);
+                          return locale === "zh"
+                            ? hot.title
+                            : `LeetCode #${hot.number} · ${formatHot100Topic(hot.topic, locale)}`;
+                        })()}
                         {entry.reviewItem.skillId
                           ? ` · skill: ${entry.reviewItem.skillId}`
                           : ""}

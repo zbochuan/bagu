@@ -22,6 +22,7 @@ import type {
   WeaknessItemRecord,
 } from "@/core/contracts";
 import type { CramSheetData } from "@/core/cram";
+import type { DailyPlanResult } from "@/core/scheduling";
 
 export interface DueQueueEntry {
   reviewItem: ReviewItem;
@@ -48,6 +49,7 @@ export interface CommandCenterData {
   } | null;
   dueQueue: DueQueueEntry[];
   starterCard: CardRecord | null;
+  dailyPlan: DailyPlanResult;
   recentSessions: Array<{
     session: SessionRecord;
     card: CardRecord | null;
@@ -222,6 +224,30 @@ export function formatIntervalDays(days: number): string {
   const months = days / 30;
   if (months < 12) return `${months.toFixed(1)}mo`;
   return `${(days / 365).toFixed(1)}y`;
+}
+
+const DOMAIN_LABELS: Record<string, string> = {
+  ai_coding: "AI Coding",
+  algorithms: "Algorithms",
+  transformers: "Transformers",
+  distributed_training: "Distributed Training",
+  cuda: "CUDA",
+  rag: "RAG",
+  serving: "Serving",
+  fine_tuning: "Fine-Tuning",
+  inference: "Inference",
+  systems: "Systems",
+};
+
+export function formatDomainLabel(domain: string): string {
+  const key = domain.trim().toLowerCase();
+  if (!key) return "";
+  if (Object.hasOwn(DOMAIN_LABELS, key)) return DOMAIN_LABELS[key]!;
+  return key
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((word) => word[0]!.toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 export interface StartSessionPayload {

@@ -121,6 +121,7 @@ export interface ReviewItemRepository {
   findActiveByTaskKey(taskKey: string): Promise<ReviewItem | null>;
   listByCardId(cardId: string): Promise<ReviewItem[]>;
   listDue(nowIso: string, limit?: number): Promise<Array<ReviewItem & { fsrsState: FsrsStateRecord }>>;
+  reviewedCardIds(): Promise<string[]>;
   listByStatus(status: ReviewItemStatus): Promise<ReviewItem[]>;
   listAll(): Promise<ReviewItem[]>;
   upsert(item: ReviewItem): Promise<void>;
@@ -145,6 +146,7 @@ export interface SessionRepository {
   countCompleted(): Promise<number>;
   countCompletedSince(sinceIso: string): Promise<number>;
   passedCardIds(): Promise<string[]>;
+  completedPracticeCardIds(): Promise<string[]>;
   listIdsUpdatedThrough(cutoffIso: string): Promise<string[]>;
   findById(sessionId: string): Promise<SessionRecord | null>;
   findActive(): Promise<SessionRecord | null>;

@@ -30,7 +30,7 @@ import type {
 } from "@/core/contracts";
 import type { TransferMetric } from "@/core/assessment";
 import type { CramSheetData } from "@/core/cram";
-import type { DueQueueEntry } from "@/core/scheduling";
+import type { DailyPlanResult, DueQueueEntry } from "@/core/scheduling";
 
 export interface StartSessionInput {
   cardId: string;
@@ -256,6 +256,11 @@ export interface UpdateSettingsInput {
   vimEnabled?: boolean;
 }
 
+export interface CommandCenterOptions {
+  budgetMinutes?: number;
+  excludeIds?: string[];
+}
+
 export interface CommandCenterData {
   activeSession: {
     session: SessionRecord;
@@ -264,6 +269,7 @@ export interface CommandCenterData {
   } | null;
   dueQueue: DueQueueEntry[];
   starterExercise: CardRecord | null;
+  dailyPlan: DailyPlanResult;
   recentSessions: Array<{
     session: SessionRecord;
     cardTitle: string;
@@ -366,7 +372,7 @@ export interface BaguApplication {
   // Queries
   passedCardIds(): Promise<string[]>;
   listActiveDrafts(): Promise<SessionRecord[]>;
-  getCommandCenter(): Promise<CommandCenterData>;
+  getCommandCenter(options?: CommandCenterOptions): Promise<CommandCenterData>;
   getSessionDetail(sessionId: string): Promise<SessionDetailData>;
   listCards(filter?: {
     type?: CardType;

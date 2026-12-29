@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import type { CardRecord } from "@/core/contracts";
 import type { CardMasteryInfo } from "@/core/content/mastery";
-import { hot100 } from "@/core/hot100";
+import { formatHot100Topic, hot100 } from "@/core/hot100";
 import { formatSkillLabel } from "@/components/coding/evidence-labels";
+import { useLocale } from "@/components/lib/i18n";
 import {
   cardTypeRoute,
+  formatDomainLabel,
   formatStageLabel,
   type ActiveDraftSummary,
 } from "@/components/lib/ui-types";
@@ -91,6 +93,7 @@ export function ArenaCardItem({
   onLaunch,
   onDiscardDraft,
 }: ArenaCardItemProps) {
+  const { locale } = useLocale();
   const problem = hot100.get(card.id);
 
   return (
@@ -124,7 +127,12 @@ export function ArenaCardItem({
             {card.title}
           </h3>
           <p className="mt-0.5 text-xs text-fg-muted">
-            {problem ? problem.title : card.domain} · {card.timeBudgetMin}m
+            {problem
+              ? locale === "zh"
+                ? problem.title
+                : `LeetCode #${problem.number}`
+              : formatDomainLabel(card.domain)}{" "}
+            · {card.timeBudgetMin}m
           </p>
         </div>
 
@@ -134,7 +142,7 @@ export function ArenaCardItem({
               key={sid}
               className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 text-xs text-fg-secondary"
             >
-              {problem ? sid : formatSkillLabel(sid)}
+              {problem ? formatHot100Topic(sid, locale) : formatSkillLabel(sid)}
             </span>
           ))}
         </div>
@@ -143,7 +151,7 @@ export function ArenaCardItem({
       <div className="mt-4 pt-3 border-t border-border-subtle space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-xs text-fg-muted truncate">
-            {problem ? "Hot 100" : card.domain}
+            {problem ? "Hot 100" : formatDomainLabel(card.domain)}
             {mastery.status === "weakness" && mastery.weaknessTitle
               ? ` · ${mastery.weaknessTitle}`
               : ""}
