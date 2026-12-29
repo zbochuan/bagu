@@ -50,7 +50,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
           </Link>
         </div>
         {launchError ? (
-          <div className="rounded-lg border border-fail/35 bg-fail/10 px-3 py-1.5 text-[11px] text-fail">
+          <div className="rounded-lg border border-fail/35 bg-fail/10 px-3 py-1.5 text-xs text-fail">
             {launchError}
           </div>
         ) : null}
@@ -69,7 +69,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
                   <WeaknessStatusBadge status={w.status} />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[10px] text-fg-muted truncate">
+                  <div className="text-xs text-fg-muted truncate">
                     {formatSkillLabel(w.skillId)} ·{" "}
                     {locale === "zh"
                       ? `${w.distinctAttemptCount} 次练习`
@@ -81,7 +81,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
                       type="button"
                       disabled={launchingId !== null}
                       onClick={() => void handleTargetedCheck(w.id)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-0.5 text-[10px] font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50 transition-colors"
+                      className="inline-flex shrink-0 items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50 transition-colors"
                     >
                       {launchingId === w.id ? (
                         <Loader2 className="h-2.5 w-2.5 animate-spin" />
@@ -126,14 +126,14 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
                   <div className="truncate text-xs font-medium text-fg-primary">
                     {card?.title ?? session.cardId}
                   </div>
-                  <div className="font-mono text-[10px] text-fg-muted">
+                  <div className="font-mono text-xs text-fg-muted">
                     {formatStageLabel(session.stage)} · {session.mode}
                     {session.userFinalRating
                       ? ` · ${session.userFinalRating.toUpperCase()}`
                       : ""}
                   </div>
                 </div>
-                <span className="font-mono text-[10px] text-fg-muted shrink-0">
+                <span className="font-mono text-xs text-fg-muted shrink-0">
                   {formatShortDate(session.updatedAt)}
                 </span>
               </Link>

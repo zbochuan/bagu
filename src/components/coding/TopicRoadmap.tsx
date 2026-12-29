@@ -66,7 +66,7 @@ export function TopicRoadmap({
                 <span className="text-xs font-medium text-fg-primary leading-tight">
                   {group.label}
                 </span>
-                <span className="shrink-0 font-mono text-[11px] text-fg-secondary">
+                <span className="shrink-0 font-mono text-xs text-fg-secondary">
                   {group.masteredCount}/{group.cardCount}
                 </span>
               </div>
@@ -78,7 +78,7 @@ export function TopicRoadmap({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-fg-muted">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-fg-muted">
                 <span className="inline-flex items-center gap-0.5">
                   <Clock className="h-2.5 w-2.5" />
                   {group.totalMinutes}m

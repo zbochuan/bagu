@@ -180,7 +180,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 pl-2">
-            <span className="hidden lg:inline-flex items-center gap-1 text-[10px] text-fg-muted font-mono">
+            <span className="hidden lg:inline-flex items-center gap-1 text-xs text-fg-muted font-mono">
               <span className="kbd">g</span>
               <span>+</span>
               <span className="kbd">c</span>
@@ -194,7 +194,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               onClick={toggleLocale}
               title={t("locale.toggleTitle")}
               aria-label={t("locale.toggleTitle")}
-              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-elevated px-2 py-1 text-[11px] font-medium text-fg-secondary hover:border-border-strong hover:text-fg-primary transition-colors"
+              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-elevated px-2 py-1 text-xs font-medium text-fg-secondary hover:border-border-strong hover:text-fg-primary transition-colors"
             >
               <Languages className="h-3 w-3 shrink-0" />
               <span>{t("locale.toggle")}</span>

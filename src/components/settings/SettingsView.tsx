@@ -265,7 +265,7 @@ export function SettingsView() {
           type="button"
           onClick={() => void handleSave()}
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           {t("settings.save")}
@@ -384,7 +384,7 @@ export function SettingsView() {
       {/* Workspace Defaults & Retention */}
       <section className="rounded-xl border border-border-subtle bg-surface p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
-          <label className="block font-mono text-[10px] text-fg-muted mb-1">
+          <label className="block font-mono text-xs text-fg-muted mb-1">
             Default Mode
           </label>
           <select
@@ -403,7 +403,7 @@ export function SettingsView() {
         </div>
 
         <div>
-          <label className="block font-mono text-[10px] text-fg-muted mb-1">
+          <label className="block font-mono text-xs text-fg-muted mb-1">
             Default Assist Level
           </label>
           <select
@@ -424,7 +424,7 @@ export function SettingsView() {
         </div>
 
         <div>
-          <label className="block font-mono text-[10px] text-fg-muted mb-1">
+          <label className="block font-mono text-xs text-fg-muted mb-1">
             Retention Days
           </label>
           <input
@@ -465,6 +465,7 @@ export function SettingsView() {
         >
           <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> {t("settings.syncContent")}
         </button>
+
       </div>
     </div>
   );
