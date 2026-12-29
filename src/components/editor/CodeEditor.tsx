@@ -294,10 +294,10 @@ export function CodeEditor({
       data-vim-mode={vimMode}
     >
       <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden" />
-      <div className="flex h-6 shrink-0 items-center justify-between border-t border-border-subtle bg-surface px-3 font-mono text-[10px] text-fg-muted">
-        <div className="flex items-center gap-3">
+      <div className="flex min-h-6 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-border-subtle bg-surface px-3 py-1 font-mono text-xs text-fg-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0">
           <span
-            className={`font-semibold tracking-wider ${
+            className={`font-semibold tracking-wider whitespace-nowrap ${
               vimEnabled
                 ? vimMode === "INSERT"
                   ? "text-pass"
@@ -309,17 +309,17 @@ export function CodeEditor({
           >
             {vimEnabled ? `-- ${vimMode} --` : "STANDARD"}
           </span>
-          <span>Python 3.12</span>
-          <span className="text-fg-muted/80">
+          <span className="whitespace-nowrap shrink-0">Python 3.12</span>
+          <span className="text-fg-muted">
             {assistLevel === "L1"
-              ? "L1 Rehab (curated + lint)"
+              ? "L1 · Full Hints (curated + lint)"
               : assistLevel === "L2"
-                ? "L2 OA (local ids)"
-                : "L3 Bare (highlight only)"}
+                ? "L2 · OA Mode (local ids)"
+                : "L3 · Whiteboard (highlight only)"}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="whitespace-nowrap">
             <span className="kbd mr-1">⌘↵</span>Run
           </span>
         </div>

@@ -78,7 +78,7 @@ export function CheatsheetDrawer({
           <span className="text-xs font-semibold text-fg-primary truncate">
             Cheatsheets
           </span>
-          <span className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
+          <span className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-xs text-fg-muted">
             {lookupCount} lookup{lookupCount === 1 ? "" : "s"}
           </span>
         </div>
@@ -96,11 +96,11 @@ export function CheatsheetDrawer({
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
           <Lock className="h-7 w-7 text-fg-muted mb-3" />
           <p className="text-sm font-medium text-fg-primary mb-1">
-            Hidden in L3 Bare mode
+            Hidden in L3 · Whiteboard mode
           </p>
           <p className="text-xs text-fg-secondary leading-relaxed">
-            Switch to <span className="font-mono text-accent-cyan">L1 Rehab</span> or{" "}
-            <span className="font-mono text-accent-cyan">L2 OA</span> to access
+            Switch to <span className="font-mono text-accent-cyan">L1 · Full Hints</span> or{" "}
+            <span className="font-mono text-accent-cyan">L2 · OA Mode</span> to access
             instrumented syntax cheatsheets. (Switching preserves your Vim state.)
           </p>
         </div>
@@ -114,10 +114,10 @@ export function CheatsheetDrawer({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter cheatsheets..."
-                className="w-full rounded-md border border-border-subtle bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                className="w-full rounded-md border border-border-subtle bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
               />
             </div>
-            <p className="mt-1.5 text-[10px] text-fg-muted leading-relaxed">
+            <p className="mt-1.5 text-xs text-fg-muted leading-relaxed">
               {t("arena.cheatsheetNote")}
             </p>
           </div>
@@ -150,12 +150,12 @@ export function CheatsheetDrawer({
                               {cs.title}
                             </span>
                             {isRef ? (
-                              <span className="shrink-0 rounded bg-accent-cyan/15 border border-accent-cyan/30 px-1 py-0.2 font-mono text-[9px] text-accent-cyan">
+                              <span className="shrink-0 rounded bg-accent-cyan/15 border border-accent-cyan/30 px-1 py-0.2 font-mono text-xs text-accent-cyan">
                                 REF
                               </span>
                             ) : null}
                           </div>
-                          <span className="font-mono text-[10px] text-fg-muted">
+                          <span className="font-mono text-xs text-fg-muted">
                             {cs.domain}
                           </span>
                         </div>

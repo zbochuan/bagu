@@ -71,7 +71,7 @@ export function QuickIntakeCandidateList({
                   onChange={(e) => onUpdate(cand.localId, { question: e.target.value })}
                   className="w-full rounded border border-border-subtle bg-surface px-2 py-1 text-sm font-medium text-fg-primary"
                 />
-                <div className="font-mono text-[10px] text-fg-muted truncate">
+                <div className="font-mono text-xs text-fg-muted truncate">
                   Target: {previewSlugLabel(cand.question, cand.slug)}
                 </div>
               </div>
@@ -86,7 +86,7 @@ export function QuickIntakeCandidateList({
             </div>
 
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-fg-secondary">
+              <div className="flex items-center justify-between text-xs text-fg-secondary">
                 <span>Key scoring criteria (one per line)</span>
                 <span className={`font-mono ${overLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
                   {criteriaCount}/{MAX_CRITERIA_LINES}
@@ -97,14 +97,14 @@ export function QuickIntakeCandidateList({
                 aria-label={`Candidate ${idx + 1} criteria`}
                 value={cand.keyCriteria}
                 onChange={(e) => onUpdate(cand.localId, { keyCriteria: e.target.value })}
-                className={`w-full rounded border bg-surface px-2 py-1 font-mono text-[11px] text-fg-primary ${
+                className={`w-full rounded border bg-surface px-2 py-1 font-mono text-xs text-fg-primary ${
                   overLimit ? "border-fail" : "border-border-subtle"
                 }`}
               />
             </div>
 
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] text-fg-secondary">
+              <div className="flex items-center justify-between text-xs text-fg-secondary">
                 <span>Reference notes (stored as on-demand hint, hidden on turn 1)</span>
                 {cand.referenceNotes ? (
                   <button
@@ -122,11 +122,11 @@ export function QuickIntakeCandidateList({
                 value={cand.referenceNotes ?? ""}
                 onChange={(e) => onUpdate(cand.localId, { referenceNotes: e.target.value })}
                 placeholder="No reference notes"
-                className="w-full rounded border border-border-subtle bg-surface px-2 py-1 text-[11px] text-fg-primary placeholder:text-fg-muted"
+                className="w-full rounded border border-border-subtle bg-surface px-2 py-1 text-xs text-fg-primary placeholder:text-fg-muted"
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <label className="space-y-0.5 text-fg-secondary">
                 <span>Domain</span>
                 <select

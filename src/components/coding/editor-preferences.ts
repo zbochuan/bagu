@@ -189,3 +189,19 @@ export function hasAlignmentContent(alignment: PreCodingAlignment): boolean {
       alignment.edgeCases.trim(),
   );
 }
+
+/**
+ * Omit `assistLevel` while `/api/settings` is still loading so the server uses
+ * the persisted default instead of overriding it with a hardcoded fallback.
+ */
+export function resolveLaunchAssistLevel(params: {
+  useSavedAssistDefault: boolean;
+  settingsLoaded: boolean;
+  userPickedAssist: boolean;
+  selectedAssist: AssistLevel;
+}): AssistLevel | undefined {
+  if (params.useSavedAssistDefault && !params.settingsLoaded && !params.userPickedAssist) {
+    return undefined;
+  }
+  return params.selectedAssist;
+}
