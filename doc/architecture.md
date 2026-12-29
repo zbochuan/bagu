@@ -28,7 +28,7 @@ Every Next.js page under `src/app/` is mapped 1:1 below and verified by `scripts
 | `/coding/[sessionId]` | `src/app/coding/[sessionId]/page.tsx` | CodeMirror 6 + Vim editor, Python runner results, hints, and debrief |
 | `/drills` | `src/app/drills/page.tsx` | Syntax Drills picker for short Python and NumPy exercises |
 | `/drills/[sessionId]` | `src/app/drills/[sessionId]/page.tsx` | Fast syntax drill workspace without mandatory post-AC follow-up |
-| `/history` | `src/app/history/page.tsx` | Session history, raw evidence deletion, and FSRS review timeline |
+| `/history` | `src/app/history/page.tsx` | Session history, Cram Mode sprint sheet, raw evidence deletion, and FSRS review timeline |
 | `/settings` | `src/app/settings/page.tsx` | Privacy policy, ChatGPT/Claude subscription login, and full JSON backup/restore |
 
 ## 3. BFF HTTP API Catalog
@@ -66,12 +66,13 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 | `/api/settings` | `GET, POST` | Read or update workspace privacy policy, editor defaults, and provider settings |
 | `/api/settings/test` | `POST` | Test reachability, authentication status, and latency for a configured provider |
 | `/api/sync` | `POST` | Scan `content/` and apply atomic card/revision/skill synchronization |
+| `/api/takeaways` | `DELETE, GET, POST` | List, save, or delete one-line personal takeaway notes linked to cards and skills |
 | `/api/weaknesses/[id]` | `POST` | Confirm, dismiss, or update a tracked weakness item |
 | `/api/weaknesses/enroll` | `POST` | Enroll an examiner-proposed skill directly into the targeted review queue |
 
 ## 4. SQLite Persistence Schema Catalog
 
-`src/infrastructure/db/schema.ts` defines 14 SQLite tables. Adding, removing, or renaming any table or column without updating this catalog fails `pnpm run verify-doc-catalog`.
+`src/infrastructure/db/schema.ts` defines 15 SQLite tables. Adding, removing, or renaming any table or column without updating this catalog fails `pnpm run verify-doc-catalog`.
 
 <!-- catalog:sqlite-tables -->
 | Table | Columns | Role |
@@ -88,6 +89,7 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 | `examiner_messages` | `id, session_id, stage, role, content, hint_tier, meta_json, created_at, deleted_at` | Session dialogue turns and hint messages |
 | `assessments` | `id, session_id, card_id, rubric_revision, criterion_id, skill_id, verdict, evidence_ids_json, assistance_used_json, confidence, rationale, evaluator_type, evaluator_model, prompt_version, required, evidence_invalidated, created_at` | Per-criterion rubric judgments citing in-session evidence IDs |
 | `weakness_items` | `id, skill_id, task_key, title, description, status, evidence_count, distinct_attempt_count, severity_score, latest_session_id, supporting_assessment_ids_json, proposed_review_item_id, first_seen_at, last_seen_at, updated_at` | Longitudinal skill gap tracker driving targeted practice |
+| `personal_takeaways` | `id, card_id, skill_id, session_id, note, created_at, updated_at` | User-authored one-line pitfall notes surfaced in Debrief and Cram Mode |
 | `app_settings` | `id, privacy_policy, default_mode, default_strictness, default_assist_level, retention_days, active_provider_id, providers_json, vim_enabled, updated_at` | Singleton workspace preferences and provider configurations |
 | `sync_meta` | `key, value, updated_at` | Content synchronization metadata and manifest fingerprints |
 

@@ -7,10 +7,10 @@
 ## 1. 归属源码范围
 
 - **核心契约与端口**：`src/core/contracts/common.ts`、`src/core/contracts/session.ts`、`src/core/contracts/backup.ts`、`src/core/ports.ts`
-- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/session/redo.ts`、`src/core/scheduling/policy.ts`
+- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/session/redo.ts`、`src/core/scheduling/policy.ts`、`src/core/cram.ts`
 - **应用编排服务**：`src/application/sessions.ts`、`src/application/execution.ts`、`src/application/completion.ts`、`src/application/queries.ts`、`src/application/weakness-enrollment.ts`、`src/application/workspace.ts`、`src/application/container.ts`
-- **SQLite 与 FSRS 适配器**：`src/infrastructure/db/schema.ts`、`src/infrastructure/db/client.ts`、`src/infrastructure/db/repositories/unit-of-work.ts`、`src/infrastructure/db/repositories/backup.ts`、`src/infrastructure/fsrs/ts-fsrs-adapter.ts`
-- **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/sessions/[id]/discard/route.ts`、`src/app/api/sessions/[id]/scratchpad/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`、`src/app/api/weaknesses/enroll/route.ts`
+- **SQLite 与 FSRS 适配器**：`src/infrastructure/db/schema.ts`、`src/infrastructure/db/client.ts`、`src/infrastructure/db/repositories/unit-of-work.ts`、`src/infrastructure/db/repositories/takeaway-repository.ts`、`src/infrastructure/db/repositories/backup.ts`、`src/infrastructure/fsrs/ts-fsrs-adapter.ts`
+- **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/sessions/[id]/discard/route.ts`、`src/app/api/sessions/[id]/scratchpad/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/takeaways/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`、`src/app/api/weaknesses/enroll/route.ts`
 
 ## 2. 权威类型契约
 
@@ -96,6 +96,7 @@ const BackupSchema = z.strictObject({
   messages: z.array(ExaminerMessageRecordSchema),
   assessments: z.array(AssessmentRecordSchema),
   weaknesses: z.array(WeaknessItemRecordSchema),
+  takeaways: z.array(PersonalTakeawayRecordSchema).optional(),
   syncMeta: z.array(SyncMetaRecordSchema),
 });
 type WorkspaceBackup = z.infer<typeof BackupSchema>;
@@ -111,6 +112,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 6. **参考范本服务端脱敏与趁热重做判定**：`sessionSnapshot`（`src/app/api/_lib/adapters.ts`）在练习模式满足 `canRevealReferenceAnswer` 前移除 `reference_answer`（与 `canRevealSolution` 或八股清单解锁条件一致）；`shouldOfferRedoSession`（`src/core/session/redo.ts`）在放弃、暴露答案或存在 `partial`/`fail` 项时启用关联 `parentSessionId` 的隐藏答案重做入口。
 7. **原子薄弱点入队与状态跃迁**：`weakness-enrollment.ts` 优先将薄弱技能关联到匹配的 3 分钟 `syntax_drill` 微操卡，幂等创建或复用 `skill_task` `ReviewItem`（并将 `proposed` 提升为 `confirmed`）；`completeSession` 支持在结算事务内一键入队复盘勾选项，并将 `weaknessTransitions` 持久化至 `DebriefSummary`，刷新后仍完整呈现 `Confirmed → Improving → Resolved` 跃迁反馈。
 8. **草稿感知、安全丢弃与队列推进**：`listActiveDrafts()` 枚举全部未完成会话（通过 `GET /api/cards` 返回 `activeDraftsByCardId`）。`discardDraft()`（`POST /api/sessions/[id]/discard`）在单事务内清理未完成会话及其观测事件与消息记录，同时拒绝丢弃已完成会话或已落盘评估/FSRS 日志的记录。已完成会话的 `getSessionDetail` 额外返回 `latestReviewLog`、`queueProgress` 与 `nextDue`，以驱动峰终收官卡片。
+9. **个人避坑笔记、考前冲刺聚合与向后兼容备份**：一句话避坑笔记经由 `takeaway-repository.ts` 与 `/api/takeaways`（`GET`/`POST`/`DELETE`）持久化于 `personal_takeaways` 表（`session_id` 使用 `ON DELETE SET NULL` 并在 `discardDraft` 中解绑），在删除原始证据与丢弃草稿后均保留。`getHistory()` 调用 `src/core/cram.ts` 汇总全部 `Again`/`Hard` 复习记录（`listLogsByRatings`）、`partial`/`fail` 评分项（解析自各会话冻结的 `snapshotDigest`，证据已删项标记 `UNVERIFIABLE`）、未软删的 `syntax_lookup` 观测与按技能匹配（含全题通用笔记）的已保存笔记。`BackupSchema` 将 `takeaways` 设为可选字段，确保不含该字段的历史备份仍能通过精确校验和验证并顺利恢复。
 
 ## 4. 可编译调用示例
 

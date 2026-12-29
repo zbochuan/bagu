@@ -19,6 +19,7 @@ import type {
   ExaminerMessageRecord,
   FsrsRating,
   ObservationRecord,
+  PersonalTakeawayRecord,
   RubricCriterion,
   RunnerResult,
   SessionMode,
@@ -40,6 +41,7 @@ import {
 import { CompletionCard } from "./CompletionCard";
 import { DebriefChecklist } from "./DebriefChecklist";
 import { DebriefFeedbackGrid, DebriefRedoBanner } from "./DebriefFeedbackGrid";
+import { PersonalTakeawayInput } from "./PersonalTakeawayInput";
 import { buildEvidenceMap, type EvidenceTarget } from "./evidence-labels";
 import { RatingPanel, RATING_OPTIONS } from "./RatingPanel";
 import { WeaknessFollowUpSection } from "./WeaknessFollowUpSection";
@@ -74,6 +76,8 @@ export interface DebriefPanelProps {
   weaknesses?: WeaknessItemRecord[];
   drillMatches?: Record<string, DrillMatchInfo>;
   knownSkillIds?: string[];
+  cardId?: string; sessionId?: string | null; skillIds?: string[];
+  takeaways?: PersonalTakeawayRecord[]; onTakeawaysChanged?: () => void;
   onWeaknessUpdated?: () => void;
   onEvaluate: (preferManual: boolean) => void;
   onComplete: (
@@ -111,6 +115,7 @@ export function DebriefPanel({
   weaknesses = [],
   drillMatches = {},
   knownSkillIds,
+  cardId, sessionId = null, skillIds = [], takeaways = [], onTakeawaysChanged,
   onWeaknessUpdated,
   onEvaluate,
   onComplete,
@@ -219,12 +224,15 @@ export function DebriefPanel({
     }
   }, [suggestedRating, userFinalRating, selectedRating]);
 
+  const debriefKey = debrief
+    ? `${debrief.sessionId}:${debrief.evaluatorType}:${debrief.rubricRevision}:${debrief.assessments.map((a) => `${a.id}:${a.verdict}`).join(",")}`
+    : "";
   useEffect(() => {
     setEdits({});
     setPrefillsCleared(false);
     setShowManualOverrides(debrief?.evaluatorType !== "llm");
     setSelectedEnrollSkills(new Set());
-  }, [debrief]);
+  }, [debriefKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleEnrollSkill = (skillId: string) => {
     setSelectedEnrollSkills((prev) => {
@@ -451,6 +459,15 @@ export function DebriefPanel({
         onToggleSkill={toggleEnrollSkill}
         onWeaknessUpdated={onWeaknessUpdated}
       />
+
+      {cardId ? (
+        <PersonalTakeawayInput
+          cardId={cardId} sessionId={sessionId}
+          skillIds={[...new Set([...skillIds, ...rubric.map((r) => r.skill_id)])]}
+          preferredSkillId={enrollableItems[0]?.skillId ?? skillIds[0] ?? null}
+          takeaways={takeaways} onChanged={onTakeawaysChanged}
+        />
+      ) : null}
 
       {!isCompleted && selectedEnrollSkills.size > 0 && mode === "practice" ? (
         <div className="rounded-md border border-accent/35 bg-accent/10 px-3 py-1.5 text-[11px] text-accent-hover">

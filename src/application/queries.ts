@@ -2,6 +2,7 @@ import { hot100 } from "@/core/hot100";
 import type { AssessmentRecord } from "@/core/contracts";
 import { canRevealSolution, computeCrashRecoveryState } from "@/core/session";
 import { computeTransferMetric, type TransferCheckRecord } from "@/core/assessment";
+import { buildCramSheet } from "@/core/cram";
 import { orderDueQueue, selectStarterExercise } from "@/core/scheduling";
 import type { RepositoryBundle } from "@/core/ports";
 import { ApplicationError } from "./errors";
@@ -228,10 +229,11 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         ...(debrief?.weaknessTransitions?.map((wt) => wt.skillId) ?? []),
         ...(reviewItem?.skillId ? [reviewItem.skillId] : []),
       ]);
-      const [allWeaknesses, allCards, allSkills] = await Promise.all([
+      const [allWeaknesses, allCards, allSkills, cardTakeaways] = await Promise.all([
         repos.weaknesses.list(),
         repos.cards.list(),
         repos.skills.list(),
+        repos.takeaways.list({ cardId: session.cardId }),
       ]);
       const weaknesses = allWeaknesses.filter(
         (w) =>
@@ -299,6 +301,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         assessments,
         debrief,
         weaknesses,
+        takeaways: cardTakeaways,
         drillMatches,
         knownSkillIds,
         solutionCodeVisible: revealAllowed
@@ -332,14 +335,29 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
 
     async getHistory(options?: { limit?: number }): Promise<HistoryData> {
       const limit = options?.limit ?? 50;
-      const [sessions, allCards, weaknesses, reviewLogs, transferMetric] =
-        await Promise.all([
-          repos.sessions.listRecent(limit),
-          repos.cards.list({ includeArchived: true }),
-          repos.weaknesses.list(),
-          repos.fsrs.listLogs({ limit: limit * 2 }),
-          computeWorkspaceTransferMetric(repos),
-        ]);
+      const [
+        sessions,
+        allCards,
+        weaknesses,
+        reviewLogs,
+        hardReviewLogs,
+        allReviewItems,
+        allAssessments,
+        syntaxLookupObs,
+        takeaways,
+        transferMetric,
+      ] = await Promise.all([
+        repos.sessions.listRecent(limit),
+        repos.cards.list({ includeArchived: true }),
+        repos.weaknesses.list(),
+        repos.fsrs.listLogs({ limit: limit * 2 }),
+        repos.fsrs.listLogsByRatings(["again", "hard"]),
+        repos.reviewItems.listAll(),
+        repos.assessments.listAll(),
+        repos.observations.listByEventType("syntax_lookup"),
+        repos.takeaways.list(),
+        computeWorkspaceTransferMetric(repos),
+      ]);
       const cardById = new Map(allCards.map((c) => [c.id, c]));
       const assessments: AssessmentRecord[] = [];
       const enrichedSessions: HistoryData["sessions"] = [];
@@ -356,12 +374,72 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         });
       }
 
+      // Resolve historical criterion titles against each assessed session's frozen snapshot.
+      const sessionCriterionTitles = new Map<string, string>();
+      const criterionTitles = new Map<string, string>();
+      const weakAssessments = allAssessments.filter(
+        (a) => a.verdict === "partial" || a.verdict === "fail",
+      );
+      const snapshotRubricCache = new Map<string, Map<string, string>>();
+      const getRubricTitles = async (digest: string) => {
+        const cached = snapshotRubricCache.get(digest);
+        if (cached) return cached;
+        const snap = await repos.snapshots.findByDigest(digest);
+        const map = new Map<string, string>();
+        if (snap) {
+          for (const crit of snap.payload.rubric) {
+            map.set(crit.id, crit.title);
+          }
+        }
+        snapshotRubricCache.set(digest, map);
+        return map;
+      };
+
+      const weakSessionIds = new Set(weakAssessments.map((a) => a.sessionId));
+      const sessionById = new Map<string, { snapshotDigest: string }>();
+      for (const sessionId of weakSessionIds) {
+        const sess = await repos.sessions.findById(sessionId);
+        if (sess) sessionById.set(sessionId, { snapshotDigest: sess.snapshotDigest });
+      }
+      for (const a of weakAssessments) {
+        const sessInfo = sessionById.get(a.sessionId);
+        if (sessInfo) {
+          const titles = await getRubricTitles(sessInfo.snapshotDigest);
+          const title = titles.get(a.criterionId);
+          if (title) {
+            sessionCriterionTitles.set(`${a.sessionId}::${a.criterionId}`, title);
+          }
+        }
+        if (!criterionTitles.has(`${a.cardId}::${a.criterionId}`)) {
+          const card = cardById.get(a.cardId);
+          if (card) {
+            const titles = await getRubricTitles(card.activeSnapshotDigest);
+            const title = titles.get(a.criterionId);
+            if (title) criterionTitles.set(`${a.cardId}::${a.criterionId}`, title);
+          }
+        }
+      }
+
+      const cram = buildCramSheet({
+        generatedAt: clock.nowIso(),
+        cards: allCards,
+        reviewItems: allReviewItems,
+        reviewLogs: hardReviewLogs,
+        assessments: allAssessments,
+        observations: syntaxLookupObs,
+        takeaways,
+        criterionTitles,
+        sessionCriterionTitles,
+      });
+
       return {
         sessions: enrichedSessions,
         assessments,
         weaknesses,
+        takeaways,
         reviewLogs,
         transferMetric,
+        cram,
       };
     },
 

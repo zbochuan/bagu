@@ -1,4 +1,5 @@
 import type {
+  PersonalTakeawayRecord,
   PrivacyPolicy,
   WeaknessItemRecord,
 } from "@/core/contracts";
@@ -10,6 +11,7 @@ import type {
   EnrollSkillWeaknessInput,
   ManageWeaknessInput,
   ManageWeaknessResult,
+  SaveTakeawayInput,
   UpdateSettingsInput,
   WorkspaceExportData,
 } from "./types";
@@ -20,7 +22,7 @@ import {
 } from "./weakness-enrollment";
 
 export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplication,
-  "manageWeakness" | "enrollSkillWeakness" | "deleteRawEvidence" | "listEvidenceSessionIds" | "exportWorkspaceData" | "restoreWorkspaceData" | "updateSettings"
+  "manageWeakness" | "enrollSkillWeakness" | "deleteRawEvidence" | "listEvidenceSessionIds" | "exportWorkspaceData" | "restoreWorkspaceData" | "saveTakeaway" | "deleteTakeaway" | "listTakeaways" | "updateSettings"
 > {
   const { repos, unitOfWork, fsrs, clock, ids, requireSession } = deps;
 
@@ -231,6 +233,55 @@ export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplicatio
 
     async restoreWorkspaceData(data) {
       await unitOfWork.runInTransaction(tx => tx.backup.replace(data));
+    },
+
+    async saveTakeaway(input: SaveTakeawayInput): Promise<PersonalTakeawayRecord> {
+      const note = input.note.trim();
+      if (!note || note.length > 280) {
+        throw new ApplicationError(
+          "VALIDATION_ERROR",
+          "Personal takeaway must be between 1 and 280 characters.",
+        );
+      }
+      const card = await repos.cards.findById(input.cardId);
+      if (!card) {
+        throw new ApplicationError("NOT_FOUND", `Card "${input.cardId}" not found.`);
+      }
+      const skillId = input.skillId ?? null;
+      if (skillId) {
+        const skill = await repos.skills.findById(skillId);
+        if (!skill) {
+          throw new ApplicationError("NOT_FOUND", `Skill "${skillId}" not found.`);
+        }
+      }
+      const sessionId = input.sessionId ?? null;
+      if (sessionId) {
+        const session = await repos.sessions.findById(sessionId);
+        if (!session) {
+          throw new ApplicationError("NOT_FOUND", `Session "${sessionId}" not found.`);
+        }
+      }
+      const nowIso = clock.nowIso();
+      const existing = input.id ? await repos.takeaways.findById(input.id) : null;
+      const record: PersonalTakeawayRecord = {
+        id: existing?.id ?? input.id ?? ids.nextId("note"),
+        cardId: input.cardId,
+        skillId,
+        sessionId,
+        note,
+        createdAt: existing?.createdAt ?? nowIso,
+        updatedAt: nowIso,
+      };
+      await repos.takeaways.upsert(record);
+      return record;
+    },
+
+    async deleteTakeaway(id: string): Promise<{ deleted: boolean }> {
+      return { deleted: await repos.takeaways.deleteById(id) };
+    },
+
+    async listTakeaways(filter) {
+      return repos.takeaways.list(filter);
     },
 
     async updateSettings(input: UpdateSettingsInput) {

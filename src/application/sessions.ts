@@ -395,6 +395,7 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
               `Session "${current.id}" has saved assessments and cannot be discarded.`,
             );
           }
+          await txRepos.takeaways.detachSession(current.id);
           await txRepos.messages.deleteBySession(current.id);
           await txRepos.observations.deleteBySession(current.id);
           const deleted = await txRepos.sessions.deleteIfIncomplete(current.id);

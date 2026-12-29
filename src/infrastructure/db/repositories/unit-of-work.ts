@@ -19,6 +19,7 @@ import {
   DrizzleAssessmentRepository,
   DrizzleWeaknessRepository,
 } from "./assessment-repository";
+import { DrizzleTakeawayRepository } from "./takeaway-repository";
 import {
   DrizzleSettingsRepository,
   DrizzleSyncMetaRepository,
@@ -38,6 +39,7 @@ export function createRepositoryBundle(db: DbExecutor): RepositoryBundle {
     messages: new DrizzleMessageRepository(db),
     assessments: new DrizzleAssessmentRepository(db),
     weaknesses: new DrizzleWeaknessRepository(db),
+    takeaways: new DrizzleTakeawayRepository(db),
     settings: new DrizzleSettingsRepository(db),
     syncMeta: new DrizzleSyncMetaRepository(db),
   };

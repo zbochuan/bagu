@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, or } from "drizzle-orm";
 import type {
   FsrsCardState,
   FsrsRating,
@@ -131,6 +131,14 @@ export class DrizzleReviewItemRepository implements ReviewItemRepository {
       .select()
       .from(reviewItems)
       .where(eq(reviewItems.status, status))
+      .orderBy(asc(reviewItems.createdAt));
+    return rows.map(mapReviewItemRow);
+  }
+
+  async listAll(): Promise<ReviewItem[]> {
+    const rows = await this.db
+      .select()
+      .from(reviewItems)
       .orderBy(asc(reviewItems.createdAt));
     return rows.map(mapReviewItemRow);
   }
@@ -296,6 +304,18 @@ export class DrizzleFsrsRepository implements FsrsRepository {
       )
       .orderBy(desc(fsrsReviewLogs.reviewedAt))
       .limit(limit);
+    return rows.map(mapFsrsLogRow);
+  }
+
+  async listLogsByRatings(
+    ratings: FsrsRating[],
+  ): Promise<FsrsReviewLogRecord[]> {
+    if (ratings.length === 0) return [];
+    const rows = await this.db
+      .select()
+      .from(fsrsReviewLogs)
+      .where(inArray(fsrsReviewLogs.rating, ratings))
+      .orderBy(desc(fsrsReviewLogs.reviewedAt));
     return rows.map(mapFsrsLogRow);
   }
 }

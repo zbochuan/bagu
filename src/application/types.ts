@@ -17,6 +17,7 @@ import type {
   HintTier,
   ObservationEventType,
   ObservationRecord,
+  PersonalTakeawayRecord,
   PrivacyPolicy,
   ProviderConfig,
   ReviewItem,
@@ -28,6 +29,7 @@ import type {
   WeaknessItemRecord,
 } from "@/core/contracts";
 import type { TransferMetric } from "@/core/assessment";
+import type { CramSheetData } from "@/core/cram";
 import type { DueQueueEntry } from "@/core/scheduling";
 
 export interface StartSessionInput {
@@ -235,6 +237,14 @@ export interface DeleteRawEvidenceResult {
   weaknessesRebuilt: number;
 }
 
+export interface SaveTakeawayInput {
+  id?: string;
+  cardId: string;
+  skillId?: string | null;
+  sessionId?: string | null;
+  note: string;
+}
+
 export interface UpdateSettingsInput {
   privacyPolicy?: PrivacyPolicy;
   defaultMode?: SessionMode;
@@ -288,6 +298,7 @@ export interface SessionDetailData {
   assessments: AssessmentRecord[];
   debrief: DebriefSummary | null;
   weaknesses: WeaknessItemRecord[];
+  takeaways: PersonalTakeawayRecord[];
   drillMatches: Record<string, DrillMatch>;
   knownSkillIds: string[];
   solutionCodeVisible: string | null;
@@ -311,8 +322,10 @@ export interface HistoryData {
   }>;
   assessments: AssessmentRecord[];
   weaknesses: WeaknessItemRecord[];
+  takeaways: PersonalTakeawayRecord[];
   reviewLogs: FsrsReviewLogRecord[];
   transferMetric: TransferMetric;
+  cram: CramSheetData;
 }
 
 export type WorkspaceExportData = import("@/core/contracts/backup").WorkspaceBackup;
@@ -341,6 +354,13 @@ export interface BaguApplication {
   listEvidenceSessionIds(cutoffIso: string): Promise<string[]>;
   restoreWorkspaceData(data: WorkspaceExportData): Promise<void>;
   exportWorkspaceData(): Promise<WorkspaceExportData>;
+  saveTakeaway(input: SaveTakeawayInput): Promise<PersonalTakeawayRecord>;
+  deleteTakeaway(id: string): Promise<{ deleted: boolean }>;
+  listTakeaways(filter?: {
+    cardId?: string;
+    skillId?: string;
+    sessionId?: string;
+  }): Promise<PersonalTakeawayRecord[]>;
   updateSettings(input: UpdateSettingsInput): Promise<AppSettingsRecord>;
 
   // Queries

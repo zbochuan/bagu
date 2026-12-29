@@ -10,10 +10,12 @@ import {
   Target,
   Trash2,
   X,
+  Zap,
   History as HistoryIcon,
 } from "lucide-react";
+import { CramModeView } from "./CramModeView";
 import { DeleteEvidenceModal, DiscardDraftModal } from "./HistoryConfirmModals";
-import { apiGet, apiPost } from "@/components/lib/api-client";
+import { apiDelete, apiGet, apiPost } from "@/components/lib/api-client";
 import { useLocale } from "@/components/lib/i18n";
 import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import {
@@ -41,6 +43,7 @@ export function HistoryView() {
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"history" | "cram">("history");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmDiscardSession, setConfirmDiscardSession] = useState<{
     id: string;
@@ -148,6 +151,17 @@ export function HistoryView() {
     }
   };
 
+  const handleDeleteTakeaway = async (id: string) => {
+    setError(null);
+    try {
+      await apiDelete(`/api/takeaways?id=${encodeURIComponent(id)}`);
+      setStatusMsg(locale === "zh" ? "已删除个人避坑笔记。" : "Personal takeaway removed.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete takeaway");
+    }
+  };
+
   if (loading && !data) {
     return (
       <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
@@ -169,6 +183,32 @@ export function HistoryView() {
             {t("history.subtitle")}
           </p>
         </div>
+        <div className="inline-flex rounded-lg border border-border-subtle bg-surface p-0.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab("history")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              activeTab === "history"
+                ? "bg-elevated text-fg-primary"
+                : "text-fg-muted hover:text-fg-secondary"
+            }`}
+          >
+            <HistoryIcon className="h-3.5 w-3.5" />
+            {locale === "zh" ? "历史记录" : "History"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("cram")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              activeTab === "cram"
+                ? "bg-accent/20 text-accent-hover"
+                : "text-fg-muted hover:text-fg-secondary"
+            }`}
+          >
+            <Zap className="h-3.5 w-3.5" />
+            {locale === "zh" ? "考前冲刺" : "Cram Mode"}
+          </button>
+        </div>
       </div>
 
       {statusMsg ? (
@@ -183,6 +223,10 @@ export function HistoryView() {
         </div>
       ) : null}
 
+      {activeTab === "cram" && data ? (
+        <CramModeView cram={data.cram} onDeleteTakeaway={handleDeleteTakeaway} />
+      ) : (
+        <>
       {/* Weakness Management */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-fg-primary">
@@ -404,6 +448,8 @@ export function HistoryView() {
           )}
         </div>
       </section>
+        </>
+      )}
 
       <DiscardDraftModal
         target={confirmDiscardSession}

@@ -266,6 +266,22 @@ export class DrizzleObservationRepository implements ObservationRepository {
     return rows.map(mapObservationRow);
   }
 
+  async listByEventType(
+    eventType: ObservationEventType,
+  ): Promise<ObservationRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(observations)
+      .where(
+        and(
+          eq(observations.eventType, eventType),
+          isNull(observations.deletedAt),
+        ),
+      )
+      .orderBy(asc(observations.createdAt));
+    return rows.map(mapObservationRow);
+  }
+
   async softDeleteBefore(cutoffIso: string): Promise<number> {
     const nowIso = new Date().toISOString();
     const rows = await this.db

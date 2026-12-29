@@ -29,6 +29,7 @@ export function backupRepository(db: DbExecutor) {
         messages: await db.select().from(tables.examinerMessages),
         assessments: (await db.select().from(tables.assessments)).map(mapAssessmentRow),
         weaknesses: (await db.select().from(tables.weaknessItems)).map(mapWeaknessRow),
+        takeaways: await db.select().from(tables.personalTakeaways),
         syncMeta: await db.select().from(tables.syncMeta),
       });
     },
@@ -45,9 +46,9 @@ export function backupRepository(db: DbExecutor) {
       }
       // Delete children first. A constraint failure at any point rolls back the replacement.
       for (const table of [
-        tables.weaknessItems, tables.assessments, tables.examinerMessages, tables.observations,
-        tables.fsrsReviewLogs, tables.sessions, tables.fsrsStates, tables.reviewItems,
-        tables.cardSnapshots, tables.cardSkills, tables.skills, tables.cards,
+        tables.personalTakeaways, tables.weaknessItems, tables.assessments, tables.examinerMessages,
+        tables.observations, tables.fsrsReviewLogs, tables.sessions, tables.fsrsStates,
+        tables.reviewItems, tables.cardSnapshots, tables.cardSkills, tables.skills, tables.cards,
         tables.appSettings, tables.syncMeta,
       ]) await db.delete(table);
 
@@ -81,6 +82,9 @@ export function backupRepository(db: DbExecutor) {
         await db.insert(tables.weaknessItems).values({
           ...row, supportingAssessmentIdsJson: JSON.stringify(supportingAssessmentIds),
         });
+      }
+      for (const row of data.takeaways ?? []) {
+        await db.insert(tables.personalTakeaways).values(row);
       }
       for (const row of data.syncMeta) await db.insert(tables.syncMeta).values(row);
       // A file cannot grant permission to send future answers to another machine.

@@ -40,6 +40,7 @@ export interface ExaminerPaneProps {
     enrollWeaknesses?: WeaknessEnrollment[],
   ) => void;
   onWeaknessUpdated?: () => void;
+  onTakeawaysChanged?: () => void;
   showRedo?: boolean;
   redoing?: boolean;
   onRedo?: () => void;
@@ -67,6 +68,7 @@ export function ExaminerPane({
   onEvaluate,
   onComplete,
   onWeaknessUpdated,
+  onTakeawaysChanged,
   showRedo = false,
   redoing = false,
   onRedo,
@@ -249,6 +251,11 @@ export function ExaminerPane({
             weaknesses={data.weaknesses}
             drillMatches={data.drillMatches}
             knownSkillIds={data.knownSkillIds}
+            cardId={data.card.id}
+            sessionId={session.id}
+            skillIds={data.card.skillIds}
+            takeaways={data.takeaways}
+            onTakeawaysChanged={onTakeawaysChanged}
             onWeaknessUpdated={onWeaknessUpdated}
             onEvaluate={onEvaluate}
             onComplete={onComplete}

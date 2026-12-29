@@ -101,6 +101,14 @@ export class DrizzleAssessmentRepository implements AssessmentRepository {
     return rows.map(mapAssessmentRow);
   }
 
+  async listAll(): Promise<AssessmentRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(assessments)
+      .orderBy(desc(assessments.createdAt));
+    return rows.map(mapAssessmentRow);
+  }
+
   async markEvidenceInvalidatedBySession(sessionId: string): Promise<void> {
     await this.db
       .update(assessments)
