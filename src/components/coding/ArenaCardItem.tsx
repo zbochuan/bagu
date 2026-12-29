@@ -13,6 +13,7 @@ import {
 import type { CardRecord } from "@/core/contracts";
 import type { CardMasteryInfo } from "@/core/content/mastery";
 import { hot100 } from "@/core/hot100";
+import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import { CardTypeBadge, DifficultyBadge } from "@/components/ui/Badges";
 
 export function MasteryBadge({ info }: { info: CardMasteryInfo }) {
@@ -98,8 +99,8 @@ export function ArenaCardItem({
             ) : null}
             {card.title}
           </h3>
-          <p className="mt-0.5 font-mono text-[11px] text-fg-muted">
-            {problem ? problem.title : card.id} · {card.timeBudgetMin}m
+          <p className="mt-0.5 text-[11px] text-fg-muted">
+            {problem ? problem.title : card.domain} · {card.timeBudgetMin}m
           </p>
         </div>
 
@@ -107,9 +108,9 @@ export function ArenaCardItem({
           {(problem ? [problem.topic] : card.skillIds.slice(0, 3)).map((sid) => (
             <span
               key={sid}
-              className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary"
+              className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 text-[10px] text-fg-secondary"
             >
-              {sid}
+              {problem ? sid : formatSkillLabel(sid)}
             </span>
           ))}
         </div>
