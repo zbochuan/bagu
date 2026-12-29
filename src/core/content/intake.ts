@@ -3,72 +3,23 @@ import { stringify as stringifyYaml } from "yaml";
 import { z } from "zod";
 import { DifficultySchema } from "../contracts/common";
 import { sha256Hex } from "./hash";
+import {
+  MAX_CRITERIA_LINES,
+  QuickIntakeCardInputSchema,
+  splitCriteriaLines,
+  validateSafeSlug,
+  type QuickIntakeCardInput,
+} from "./intake-types";
 import { parseCardMarkdown } from "./parser";
 
-export const BAGU_DOMAINS = [
-  "transformers",
-  "inference",
-  "systems",
-  "training",
-  "rag",
-  "general",
-] as const;
-
-export const QuickIntakeCardInputSchema = z
-  .object({
-    question: z.string().trim().min(3, "Question must be at least 3 characters").max(200),
-    keyCriteria: z
-      .string()
-      .trim()
-      .min(3, "Add at least one key scoring criterion")
-      .max(6000),
-    referenceNotes: z.string().trim().max(12000).optional().default(""),
-    domain: z
-      .string()
-      .trim()
-      .min(1)
-      .max(64)
-      .regex(/^[a-z0-9][a-z0-9_-]*$/i, "Domain must be alphanumeric/kebab/snake case")
-      .optional()
-      .default("transformers"),
-    difficulty: DifficultySchema.optional().default("medium"),
-    timeBudgetMin: z.number().int().min(3).max(90).optional().default(15),
-    slug: z.string().trim().optional(),
-    tags: z.array(z.string().trim().min(1).max(40)).max(10).optional().default([]),
-  })
-  .strict();
-
-export type QuickIntakeCardInput = z.infer<typeof QuickIntakeCardInputSchema>;
-
-const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
-
-export function validateSafeSlug(
-  raw: string,
-): { ok: true; slug: string } | { ok: false; error: string } {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return { ok: false, error: "Slug cannot be empty." };
-  }
-  if (trimmed.length > 96) {
-    return { ok: false, error: "Slug must be 96 characters or fewer." };
-  }
-  if (
-    trimmed.includes("/") ||
-    trimmed.includes("\\") ||
-    trimmed.includes("..") ||
-    trimmed.includes("\0") ||
-    trimmed.includes("%")
-  ) {
-    return { ok: false, error: "Slug contains forbidden path characters." };
-  }
-  if (!SAFE_SLUG_RE.test(trimmed)) {
-    return {
-      ok: false,
-      error: "Slug must be lowercase kebab-case (a-z, 0-9, hyphens only).",
-    };
-  }
-  return { ok: true, slug: trimmed };
-}
+export {
+  BAGU_DOMAINS,
+  MAX_CRITERIA_LINES,
+  QuickIntakeCardInputSchema,
+  splitCriteriaLines,
+  validateSafeSlug,
+  type QuickIntakeCardInput,
+} from "./intake-types";
 
 export function slugifyTitle(title: string): string {
   const normalized = title
@@ -76,11 +27,13 @@ export function slugifyTitle(title: string): string {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 64)
-    .replace(/-+$/g, "");
+    .replace(/^-+|-+$/g, "");
 
   const shortHash = sha256Hex(title.trim()).slice(0, 6);
+  if (normalized.length > 64) {
+    const prefix = normalized.slice(0, 57).replace(/-+$/g, "");
+    return `${prefix}-${shortHash}`;
+  }
   if (normalized.length >= 3) {
     return normalized;
   }
@@ -90,21 +43,30 @@ export function slugifyTitle(title: string): string {
   return `bagu-${shortHash}`;
 }
 
-export function splitCriteriaLines(raw: string): string[] {
-  return raw
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim())
-    .filter((line) => line.length > 0)
-    .slice(0, 12);
-}
-
 function toSafeIdentifierPart(raw: string, fallback: string): string {
   const cleaned = raw
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 48);
+    .replace(/^_+|_+$/g, "");
   return cleaned.length > 0 ? cleaned : fallback;
+}
+
+function deriveUniqueIdentifier(
+  prefix: string,
+  rawSource: string,
+  fallback: string,
+  maxLength = 120,
+): string {
+  const cleaned = toSafeIdentifierPart(rawSource, fallback);
+  const full = `${prefix}${cleaned}`.replace(/[._-]+$/, "");
+  if (full.length <= maxLength) {
+    return full;
+  }
+  const digest = sha256Hex(rawSource).slice(0, 8);
+  const suffix = `_${digest}`;
+  const available = Math.max(1, maxLength - prefix.length - suffix.length);
+  const head = cleaned.slice(0, available).replace(/_+$/g, "") || fallback;
+  return `${prefix}${head}${suffix}`.slice(0, maxLength);
 }
 
 export interface BuiltBaguCard {
@@ -139,11 +101,16 @@ export function buildBaguCardMarkdown(
   if (criteriaLines.length === 0) {
     return { ok: false, error: "Add at least one non-empty key criterion." };
   }
+  if (criteriaLines.length > MAX_CRITERIA_LINES) {
+    return {
+      ok: false,
+      error: `Key criteria has ${criteriaLines.length} items; maximum is ${MAX_CRITERIA_LINES}.`,
+    };
+  }
 
-  const domainId = toSafeIdentifierPart(input.domain, "general");
-  const slugIdPart = toSafeIdentifierPart(slug, "custom");
-  const cardId = `bagu.custom_${slugIdPart}`.slice(0, 120).replace(/_+$/, "");
-  const primarySkillId = `custom.${domainId}.${slugIdPart}`.slice(0, 120).replace(/[._-]+$/, "");
+  const domainId = toSafeIdentifierPart(input.domain, "general").slice(0, 48);
+  const cardId = deriveUniqueIdentifier("bagu.custom_", slug, "custom", 120);
+  const primarySkillId = deriveUniqueIdentifier(`custom.${domainId}.`, slug, "custom", 120);
 
   const tags = Array.from(
     new Set([
@@ -184,28 +151,20 @@ export function buildBaguCardMarkdown(
     follow_up_prompts: followUpPrompts,
   };
 
+  // Store reference notes in an on-demand hint rather than the opening practice prompt
+  // so scoring points and reference answers stay unspoiled during free recall.
   if (input.referenceNotes.trim().length > 0) {
     frontmatter.hints = [
       {
         tier: "intuition",
-        content: input.referenceNotes.trim().slice(0, 500),
+        content: input.referenceNotes.trim(),
       },
     ];
   }
 
-  const bodySections: string[] = [
-    `# ${input.question}`,
-    "",
-    "### Key Concepts to Cover",
-    ...criteriaLines.map((line) => `- ${line}`),
-  ];
-
-  if (input.referenceNotes.trim().length > 0) {
-    bodySections.push("", "### Reference Notes", input.referenceNotes.trim());
-  }
-
+  const bodyMarkdown = `# ${input.question}\n`;
   const yamlBlock = stringifyYaml(frontmatter, { lineWidth: 100 }).trimEnd();
-  const markdown = `---\n${yamlBlock}\n---\n\n${bodySections.join("\n")}\n`;
+  const markdown = `---\n${yamlBlock}\n---\n\n${bodyMarkdown}`;
   const contentPath = `bagu/${slug}.md`;
 
   const validation = parseCardMarkdown(markdown, contentPath);
@@ -255,19 +214,20 @@ export function parseExtractedCandidatesJson(raw: string): QuickIntakeCardInput[
   for (const item of list.slice(0, 10)) {
     const check = ExtractedCandidateSchema.safeParse(item);
     if (!check.success) continue;
-    const criteriaText = Array.isArray(check.data.keyCriteria)
-      ? check.data.keyCriteria.map((c) => c.trim()).filter(Boolean).join("\n")
-      : check.data.keyCriteria.trim();
-    if (criteriaText.length < 3) continue;
+    const criteriaLines = Array.isArray(check.data.keyCriteria)
+      ? check.data.keyCriteria.map((c) => c.trim()).filter(Boolean)
+      : splitCriteriaLines(check.data.keyCriteria);
+    if (criteriaLines.length === 0) continue;
 
-    const normalizedDomain = (check.data.domain || "transformers")
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "transformers";
+    const normalizedDomain =
+      (check.data.domain || "transformers")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "transformers";
 
     const validated = QuickIntakeCardInputSchema.safeParse({
       question: check.data.question,
-      keyCriteria: criteriaText,
+      keyCriteria: criteriaLines.join("\n"),
       referenceNotes: check.data.referenceNotes ?? "",
       domain: normalizedDomain,
       difficulty: check.data.difficulty ?? "medium",

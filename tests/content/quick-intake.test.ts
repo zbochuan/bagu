@@ -4,11 +4,13 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildBaguCardMarkdown,
+  MAX_CRITERIA_LINES,
   parseCardMarkdown,
   parseExtractedCandidatesJson,
   slugifyTitle,
   validateSafeSlug,
 } from "@/core/content";
+import { createAppContainer } from "@/application/container";
 import { saveQuickIntakeCard, syncContentDirectory } from "@/infrastructure/content";
 import { createInitializedDb } from "@/infrastructure/db/client";
 
@@ -191,6 +193,127 @@ describe("saveQuickIntakeCard & sync integration", () => {
       const report = await syncContentDirectory(handle.db, { contentRoot });
       expect(report.ok).toBe(true);
       expect(report.added).toBe(2);
+    } finally {
+      handle.close();
+    }
+  });
+
+  it("rejects more than MAX_CRITERIA_LINES scoring criteria instead of truncating", () => {
+    const tooMany = Array.from({ length: MAX_CRITERIA_LINES + 1 }, (_, i) => `Point ${i + 1}`).join("\n");
+    const built = buildBaguCardMarkdown({
+      question: "Too many criteria test",
+      keyCriteria: tooMany,
+      referenceNotes: "",
+      domain: "transformers",
+      difficulty: "medium",
+      timeBudgetMin: 15,
+      tags: [],
+    });
+    expect(built.ok).toBe(false);
+    if (!built.ok) {
+      expect(built.error).toContain(String(MAX_CRITERIA_LINES + 1));
+      expect(built.error).toContain(String(MAX_CRITERIA_LINES));
+    }
+  });
+
+  it("keeps scoring criteria and reference notes out of opening practice prompt", async () => {
+    const contentRoot = makeTempDir();
+    const secretCriterion = "UNIQUE_CRITERION_SECRET_TOKEN";
+    const secretNote = "UNIQUE_REFERENCE_NOTE_SECRET_TOKEN";
+
+    const saved = saveQuickIntakeCard(
+      {
+        question: "Explain KV cache eviction tradeoffs",
+        keyCriteria: `- ${secretCriterion}\n- Attention sink retention`,
+        referenceNotes: secretNote,
+        domain: "inference",
+        difficulty: "medium",
+        timeBudgetMin: 15,
+        tags: [],
+      },
+      { contentRoot },
+    );
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+
+    const handle = await createInitializedDb(":memory:");
+    try {
+      const report = await syncContentDirectory(handle.db, { contentRoot });
+      expect(report.ok).toBe(true);
+      const { app } = await createAppContainer({ dbHandle: handle });
+      const started = await app.startSession({ cardId: saved.card.cardId, mode: "practice" });
+      expect(started.snapshot.payload.prompt_markdown).toContain("Explain KV cache eviction tradeoffs");
+      expect(started.snapshot.payload.prompt_markdown).not.toContain(secretCriterion);
+      expect(started.snapshot.payload.prompt_markdown).not.toContain(secretNote);
+      expect(started.snapshot.payload.rubric.some((r) => r.title.includes(secretCriterion))).toBe(true);
+      expect(started.snapshot.payload.hints[0]?.content).toBe(secretNote);
+    } finally {
+      handle.close();
+    }
+  });
+
+  it("allocates unique slugs across directories and distinct IDs for long shared prefixes", async () => {
+    const contentRoot = makeTempDir();
+    fs.mkdirSync(path.join(contentRoot, "ai-coding"), { recursive: true });
+    fs.writeFileSync(
+      path.join(contentRoot, "ai-coding", "self-attention.md"),
+      "---\ncard_id: attention.self\nslug: self-attention\n---\n# Self-Attention\n",
+      "utf8",
+    );
+
+    const acrossDir = saveQuickIntakeCard(
+      {
+        question: "Self-Attention",
+        keyCriteria: "Scaling by sqrt(d_k)",
+        referenceNotes: "",
+        domain: "transformers",
+        difficulty: "medium",
+        timeBudgetMin: 15,
+        tags: [],
+      },
+      { contentRoot },
+    );
+    expect(acrossDir.ok).toBe(true);
+    if (!acrossDir.ok) return;
+    expect(acrossDir.card.slug).toBe("self-attention-2");
+
+    const prefix = "Compare scaled dot product attention implementation details across";
+    const firstLong = saveQuickIntakeCard(
+      {
+        question: `${prefix} with masking`,
+        keyCriteria: "Masking semantics",
+        referenceNotes: "",
+        domain: "transformers",
+        difficulty: "hard",
+        timeBudgetMin: 15,
+        tags: [],
+      },
+      { contentRoot },
+    );
+    const secondLong = saveQuickIntakeCard(
+      {
+        question: `${prefix} without masking`,
+        keyCriteria: "Unmasked throughput",
+        referenceNotes: "",
+        domain: "transformers",
+        difficulty: "hard",
+        timeBudgetMin: 15,
+        tags: [],
+      },
+      { contentRoot },
+    );
+    expect(firstLong.ok).toBe(true);
+    expect(secondLong.ok).toBe(true);
+    if (!firstLong.ok || !secondLong.ok) return;
+    expect(firstLong.card.slug).not.toBe(secondLong.card.slug);
+    expect(firstLong.card.cardId).not.toBe(secondLong.card.cardId);
+
+    const handle = await createInitializedDb(":memory:");
+    try {
+      fs.rmSync(path.join(contentRoot, "ai-coding"), { recursive: true, force: true });
+      const report = await syncContentDirectory(handle.db, { contentRoot });
+      expect(report.ok).toBe(true);
+      expect(report.added).toBe(3);
     } finally {
       handle.close();
     }

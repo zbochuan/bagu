@@ -2,10 +2,19 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Check, Loader2, Plus, Sparkles, X } from "lucide-react";
 import type { Difficulty } from "@/core/contracts";
-import { BAGU_DOMAINS, type QuickIntakeCardInput } from "@/core/content/intake";
+import {
+  BAGU_DOMAINS,
+  MAX_CRITERIA_LINES,
+  splitCriteriaLines,
+  type QuickIntakeCardInput,
+} from "@/core/content/intake-types";
 import { apiGet, apiPost } from "@/components/lib/api-client";
+import {
+  QuickIntakeCandidateList,
+  type CandidateDraft,
+} from "./QuickIntakeCandidateList";
 
 interface AiStatus {
   aiAvailable: boolean;
@@ -13,11 +22,6 @@ interface AiStatus {
   providerKind: string | null;
   privacyPolicy: string;
   reason: string | null;
-}
-
-interface CandidateDraft extends QuickIntakeCardInput {
-  selected: boolean;
-  localId: string;
 }
 
 export interface QuickIntakeModalProps {
@@ -30,7 +34,6 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   const [tab, setTab] = useState<"manual" | "ai">("manual");
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
 
-  // Offline 3-field form
   const [question, setQuestion] = useState("");
   const [keyCriteria, setKeyCriteria] = useState("");
   const [referenceNotes, setReferenceNotes] = useState("");
@@ -39,7 +42,6 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   const [timeBudgetMin, setTimeBudgetMin] = useState(15);
   const [slug, setSlug] = useState("");
 
-  // Online AI extraction
   const [rawNotes, setRawNotes] = useState("");
   const [extracting, setExtracting] = useState(false);
   const [candidates, setCandidates] = useState<CandidateDraft[]>([]);
@@ -67,6 +69,9 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
 
   if (!open) return null;
 
+  const manualCriteriaCount = splitCriteriaLines(keyCriteria).length;
+  const manualOverLimit = manualCriteriaCount > MAX_CRITERIA_LINES;
+
   const resetForm = () => {
     setQuestion("");
     setKeyCriteria("");
@@ -86,6 +91,17 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
 
   const handleManualSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (manualCriteriaCount === 0) {
+      setError("Add at least one non-empty key criterion.");
+      return;
+    }
+    if (manualOverLimit) {
+      setError(
+        `Key criteria has ${manualCriteriaCount} items; maximum is ${MAX_CRITERIA_LINES}. Split into another card or combine points.`,
+      );
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -134,7 +150,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
         })),
       );
       setNotice(
-        `Extracted ${res.candidates.length} candidate card(s) via ${res.providerName ?? "AI"}. Review and edit before saving.`,
+        `Extracted ${res.candidates.length} candidate card(s) via ${res.providerName ?? "AI"}. Review all fields below before saving.`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Extraction request failed.");
@@ -149,6 +165,21 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
       setError("Select at least one candidate card to save.");
       return;
     }
+    for (let i = 0; i < selected.length; i += 1) {
+      const cand = selected[i]!;
+      const count = splitCriteriaLines(cand.keyCriteria).length;
+      if (count === 0) {
+        setError(`Candidate "${cand.question}" needs at least one key criterion.`);
+        return;
+      }
+      if (count > MAX_CRITERIA_LINES) {
+        setError(
+          `Candidate "${cand.question}" has ${count} key criteria (maximum is ${MAX_CRITERIA_LINES}). Edit it before saving.`,
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -216,9 +247,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
             Paste Notes (AI)
           </button>
           <span className="ml-auto font-mono text-[11px] text-fg-muted">
-            {aiStatus?.aiAvailable
-              ? `AI Online · ${aiStatus.providerName}`
-              : "Offline mode"}
+            {aiStatus?.aiAvailable ? `AI Online · ${aiStatus.providerName}` : "Offline mode"}
           </span>
         </div>
 
@@ -251,22 +280,29 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-fg-primary mb-1">
-                  2. Key Scoring Criteria (one per line) *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-medium text-fg-primary">
+                    2. Key Scoring Criteria (one per line) *
+                  </label>
+                  <span className={`font-mono text-[11px] ${manualOverLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
+                    {manualCriteriaCount}/{MAX_CRITERIA_LINES}
+                  </span>
+                </div>
                 <textarea
                   required
                   rows={4}
                   value={keyCriteria}
                   onChange={(e) => setKeyCriteria(e.target.value)}
                   placeholder={"- Re-scaling invariance vs re-centering invariance\n- Lower memory/compute overhead in fused kernels\n- Empirical stability in Llama/Mistral architectures"}
-                  className="w-full rounded-md border border-border-strong bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                  className={`w-full rounded-md border bg-elevated px-3 py-2 text-sm text-fg-primary placeholder:text-fg-muted focus:outline-none ${
+                    manualOverLimit ? "border-fail" : "border-border-strong focus:border-accent"
+                  }`}
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-fg-primary mb-1">
-                  3. Reference Notes / Talking Points (optional)
+                  3. Reference Notes / Talking Points (optional, hidden until hint/debrief)
                 </label>
                 <textarea
                   rows={3}
@@ -343,7 +379,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                   Paste raw interview notes (Nowcoder / post-interview memory dump)
                 </label>
                 <textarea
-                  rows={6}
+                  rows={5}
                   value={rawNotes}
                   onChange={(e) => setRawNotes(e.target.value)}
                   placeholder="Paste rough interview questions and notes here..."
@@ -362,48 +398,11 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                 </div>
               </div>
 
-              {candidates.length > 0 ? (
-                <div className="space-y-3 pt-2 border-t border-border-subtle">
-                  <p className="text-xs font-medium text-fg-primary">
-                    Candidate Cards ({candidates.filter((c) => c.selected).length}/{candidates.length} selected)
-                  </p>
-                  {candidates.map((cand) => (
-                    <div
-                      key={cand.localId}
-                      className="rounded-lg border border-border-strong bg-elevated p-3 space-y-2 text-xs"
-                    >
-                      <div className="flex items-start gap-2">
-                        <input
-                          type="checkbox"
-                          checked={cand.selected}
-                          onChange={(e) => updateCandidate(cand.localId, { selected: e.target.checked })}
-                          className="mt-1"
-                        />
-                        <input
-                          type="text"
-                          value={cand.question}
-                          onChange={(e) => updateCandidate(cand.localId, { question: e.target.value })}
-                          className="flex-1 rounded border border-border-subtle bg-surface px-2 py-1 text-sm font-medium text-fg-primary"
-                        />
-                        <button
-                          type="button"
-                          aria-label="Remove candidate"
-                          onClick={() => setCandidates((prev) => prev.filter((c) => c.localId !== cand.localId))}
-                          className="p-1 text-fg-muted hover:text-fail"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <textarea
-                        rows={3}
-                        value={cand.keyCriteria}
-                        onChange={(e) => updateCandidate(cand.localId, { keyCriteria: e.target.value })}
-                        className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[11px] text-fg-primary"
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : null}
+              <QuickIntakeCandidateList
+                candidates={candidates}
+                onUpdate={updateCandidate}
+                onRemove={(id) => setCandidates((prev) => prev.filter((c) => c.localId !== id))}
+              />
             </div>
           )}
         </div>

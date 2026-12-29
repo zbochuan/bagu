@@ -6,6 +6,7 @@ import {
   QuickIntakeCardInputSchema,
   parseExtractedCandidatesJson,
 } from "@/core/content/intake";
+import { cards as cardsTable } from "@/infrastructure/db/schema";
 import { isLoopbackHost } from "@/core/privacy";
 import { isSubscription } from "@/core/subscriptions";
 import type { ProviderConfig } from "@/core/contracts";
@@ -187,45 +188,57 @@ export async function POST(request: Request) {
     }
 
     // action === "save"
+    const existingSlugRows = await dbHandle.db
+      .select({ slug: cardsTable.slug })
+      .from(cardsTable);
+    const reservedSlugs = new Set(existingSlugRows.map((r) => r.slug.toLowerCase()));
+
     const writtenPaths: string[] = [];
     const created: Array<{ cardId: string; slug: string; contentPath: string }> = [];
+    let committed = false;
 
-    for (const cardInput of body.cards) {
-      const saved = saveQuickIntakeCard(cardInput);
-      if (!saved.ok) {
-        for (const p of writtenPaths) deleteIntakeFileSafe(p);
-        const statusCode =
-          saved.code === "CONFLICT" ? 409 : saved.code === "IO_ERROR" ? 500 : 400;
+    try {
+      for (const cardInput of body.cards) {
+        const saved = saveQuickIntakeCard(cardInput, { reservedSlugs });
+        if (!saved.ok) {
+          const statusCode =
+            saved.code === "CONFLICT" ? 409 : saved.code === "IO_ERROR" ? 500 : 400;
+          return NextResponse.json(
+            { error: saved.error, code: saved.code },
+            { status: statusCode },
+          );
+        }
+        reservedSlugs.add(saved.card.slug.toLowerCase());
+        writtenPaths.push(saved.card.absolutePath);
+        created.push({
+          cardId: saved.card.cardId,
+          slug: saved.card.slug,
+          contentPath: saved.card.contentPath,
+        });
+      }
+
+      const syncReport = await syncContentDirectory(dbHandle.db);
+      if (!syncReport.ok) {
         return NextResponse.json(
-          { error: saved.error, code: saved.code },
-          { status: statusCode },
+          {
+            error: "Card file validation or content sync failed.",
+            code: "SYNC_FAILED",
+            errors: syncReport.errors,
+          },
+          { status: 409 },
         );
       }
-      writtenPaths.push(saved.card.absolutePath);
-      created.push({
-        cardId: saved.card.cardId,
-        slug: saved.card.slug,
-        contentPath: saved.card.contentPath,
-      });
-    }
 
-    const syncReport = await syncContentDirectory(dbHandle.db);
-    if (!syncReport.ok) {
-      for (const p of writtenPaths) deleteIntakeFileSafe(p);
+      committed = true;
       return NextResponse.json(
-        {
-          error: "Card file validation or content sync failed.",
-          code: "SYNC_FAILED",
-          errors: syncReport.errors,
-        },
-        { status: 409 },
+        { ok: true, created, syncReport },
+        { status: 201 },
       );
+    } finally {
+      if (!committed) {
+        for (const p of writtenPaths) deleteIntakeFileSafe(p);
+      }
     }
-
-    return NextResponse.json(
-      { ok: true, created, syncReport },
-      { status: 201 },
-    );
   } catch (err) {
     return handleApiError(err);
   }

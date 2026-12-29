@@ -118,4 +118,50 @@ describe("cards mastery & quick intake API routes", () => {
     const badJson = (await badSaveRes.json()) as { code: string };
     expect(badJson.code).toBe("PATH_TRAVERSAL");
   });
+
+  it("rolls back written card files when sync throws an exception", async () => {
+    const contentMod = await import("@/infrastructure/content");
+    const fakeAbsPath = "/tmp/bagu-rollback-test.md";
+    const saveSpy = vi.spyOn(contentMod, "saveQuickIntakeCard").mockReturnValue({
+      ok: true,
+      card: {
+        cardId: "bagu.custom_rollback_test",
+        slug: "rollback-test",
+        contentPath: "bagu/rollback-test.md",
+        absolutePath: fakeAbsPath,
+        markdown: "---\n---\n",
+      },
+    });
+    const syncSpy = vi
+      .spyOn(contentMod, "syncContentDirectory")
+      .mockRejectedValue(new Error("UNIQUE constraint failed: cards.slug"));
+    const deleteSpy = vi
+      .spyOn(contentMod, "deleteIntakeFileSafe")
+      .mockImplementation(() => {});
+
+    try {
+      const res = await postIntake(
+        makeRequest("/api/cards/intake", {
+          method: "POST",
+          cookie: sessionCookie,
+          csrf: csrfToken,
+          body: {
+            action: "save",
+            cards: [
+              {
+                question: "Rollback test card",
+                keyCriteria: "Point one\nPoint two",
+              },
+            ],
+          },
+        }),
+      );
+      expect(res.status).toBe(500);
+      expect(deleteSpy).toHaveBeenCalledWith(fakeAbsPath);
+    } finally {
+      saveSpy.mockRestore();
+      syncSpy.mockRestore();
+      deleteSpy.mockRestore();
+    }
+  });
 });

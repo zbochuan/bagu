@@ -47,7 +47,7 @@ test("Hot 100 starter → local sample checks", async ({ page }) => {
 
 test("AI coding → real Python runner → follow-up → manual grade → FSRS → delete evidence", async ({ page }) => {
   await page.goto("/coding");
-  await button(page, "AI coding").click();
+  await button(page, /^AI Coding/).click();
   await page.getByPlaceholder(/Search by title/).fill("attention.self");
   const start = page.waitForResponse(r => r.url().endsWith("/api/sessions") && r.status() === 201);
   await button(page, "Start").first().click();
@@ -169,11 +169,13 @@ test("a failed checkpoint keeps the unsaved draft and blocks give-up until retry
 
 test("Hot 100 filters and full workspace restore", async ({ page }) => {
   await page.goto("/coding");
-  await expect(page.getByText("100 problems")).toBeVisible();
-  await page.getByLabel("Topic", { exact: true }).selectOption("哈希");
-  await expect(page.getByText("3 problems")).toBeVisible();
+  await expect(page.getByText("6 cards")).toBeVisible();
+  await button(page, /^Algorithms · Hot 100/).click();
+  await expect(page.getByText("100 cards")).toBeVisible();
+  await page.getByLabel("Topic", { exact: true }).selectOption("hot100:哈希");
+  await expect(page.getByText("3 cards")).toBeVisible();
   await page.getByPlaceholder(/Search by title/).fill("两数之和");
-  await expect(button(page, "Start")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^(Start|Resume)$/ })).toHaveCount(1);
   await page.goto("/settings");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Export all records" }).click();

@@ -150,6 +150,7 @@ export interface TopicGroupSummary {
   order: number;
   cardCount: number;
   masteredCount: number;
+  historicalPassedCount: number;
   dueCount: number;
   weaknessCount: number;
   draftCount: number;
@@ -250,6 +251,7 @@ export function buildTopicGroups(
         order: desc.order,
         cardCount: 0,
         masteredCount: 0,
+        historicalPassedCount: 0,
         dueCount: 0,
         weaknessCount: 0,
         draftCount: 0,
@@ -263,7 +265,8 @@ export function buildTopicGroups(
     group.cardCount += 1;
     group.totalMinutes += card.timeBudgetMin;
     const info = masteryMap[card.id];
-    if (info?.status === "mastered" || info?.passed) group.masteredCount += 1;
+    if (info?.status === "mastered") group.masteredCount += 1;
+    if (info?.passed) group.historicalPassedCount += 1;
     if (info?.status === "due") group.dueCount += 1;
     if (info?.status === "weakness") group.weaknessCount += 1;
     if (info?.status === "draft") group.draftCount += 1;

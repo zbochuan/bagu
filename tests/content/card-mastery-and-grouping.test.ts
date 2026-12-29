@@ -155,6 +155,36 @@ describe("buildTopicGroups and filterCards", () => {
     expect(groups[2]?.label).toBe("哈希");
   });
 
+  it("keeps roadmap masteredCount aligned with the Mastered filter when passed cards become weak or due", () => {
+    const passedButWeakMap = computeCardMasteryMap({
+      cards,
+      passedIds: ["attention.self", "kv_cache.attention"],
+      activeSessions: [],
+      reviewItems: [
+        {
+          id: "ri_att",
+          cardId: "attention.self",
+          targetType: "card",
+          status: "active",
+          fsrsState: { due: "2026-05-10T09:00:00.000Z", reps: 2, scheduledDays: 3 },
+        },
+      ],
+      weaknesses: [
+        { skillId: "skill.kv_cache.attention", taskKey: null, title: "Cache indexing", status: "confirmed" },
+      ],
+      nowIso: "2026-05-10T10:00:00.000Z",
+    });
+
+    const groups = buildTopicGroups(cards, passedButWeakMap);
+    expect(groups.find((g) => g.key === "ai:transformers")?.masteredCount).toBe(0);
+    expect(groups.find((g) => g.key === "ai:transformers")?.historicalPassedCount).toBe(1);
+    expect(groups.find((g) => g.key === "ai:transformers")?.dueCount).toBe(1);
+    expect(groups.find((g) => g.key === "ai:inference")?.masteredCount).toBe(0);
+    expect(groups.find((g) => g.key === "ai:inference")?.historicalPassedCount).toBe(1);
+    expect(groups.find((g) => g.key === "ai:inference")?.weaknessCount).toBe(1);
+    expect(filterCards(cards, passedButWeakMap, { mastery: "mastered" })).toEqual([]);
+  });
+
   it("filters by track, topic, difficulty, mastery, duration, and search", () => {
     expect(filterCards(cards, masteryMap, { track: "ai_coding" }).map((c) => c.id)).toEqual([
       "attention.self",

@@ -7,6 +7,7 @@ import {
   validateSafeSlug,
   type QuickIntakeCardInput,
 } from "../../core/content/intake";
+import { CARD_CATEGORY_DIRS } from "./scanner";
 
 export interface SavedIntakeCard {
   cardId: string;
@@ -59,9 +60,71 @@ function resolveSafeBaguDir(
   return { ok: true, realRoot, realBaguDir };
 }
 
+function collectFilesystemSlugs(realRoot: string): Set<string> {
+  const slugs = new Set<string>();
+  const walk = (dirAbs: string, visited: Set<string>) => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dirAbs, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      const childAbs = path.join(dirAbs, entry.name);
+      let realChild: string;
+      try {
+        realChild = fs.realpathSync(childAbs);
+      } catch {
+        continue;
+      }
+      if (!isStrictlyInside(realRoot, realChild)) continue;
+      let stat: fs.Stats;
+      try {
+        stat = fs.statSync(realChild);
+      } catch {
+        continue;
+      }
+      if (stat.isDirectory()) {
+        if (!visited.has(realChild)) {
+          visited.add(realChild);
+          walk(realChild, visited);
+        }
+      } else if (stat.isFile() && entry.name.toLowerCase().endsWith(".md")) {
+        slugs.add(entry.name.slice(0, -3).toLowerCase());
+        try {
+          const head = fs.readFileSync(realChild, "utf8").slice(0, 1024);
+          const match = head.match(/^slug:\s*["']?([a-z0-9][a-z0-9-]*)["']?\s*$/im);
+          if (match?.[1]) {
+            slugs.add(match[1].toLowerCase());
+          }
+        } catch {
+          // Ignore unreadable frontmatter here; full sync validates everything.
+        }
+      }
+    }
+  };
+
+  const visited = new Set<string>([realRoot]);
+  for (const dirName of CARD_CATEGORY_DIRS) {
+    const dirAbs = path.join(realRoot, dirName);
+    if (!fs.existsSync(dirAbs)) continue;
+    try {
+      const realDir = fs.realpathSync(dirAbs);
+      if (isStrictlyInside(realRoot, realDir) && !visited.has(realDir)) {
+        visited.add(realDir);
+        walk(realDir, visited);
+      }
+    } catch {
+      // Ignore unsafe category directory; full sync reports traversal errors.
+    }
+  }
+  return slugs;
+}
+
 export function saveQuickIntakeCard(
   input: QuickIntakeCardInput,
-  options: { contentRoot?: string } = {},
+  options: { contentRoot?: string; reservedSlugs?: ReadonlySet<string> } = {},
 ): SaveIntakeResult {
   const contentRoot = options.contentRoot ?? path.join(process.cwd(), "content");
   const hasExplicitSlug = Boolean(input.slug && input.slug.trim().length > 0);
@@ -88,11 +151,33 @@ export function saveQuickIntakeCard(
     };
   }
 
-  const baseSlug = hasExplicitSlug ? input.slug!.trim().toLowerCase() : slugifyTitle(input.question);
-  const maxAttempts = hasExplicitSlug ? 1 : 25;
+  const takenSlugs = collectFilesystemSlugs(dirs.realRoot);
+  if (options.reservedSlugs) {
+    for (const s of options.reservedSlugs) {
+      takenSlugs.add(s.trim().toLowerCase());
+    }
+  }
+
+  const baseSlug = hasExplicitSlug ? input.slug!.trim() : slugifyTitle(input.question);
+  const maxAttempts = hasExplicitSlug ? 1 : 50;
 
   for (let i = 0; i < maxAttempts; i += 1) {
-    const candidateSlug = i === 0 ? baseSlug : `${baseSlug.slice(0, 88)}-${i + 1}`;
+    const suffix = i === 0 ? "" : `-${i + 1}`;
+    const maxBaseLen = 96 - suffix.length;
+    const candidateSlug =
+      i === 0 ? baseSlug : `${baseSlug.slice(0, maxBaseLen).replace(/-+$/g, "")}${suffix}`;
+
+    if (takenSlugs.has(candidateSlug.toLowerCase())) {
+      if (hasExplicitSlug) {
+        return {
+          ok: false,
+          code: "CONFLICT",
+          error: `A card with slug "${candidateSlug}" already exists in the library.`,
+        };
+      }
+      continue;
+    }
+
     const built = buildBaguCardMarkdown(input, { slugOverride: candidateSlug });
     if (!built.ok) {
       return { ok: false, code: "INVALID_INPUT", error: built.error };
@@ -126,6 +211,7 @@ export function saveQuickIntakeCard(
     } catch (err) {
       const code = (err as NodeJS.ErrnoException)?.code;
       if (code === "EEXIST") {
+        takenSlugs.add(candidateSlug.toLowerCase());
         if (hasExplicitSlug) {
           return {
             ok: false,
