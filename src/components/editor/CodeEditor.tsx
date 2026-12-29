@@ -312,10 +312,10 @@ export function CodeEditor({
           <span className="whitespace-nowrap shrink-0">Python 3.12</span>
           <span className="text-fg-muted">
             {assistLevel === "L1"
-              ? "L1 Rehab (curated + lint)"
+              ? "L1 · Full Hints (curated + lint)"
               : assistLevel === "L2"
-                ? "L2 OA (local ids)"
-                : "L3 Bare (highlight only)"}
+                ? "L2 · OA Mode (local ids)"
+                : "L3 · Whiteboard (highlight only)"}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">

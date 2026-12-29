@@ -96,11 +96,11 @@ export function CheatsheetDrawer({
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
           <Lock className="h-7 w-7 text-fg-muted mb-3" />
           <p className="text-sm font-medium text-fg-primary mb-1">
-            Hidden in L3 Bare mode
+            Hidden in L3 · Whiteboard mode
           </p>
           <p className="text-xs text-fg-secondary leading-relaxed">
-            Switch to <span className="font-mono text-accent-cyan">L1 Rehab</span> or{" "}
-            <span className="font-mono text-accent-cyan">L2 OA</span> to access
+            Switch to <span className="font-mono text-accent-cyan">L1 · Full Hints</span> or{" "}
+            <span className="font-mono text-accent-cyan">L2 · OA Mode</span> to access
             instrumented syntax cheatsheets. (Switching preserves your Vim state.)
           </p>
         </div>
