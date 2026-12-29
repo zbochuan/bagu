@@ -212,7 +212,7 @@ export function AssistLevelMeta(level: AssistLevel): {
       return {
         label: "L2 · OA Mode",
         shortLabel: "L2",
-        description: "Keywords & local identifiers only (Online Assessment feel)",
+        description: "Autocomplete for keywords & local names, no lint, cheatsheet available",
         cheatsheetVisible: true,
         autocompleteMode: "local",
         lintEnabled: false,

@@ -173,11 +173,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 7aab084cb493dc71175e48a9c2d0b5a2f37bd8e2fac85d38d791f18b99e261f2
-    code_aggregate_sha256: f945203c62f47aa278334b97d549904a22505087b45b0f87b8b3657a73470fab
+    doc_aggregate_sha256: d10e4fe1273725d0da71e62692e49dcf52fa0c06106e018ad893d588434871f8
+    code_aggregate_sha256: 3de5f19c3c55d57f33b62ecb7b8f8a57d650b5b0bd059ca9a28ce2bd4088a0c4
     docs:
-      doc/subsystems/web-arenas.md: 173e963c8acab4a8e7046f4536ccfdaccbcc036dba049b1c03c4ae634ddfc237
-      doc/subsystems/web-arenas.zh.md: 30da7de281ef14131682200ab93364e06fcf49b5d5857e4bf1baa9fb14ae85d8
+      doc/subsystems/web-arenas.md: 8bbae73232a8cc38763b96b4e7eb4ba783410daf7fcd30a0275347104fde9095
+      doc/subsystems/web-arenas.zh.md: 463e23a27d1bc16f2eabea85c43f010995c5e5efe6db8616b9e872997ff88372
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -202,7 +202,7 @@ subsystems:
       src/components/coding/CardFilters.tsx: 6c8664651760df03a12d5f42b8430bb17d1999ea1a5502241d2912694126e272
       src/components/coding/CheatsheetDrawer.tsx: 64954ec974299e627690599c5de5f0089c67b80dda41afeff2e7c6a94c0c5766
       src/components/coding/CodingArenaView.tsx: 6877ccd75a0476f128532e75005a0b626f18666285416539471cf3931cf79cf3
-      src/components/coding/CodingToolbar.tsx: 86aa5f89c7148f5611611139c14df86bb606a9b909474f14516713a684a3746a
+      src/components/coding/CodingToolbar.tsx: 2d2a237cb375631c6518cdce2a00cf9ff82047f4ab44752c4011d0e08a2ca2c0
       src/components/coding/CompletedWeaknessSection.tsx: deb241e9fd330fdee4281c51de471315f3fee7f765ec830087562ce3a186e4b5
       src/components/coding/CompletionCard.tsx: 692dfc6531696bdea44d65e2afc64a8c27876e39b452ff9afbc29551b8f37f87
       src/components/coding/DebriefChecklist.tsx: 0b73b62856b283637de5bf57e1de6eec295d2941370494116ab7b1c3239b7f52
@@ -248,7 +248,7 @@ subsystems:
       src/components/settings/DataMaintenancePanel.tsx: d839a20d472452212598730a471ead91d57dfa866e41ca0b4943651eea4deaf8
       src/components/settings/SettingsView.tsx: 077e6ed90e509535d5f7de77a6bcc6f89971bfd9cf326dc844b4e9382830926a
       src/components/settings/SubscriptionConnection.tsx: d089aacd3d382a3871e38c435452f192b4611100f315d9bf0395fe5aded928b7
-      src/components/ui/Badges.tsx: 6c84ebc98b7a90d59814053e6902e6edeac5a9891cee6b5b339ebd0e17d1c0d7
+      src/components/ui/Badges.tsx: 970c95906c1307e5855a36adbe26d31b7be0142c094b16163aed76e7e22b9f47
       src/components/ui/MarkdownView.tsx: 4a9731abbb3be9620ceaaaa17f504f2d37cd2d5a50ef585774bd19ee1af03906
       src/components/ui/markdown-math.ts: 8c08c0114470ca6b6344c824515fa13efa988d744560d041d6ffc3b80a26e1d4
   ci-and-governance:

@@ -96,33 +96,41 @@ export function CodingToolbar({
 
       <div className="flex flex-wrap items-center gap-2">
         {/* Hot-swappable L1 / L2 / L3 Training Wheels */}
-        <div
-          className="inline-flex rounded-md border border-border-subtle bg-canvas p-0.5"
-          title="Switch assistance level without losing Vim state"
-        >
-          {(["L1", "L2", "L3"] as const).map((lvl) => {
-            const meta = AssistLevelMeta(lvl);
-            const active = assistLevel === lvl;
-            return (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => onAssistChange(lvl)}
-                title={meta.description}
-                className={`rounded px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
-                  active
-                    ? lvl === "L1"
-                      ? "bg-pass/20 text-pass"
-                      : lvl === "L2"
-                        ? "bg-accent/20 text-accent-hover"
-                        : "bg-warn/20 text-warn"
-                    : "text-fg-muted hover:text-fg-primary"
-                }`}
-              >
-                {meta.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-col items-start gap-0.5">
+          <div
+            className="inline-flex rounded-md border border-border-subtle bg-canvas p-0.5"
+            title="Switch assistance level without losing Vim state"
+          >
+            {(["L1", "L2", "L3"] as const).map((lvl) => {
+              const meta = AssistLevelMeta(lvl);
+              const active = assistLevel === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => onAssistChange(lvl)}
+                  title={meta.description}
+                  className={`rounded px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                    active
+                      ? lvl === "L1"
+                        ? "bg-pass/20 text-pass"
+                        : lvl === "L2"
+                          ? "bg-accent/20 text-accent-hover"
+                          : "bg-warn/20 text-warn"
+                      : "text-fg-muted hover:text-fg-primary"
+                  }`}
+                >
+                  {meta.label}
+                </button>
+              );
+            })}
+          </div>
+          <span
+            data-testid="assist-level-description"
+            className="text-xs text-fg-muted leading-tight"
+          >
+            {AssistLevelMeta(assistLevel).description}
+          </span>
         </div>
 
         {/* Vim toggle */}
