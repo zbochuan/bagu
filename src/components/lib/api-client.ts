@@ -136,3 +136,32 @@ export async function apiPost<T>(
   }
   return (await res.json()) as T;
 }
+
+export async function apiDelete<T>(
+  url: string,
+  options?: { retryOnCsrf?: boolean },
+): Promise<T> {
+  const token = await ensureCsrfToken();
+  const res = await fetch(url, {
+    method: "DELETE",
+    credentials: "same-origin",
+    headers: { "x-bagu-csrf": token },
+  });
+  if (res.status === 403 && options?.retryOnCsrf !== false) {
+    const err = await parseErrorResponse(res);
+    if (
+      err.code === "MISSING_CSRF_TOKEN" ||
+      err.code === "INVALID_CSRF_TOKEN" ||
+      err.code === "EXPIRED_CSRF_TOKEN" ||
+      err.code === "MISSING_SESSION"
+    ) {
+      await ensureCsrfToken(true);
+      return apiDelete<T>(url, { retryOnCsrf: false });
+    }
+    throw err;
+  }
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+  return (await res.json()) as T;
+}

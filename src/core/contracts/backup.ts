@@ -3,7 +3,8 @@ import { CardRecordSchema, CardSnapshotRecordSchema, SkillRecordSchema } from ".
 import {
   AppSettingsRecordSchema, AssessmentRecordSchema, ExaminerMessageRecordSchema,
   FsrsReviewLogRecordSchema, FsrsStateRecordSchema, ObservationRecordSchema,
-  ReviewItemSchema, SessionRecordSchema, SyncMetaRecordSchema, WeaknessItemRecordSchema,
+  PersonalTakeawayRecordSchema, ReviewItemSchema, SessionRecordSchema,
+  SyncMetaRecordSchema, WeaknessItemRecordSchema,
 } from "./session";
 
 export const BackupSchema = z.strictObject({
@@ -22,6 +23,7 @@ export const BackupSchema = z.strictObject({
   messages: z.array(ExaminerMessageRecordSchema),
   assessments: z.array(AssessmentRecordSchema),
   weaknesses: z.array(WeaknessItemRecordSchema),
+  takeaways: z.array(PersonalTakeawayRecordSchema).optional(),
   syncMeta: z.array(SyncMetaRecordSchema),
 });
 export type WorkspaceBackup = z.infer<typeof BackupSchema>;

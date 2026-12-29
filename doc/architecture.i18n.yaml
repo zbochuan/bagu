@@ -6,8 +6,8 @@ pair:
   en: "doc/architecture.md"
   zh: "doc/architecture.zh.md"
 document:
-  en_sha256: "5a60b51e75d26c6dcea772ab499800e2b0266499089b8dfab806e77f6d8d7dd3"
-  zh_sha256: "fbd7a30cf1736a0e895ab568e9a133ae97b859d1e0371661e297084a30eccaae"
+  en_sha256: "8f89a886a5dfe7acbaf0d7919e5bef00fae26d858d7501403fa88e3218b8725c"
+  zh_sha256: "3b03a3ca6c636995893f42630caf89a0905023cfb69393c957afc3d1daaf9505"
 sections:
   - index: 0
     level: 1
@@ -25,20 +25,20 @@ sections:
     level: 2
     en_heading: "2. UI Pages Catalog"
     zh_heading: "2. 前端页面目录"
-    en_sha256: "200fbcc1fa392da41065f3ba31827c6bd050b3c56f8aae76f8664072459632f3"
-    zh_sha256: "8419104eccb5dd8b83b6641638d8021c7ff0fc1be4b123eeafbf25d30e001dc0"
+    en_sha256: "d309aaab2c838a6643ee78652db18a9eb4da6f8a0cbf764dd27e198e7c867848"
+    zh_sha256: "65baa3d8922bae09d4d7f5386da43e8cf46e6a2ae180c638f272284c02e99199"
   - index: 3
     level: 2
     en_heading: "3. BFF HTTP API Catalog"
     zh_heading: "3. BFF HTTP 接口目录"
-    en_sha256: "649254b45aa42347222514b6afb97ab1805e87f78b2710357aae59e7a83644ad"
-    zh_sha256: "b2b99db598337d23ffec2acc3e0ffba96efbb38544111747ae380564d88e33a1"
+    en_sha256: "13fe4523c12e632936084e2496223dcfbe1c77c6d260df549ee38c3c4026d872"
+    zh_sha256: "0074b3aaab785f7654d33e0d109622ba451df5dee7c635332d9840f722bc098d"
   - index: 4
     level: 2
     en_heading: "4. SQLite Persistence Schema Catalog"
     zh_heading: "4. SQLite 持久化表结构目录"
-    en_sha256: "228239b1bed96985b909697c252a71c77a84df531f0db7864b70020b868d5946"
-    zh_sha256: "c4c24cc75e23a6e88ae375229105bbc25679d818d731fe96a20cf536188e54f5"
+    en_sha256: "124d8d1fe5258c8c1baf1d2fc573ecec2db7935013e8235e675af9c3f3684cb0"
+    zh_sha256: "a61ff93b8682f82f4ee281acc7f83dfb267e8b8751be9342fa1387515c007375"
   - index: 5
     level: 2
     en_heading: "5. Bundled Content Pack Inventory"

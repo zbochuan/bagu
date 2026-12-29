@@ -7,10 +7,10 @@ The **session-and-scheduling** subsystem governs attempt state transitions, opti
 ## 1. Owned Source Scope
 
 - **Core Contracts & Ports**: `src/core/contracts/common.ts`, `src/core/contracts/session.ts`, `src/core/contracts/backup.ts`, `src/core/ports.ts`
-- **Domain Engines**: `src/core/session/fsm.ts`, `src/core/session/bagu-prompt.ts`, `src/core/session/redo.ts`, `src/core/scheduling/policy.ts`
+- **Domain Engines**: `src/core/session/fsm.ts`, `src/core/session/bagu-prompt.ts`, `src/core/session/redo.ts`, `src/core/scheduling/policy.ts`, `src/core/cram.ts`
 - **Application Services**: `src/application/sessions.ts`, `src/application/execution.ts`, `src/application/completion.ts`, `src/application/queries.ts`, `src/application/weakness-enrollment.ts`, `src/application/workspace.ts`, `src/application/container.ts`
-- **SQLite & FSRS Adapters**: `src/infrastructure/db/schema.ts`, `src/infrastructure/db/client.ts`, `src/infrastructure/db/repositories/unit-of-work.ts`, `src/infrastructure/db/repositories/backup.ts`, `src/infrastructure/fsrs/ts-fsrs-adapter.ts`
-- **BFF Endpoints**: `src/app/api/sessions/route.ts`, `src/app/api/sessions/[id]/discard/route.ts`, `src/app/api/sessions/[id]/scratchpad/route.ts`, `src/app/api/command-center/route.ts`, `src/app/api/history/route.ts`, `src/app/api/export/route.ts`, `src/app/api/import/route.ts`, `src/app/api/evidence/delete/route.ts`, `src/app/api/weaknesses/[id]/route.ts`, `src/app/api/weaknesses/enroll/route.ts`
+- **SQLite & FSRS Adapters**: `src/infrastructure/db/schema.ts`, `src/infrastructure/db/client.ts`, `src/infrastructure/db/repositories/unit-of-work.ts`, `src/infrastructure/db/repositories/takeaway-repository.ts`, `src/infrastructure/db/repositories/backup.ts`, `src/infrastructure/fsrs/ts-fsrs-adapter.ts`
+- **BFF Endpoints**: `src/app/api/sessions/route.ts`, `src/app/api/sessions/[id]/discard/route.ts`, `src/app/api/sessions/[id]/scratchpad/route.ts`, `src/app/api/command-center/route.ts`, `src/app/api/history/route.ts`, `src/app/api/takeaways/route.ts`, `src/app/api/export/route.ts`, `src/app/api/import/route.ts`, `src/app/api/evidence/delete/route.ts`, `src/app/api/weaknesses/[id]/route.ts`, `src/app/api/weaknesses/enroll/route.ts`
 
 ## 2. Authoritative Contracts
 
@@ -96,6 +96,7 @@ const BackupSchema = z.strictObject({
   messages: z.array(ExaminerMessageRecordSchema),
   assessments: z.array(AssessmentRecordSchema),
   weaknesses: z.array(WeaknessItemRecordSchema),
+  takeaways: z.array(PersonalTakeawayRecordSchema).optional(),
   syncMeta: z.array(SyncMetaRecordSchema),
 });
 type WorkspaceBackup = z.infer<typeof BackupSchema>;
@@ -111,6 +112,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 6. **Reference Answer Redaction & Redo Eligibility**: `sessionSnapshot` (`src/app/api/_lib/adapters.ts`) strips `reference_answer` in Practice mode until `canRevealReferenceAnswer` passes (same unlock gates as `canRevealSolution` or bagu checklist reveal). `shouldOfferRedoSession` (`src/core/session/redo.ts`) enables linked `parentSessionId` retries after give-up, solution exposure, or `partial`/`fail` rubric verdicts.
 7. **Atomic Weakness Enrollment & Progression**: `weakness-enrollment.ts` maps skills to matching 3-minute `syntax_drill` cards when available, idempotently creates or reuses `skill_task` `ReviewItem` rows (promoting `proposed` to `confirmed`), and lets `completeSession` enroll user-checked debrief sub-points while recording `weaknessTransitions` on `DebriefSummary` so `Confirmed → Improving → Resolved` progress persists across reloads.
 8. **Draft Awareness, Safe Discard & Queue Progression**: `listActiveDrafts()` surfaces every incomplete session (exposed via `GET /api/cards` as `activeDraftsByCardId`). `discardDraft()` (`POST /api/sessions/[id]/discard`) transactionally removes an incomplete session plus its observations and messages while refusing completed sessions or sessions with saved assessments/FSRS logs. Completed `getSessionDetail` responses include `latestReviewLog`, `queueProgress`, and `nextDue` to power Peak-End progression cards.
+9. **Personal Takeaways, Cram Mode & Backward-Compatible Backups**: One-line pitfall notes are persisted in `personal_takeaways` (`session_id` `ON DELETE SET NULL`, detached on `discardDraft`) via `takeaway-repository.ts` and `/api/takeaways` (`GET`/`POST`/`DELETE`), surviving raw evidence deletion and draft discard. `getHistory()` computes `cram` via `src/core/cram.ts` across all `Again`/`Hard` review logs (`listLogsByRatings`), `partial`/`fail` rubric assessments (resolved against each session's `snapshotDigest`, marking invalidated records `UNVERIFIABLE`), non-deleted `syntax_lookup` observations, and skill-scoped takeaways. `BackupSchema` marks `takeaways` optional so legacy backups without `takeaways` keep exact checksum verification and import cleanly.
 
 ## 4. Verified Usage Example
 

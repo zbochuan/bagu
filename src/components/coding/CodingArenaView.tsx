@@ -337,6 +337,7 @@ export function CodingArenaView({
           onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
           onComplete={(rating, manual, enroll) => void handleComplete(rating, manual, enroll)}
           onWeaknessUpdated={() => void refresh()}
+          onTakeawaysChanged={() => void refresh()}
           showRedo={canRedo}
           redoing={redoing}
           onRedo={() => void startRedoSession()}

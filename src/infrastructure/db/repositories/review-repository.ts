@@ -135,6 +135,14 @@ export class DrizzleReviewItemRepository implements ReviewItemRepository {
     return rows.map(mapReviewItemRow);
   }
 
+  async listAll(): Promise<ReviewItem[]> {
+    const rows = await this.db
+      .select()
+      .from(reviewItems)
+      .orderBy(asc(reviewItems.createdAt));
+    return rows.map(mapReviewItemRow);
+  }
+
   async upsert(item: ReviewItem): Promise<void> {
     await this.db
       .insert(reviewItems)

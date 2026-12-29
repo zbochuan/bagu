@@ -28,7 +28,7 @@
 | `/coding/[sessionId]` | `src/app/coding/[sessionId]/page.tsx` | CodeMirror 6 + Vim 编辑器、Python 运行结果、提示与复盘面板 |
 | `/drills` | `src/app/drills/page.tsx` | Python 与 NumPy 语法微操选题台 |
 | `/drills/[sessionId]` | `src/app/drills/[sessionId]/page.tsx` | 通过测试后无需强制追问的短时语法微操工作台 |
-| `/history` | `src/app/history/page.tsx` | 历史会话回看、原始证据清理与 FSRS 复习时间线 |
+| `/history` | `src/app/history/page.tsx` | 历史会话回看、考前冲刺错题本（Cram Mode）、原始证据清理与 FSRS 复习时间线 |
 | `/settings` | `src/app/settings/page.tsx` | 隐私策略、ChatGPT/Claude 订阅登录连接与整库 JSON 备份恢复 |
 
 ## 3. BFF HTTP 接口目录
@@ -66,12 +66,13 @@
 | `/api/settings` | `GET, POST` | 读取或更新工作区隐私策略、编辑器默认项与模型提供方配置 |
 | `/api/settings/test` | `POST` | 检测已配置模型提供方的连通性、鉴权状态与响应延迟 |
 | `/api/sync` | `POST` | 扫描 `content/` 并原子同步题卡、版本快照与能力索引 |
+| `/api/takeaways` | `DELETE, GET, POST` | 查询、保存或删除绑定题卡与原子能力的一句话避坑笔记 |
 | `/api/weaknesses/[id]` | `POST` | 确认、忽略或更新跟踪中的弱点项状态 |
 | `/api/weaknesses/enroll` | `POST` | 将考官建议的薄弱技能直接加入专项复习队列 |
 
 ## 4. SQLite 持久化表结构目录
 
-`src/infrastructure/db/schema.ts` 共定义 14 张 SQLite 数据表。任何表名或字段名在代码中增删改而未同步更新下表，或仅改下表而未同步修改 Schema，都会直接使 `pnpm run verify-doc-catalog` 失败。
+`src/infrastructure/db/schema.ts` 共定义 15 张 SQLite 数据表。任何表名或字段名在代码中增删改而未同步更新下表，或仅改下表而未同步修改 Schema，都会直接使 `pnpm run verify-doc-catalog` 失败。
 
 <!-- catalog:sqlite-tables -->
 | 数据表 | 字段列表 | 职责 |
@@ -88,6 +89,7 @@
 | `examiner_messages` | `id, session_id, stage, role, content, hint_tier, meta_json, created_at, deleted_at` | 会话内的多轮考官追问、用户回答与提示消息 |
 | `assessments` | `id, session_id, card_id, rubric_revision, criterion_id, skill_id, verdict, evidence_ids_json, assistance_used_json, confidence, rationale, evaluator_type, evaluator_model, prompt_version, required, evidence_invalidated, created_at` | 绑定会话内证据 ID 的逐项评分标准结论 |
 | `weakness_items` | `id, skill_id, task_key, title, description, status, evidence_count, distinct_attempt_count, severity_score, latest_session_id, supporting_assessment_ids_json, proposed_review_item_id, first_seen_at, last_seen_at, updated_at` | 驱动定向补强练习的长期能力薄弱项画像 |
+| `personal_takeaways` | `id, card_id, skill_id, session_id, note, created_at, updated_at` | 用户在复盘中沉淀、并在考前冲刺视图聚合展示的一句话避坑笔记 |
 | `app_settings` | `id, privacy_policy, default_mode, default_strictness, default_assist_level, retention_days, active_provider_id, providers_json, vim_enabled, updated_at` | 单例工作区偏好设置与模型提供方配置 |
 | `sync_meta` | `key, value, updated_at` | 内容同步元数据与清单指纹 |
 

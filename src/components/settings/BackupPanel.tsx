@@ -50,11 +50,13 @@ export function BackupPanel({ onRestore }: { onRestore: () => Promise<void> }) {
     setError("");
     try {
       await saveCurrentCopy();
-      const result = await apiPost<{ sessions: number; reviews: number }>("/api/import", {
+      const result = await apiPost<{ sessions: number; reviews: number; takeaways?: number }>("/api/import", {
         backup, replace: true,
       });
       setBackup(null);
-      setMessage(`Restored ${result.sessions} sessions and ${result.reviews} reviews. AI is offline until you reconnect.`);
+      setMessage(
+        `Restored ${result.sessions} sessions, ${result.reviews} reviews, and ${result.takeaways ?? 0} takeaways. AI is offline until you reconnect.`,
+      );
       await onRestore();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Restore failed.");
@@ -83,11 +85,11 @@ export function BackupPanel({ onRestore }: { onRestore: () => Promise<void> }) {
       </div>
       <p className="text-xs leading-relaxed text-fg-secondary">
         One unencrypted JSON file includes your code, drafts, answers, test runs, conversations,
-        grades, review schedule, weaknesses, settings and problem snapshots. Keep it private.
+        grades, review schedule, weaknesses, personal takeaways, settings and problem snapshots. Keep it private.
       </p>
       {backup && (
         <div className="space-y-3 rounded-lg border border-warn/40 p-4 text-xs">
-          <p>{new Date(backup.exportedAt).toLocaleString()} · {backup.cards.length} cards · {backup.sessions.length} sessions · {backup.messages.length} messages · {backup.fsrsReviewLogs.length} reviews</p>
+          <p>{new Date(backup.exportedAt).toLocaleString()} · {backup.cards.length} cards · {backup.sessions.length} sessions · {backup.messages.length} messages · {backup.fsrsReviewLogs.length} reviews · {backup.takeaways?.length ?? 0} takeaways</p>
           <p className="text-warn leading-relaxed">
             Restore replaces all local records and settings. Close other practice tabs first.
             A copy of the current workspace will download before replacement.

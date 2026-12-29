@@ -347,6 +347,30 @@ export const appSettings = sqliteTable("app_settings", {
   updatedAt: text("updated_at").notNull(),
 });
 
+export const personalTakeaways = sqliteTable(
+  "personal_takeaways",
+  {
+    id: text("id").primaryKey(),
+    cardId: text("card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "restrict" }),
+    skillId: text("skill_id").references(() => skills.id, {
+      onDelete: "restrict",
+    }),
+    sessionId: text("session_id").references(() => sessions.id, {
+      onDelete: "restrict",
+    }),
+    note: text("note").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_personal_takeaways_card_id").on(table.cardId),
+    index("idx_personal_takeaways_skill_id").on(table.skillId),
+    index("idx_personal_takeaways_session_id").on(table.sessionId),
+  ],
+);
+
 export const syncMeta = sqliteTable("sync_meta", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -366,6 +390,7 @@ export const schema = {
   examinerMessages,
   assessments,
   weaknessItems,
+  personalTakeaways,
   appSettings,
   syncMeta,
 };

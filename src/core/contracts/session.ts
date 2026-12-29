@@ -193,6 +193,17 @@ export const SyncMetaRecordSchema = z.object({
 });
 export type SyncMetaRecord = z.infer<typeof SyncMetaRecordSchema>;
 
+export const PersonalTakeawayRecordSchema = z.object({
+  id: z.string().min(1),
+  cardId: SafeIdentifierSchema,
+  skillId: SafeIdentifierSchema.nullable(),
+  sessionId: z.string().nullable(),
+  note: z.string().trim().min(1).max(280),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type PersonalTakeawayRecord = z.infer<typeof PersonalTakeawayRecordSchema>;
+
 export const InterviewFeedbackSchema = z.object({
   correctness: z.string(),
   independence: z.string(),

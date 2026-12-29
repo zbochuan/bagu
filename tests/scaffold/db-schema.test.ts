@@ -31,6 +31,7 @@ const EXPECTED_TABLES = [
   "examiner_messages",
   "assessments",
   "weakness_items",
+  "personal_takeaways",
   "app_settings",
   "sync_meta",
 ];

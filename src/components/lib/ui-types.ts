@@ -12,6 +12,7 @@ import type {
   FsrsStateRecord,
   HintTier,
   ObservationRecord,
+  PersonalTakeawayRecord,
   PrivacyPolicy,
   ReviewItem,
   RunnerResult,
@@ -20,6 +21,7 @@ import type {
   Strictness,
   WeaknessItemRecord,
 } from "@/core/contracts";
+import type { CramSheetData } from "@/core/cram";
 
 export interface DueQueueEntry {
   reviewItem: ReviewItem;
@@ -112,6 +114,7 @@ export interface SessionDetailData {
   latestRun: RunnerResult | null;
   latestRunObservationId: string | null;
   weaknesses: WeaknessItemRecord[];
+  takeaways: PersonalTakeawayRecord[];
   drillMatches: Record<string, { cardId: string; title: string; type: CardType }>;
   knownSkillIds: string[];
   privacyPolicy: PrivacyPolicy;
@@ -127,8 +130,10 @@ export interface HistoryData {
     reviewLog: FsrsReviewLogRecord | null;
   }>;
   weaknesses: WeaknessItemRecord[];
+  takeaways: PersonalTakeawayRecord[];
   fsrsLogs: FsrsReviewLogRecord[];
   transferMetric: TransferMetric;
+  cram: CramSheetData;
 }
 
 export interface ApiErrorShape {

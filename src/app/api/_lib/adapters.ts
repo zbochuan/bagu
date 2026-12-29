@@ -205,6 +205,7 @@ export function adaptSessionDetail(
     latestRun: latestRunInfo.result,
     latestRunObservationId: latestRunInfo.observationId,
     weaknesses: data.weaknesses,
+    takeaways: data.takeaways,
     drillMatches: data.drillMatches,
     knownSkillIds: data.knownSkillIds,
     privacyPolicy: opts.privacyPolicy,
@@ -253,7 +254,9 @@ export function adaptHistory(data: AppHistoryData): UiHistoryData {
       reviewLog: logBySession.get(entry.session.id) ?? null,
     })),
     weaknesses: data.weaknesses,
+    takeaways: data.takeaways,
     fsrsLogs: data.reviewLogs,
     transferMetric: adaptTransferMetric(data.transferMetric),
+    cram: data.cram,
   };
 }

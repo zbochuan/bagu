@@ -2,6 +2,7 @@ import { hot100 } from "@/core/hot100";
 import type { AssessmentRecord } from "@/core/contracts";
 import { canRevealSolution, computeCrashRecoveryState } from "@/core/session";
 import { computeTransferMetric, type TransferCheckRecord } from "@/core/assessment";
+import { buildCramSheet } from "@/core/cram";
 import { orderDueQueue, selectStarterExercise } from "@/core/scheduling";
 import type { RepositoryBundle } from "@/core/ports";
 import { ApplicationError } from "./errors";
@@ -228,10 +229,11 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         ...(debrief?.weaknessTransitions?.map((wt) => wt.skillId) ?? []),
         ...(reviewItem?.skillId ? [reviewItem.skillId] : []),
       ]);
-      const [allWeaknesses, allCards, allSkills] = await Promise.all([
+      const [allWeaknesses, allCards, allSkills, cardTakeaways] = await Promise.all([
         repos.weaknesses.list(),
         repos.cards.list(),
         repos.skills.list(),
+        repos.takeaways.list({ cardId: session.cardId }),
       ]);
       const weaknesses = allWeaknesses.filter(
         (w) =>
@@ -299,6 +301,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         assessments,
         debrief,
         weaknesses,
+        takeaways: cardTakeaways,
         drillMatches,
         knownSkillIds,
         solutionCodeVisible: revealAllowed
@@ -332,14 +335,29 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
 
     async getHistory(options?: { limit?: number }): Promise<HistoryData> {
       const limit = options?.limit ?? 50;
-      const [sessions, allCards, weaknesses, reviewLogs, transferMetric] =
-        await Promise.all([
-          repos.sessions.listRecent(limit),
-          repos.cards.list({ includeArchived: true }),
-          repos.weaknesses.list(),
-          repos.fsrs.listLogs({ limit: limit * 2 }),
-          computeWorkspaceTransferMetric(repos),
-        ]);
+      const [
+        sessions,
+        allCards,
+        weaknesses,
+        reviewLogs,
+        allReviewLogs,
+        allReviewItems,
+        allAssessments,
+        syntaxLookupObs,
+        takeaways,
+        transferMetric,
+      ] = await Promise.all([
+        repos.sessions.listRecent(limit),
+        repos.cards.list({ includeArchived: true }),
+        repos.weaknesses.list(),
+        repos.fsrs.listLogs({ limit: limit * 2 }),
+        repos.fsrs.listLogs({ limit: 10000 }),
+        repos.reviewItems.listAll(),
+        repos.assessments.listAll(),
+        repos.observations.listByEventType("syntax_lookup"),
+        repos.takeaways.list(),
+        computeWorkspaceTransferMetric(repos),
+      ]);
       const cardById = new Map(allCards.map((c) => [c.id, c]));
       const assessments: AssessmentRecord[] = [];
       const enrichedSessions: HistoryData["sessions"] = [];
@@ -356,12 +374,42 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         });
       }
 
+      // Resolve human-readable rubric criterion titles from active snapshots for cram mode.
+      const criterionTitles = new Map<string, string>();
+      const weakCardIds = new Set(
+        allAssessments
+          .filter((a) => a.verdict === "partial" || a.verdict === "fail")
+          .map((a) => a.cardId),
+      );
+      for (const cardId of weakCardIds) {
+        const card = cardById.get(cardId);
+        if (!card) continue;
+        const snap = await repos.snapshots.findByDigest(card.activeSnapshotDigest);
+        if (!snap) continue;
+        for (const crit of snap.payload.rubric) {
+          criterionTitles.set(`${cardId}::${crit.id}`, crit.title);
+        }
+      }
+
+      const cram = buildCramSheet({
+        generatedAt: clock.nowIso(),
+        cards: allCards,
+        reviewItems: allReviewItems,
+        reviewLogs: allReviewLogs,
+        assessments: allAssessments,
+        observations: syntaxLookupObs,
+        takeaways,
+        criterionTitles,
+      });
+
       return {
         sessions: enrichedSessions,
         assessments,
         weaknesses,
+        takeaways,
         reviewLogs,
         transferMetric,
+        cram,
       };
     },
 

@@ -223,6 +223,19 @@ const SCHEMA_STATEMENTS: string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS uq_weakness_items_skill_id ON weakness_items (skill_id)`,
   `CREATE INDEX IF NOT EXISTS idx_weakness_items_status ON weakness_items (status)`,
 
+  `CREATE TABLE IF NOT EXISTS personal_takeaways (
+    id TEXT PRIMARY KEY NOT NULL,
+    card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE RESTRICT,
+    skill_id TEXT REFERENCES skills(id) ON DELETE RESTRICT,
+    session_id TEXT REFERENCES sessions(id) ON DELETE RESTRICT,
+    note TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_personal_takeaways_card_id ON personal_takeaways (card_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_personal_takeaways_skill_id ON personal_takeaways (skill_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_personal_takeaways_session_id ON personal_takeaways (session_id)`,
+
   `CREATE TABLE IF NOT EXISTS app_settings (
     id TEXT PRIMARY KEY NOT NULL,
     privacy_policy TEXT NOT NULL DEFAULT 'local_only',

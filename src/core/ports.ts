@@ -14,7 +14,9 @@ import type {
   FsrsRating,
   FsrsReviewLogRecord,
   FsrsStateRecord,
+  ObservationEventType,
   ObservationRecord,
+  PersonalTakeawayRecord,
   PrivacyPolicy,
   ProviderConfig,
   ReviewItem,
@@ -120,6 +122,7 @@ export interface ReviewItemRepository {
   listByCardId(cardId: string): Promise<ReviewItem[]>;
   listDue(nowIso: string, limit?: number): Promise<Array<ReviewItem & { fsrsState: FsrsStateRecord }>>;
   listByStatus(status: ReviewItemStatus): Promise<ReviewItem[]>;
+  listAll(): Promise<ReviewItem[]>;
   upsert(item: ReviewItem): Promise<void>;
   updateStatus(id: string, status: ReviewItemStatus, updatedAt: string): Promise<void>;
   updateStatusForCard(cardId: string, status: ReviewItemStatus, updatedAt: string): Promise<void>;
@@ -159,6 +162,7 @@ export interface ObservationRepository {
     sessionId: string,
     options?: { includeDeleted?: boolean },
   ): Promise<ObservationRecord[]>;
+  listByEventType(eventType: ObservationEventType): Promise<ObservationRecord[]>;
   softDeleteBefore(cutoffIso: string): Promise<number>;
   softDeleteBySession(sessionId: string): Promise<number>;
   deleteBySession(sessionId: string): Promise<number>;
@@ -178,6 +182,7 @@ export interface AssessmentRepository {
   insertMany(assessments: AssessmentRecord[]): Promise<void>;
   listBySessionId(sessionId: string): Promise<AssessmentRecord[]>;
   listBySkillId(skillId: string): Promise<AssessmentRecord[]>;
+  listAll(): Promise<AssessmentRecord[]>;
   markEvidenceInvalidatedBySession(sessionId: string): Promise<void>;
 }
 
@@ -198,6 +203,17 @@ export interface SyncMetaRepository {
   set(key: string, value: string, updatedAt: string): Promise<void>;
 }
 
+export interface TakeawayRepository {
+  findById(id: string): Promise<PersonalTakeawayRecord | null>;
+  list(options?: {
+    cardId?: string;
+    skillId?: string;
+    sessionId?: string;
+  }): Promise<PersonalTakeawayRecord[]>;
+  upsert(item: PersonalTakeawayRecord): Promise<void>;
+  deleteById(id: string): Promise<boolean>;
+}
+
 export interface RepositoryBundle {
   backup: {
     read(exportedAt: string): Promise<WorkspaceBackup>;
@@ -213,6 +229,7 @@ export interface RepositoryBundle {
   messages: MessageRepository;
   assessments: AssessmentRepository;
   weaknesses: WeaknessRepository;
+  takeaways: TakeawayRepository;
   settings: SettingsRepository;
   syncMeta: SyncMetaRepository;
 }

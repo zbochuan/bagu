@@ -23,7 +23,11 @@ export async function POST(request: Request) {
     if (sha256Hex(canonicalizeJson(data)) !== checksum) return invalid();
     const { app } = await getAppContainer();
     await app.restoreWorkspaceData(data);
-    return Response.json({ sessions: data.sessions.length, reviews: data.fsrsReviewLogs.length });
+    return Response.json({
+      sessions: data.sessions.length,
+      reviews: data.fsrsReviewLogs.length,
+      takeaways: data.takeaways?.length ?? 0,
+    });
   } catch {
     return invalid();
   }

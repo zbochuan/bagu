@@ -351,6 +351,11 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               weaknesses={data.weaknesses}
               drillMatches={data.drillMatches}
               knownSkillIds={data.knownSkillIds}
+              cardId={data.card.id}
+              sessionId={session.id}
+              skillIds={data.card.skillIds}
+              takeaways={data.takeaways}
+              onTakeawaysChanged={() => void refresh()}
               onWeaknessUpdated={() => void refresh()}
               onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
               onComplete={(rating, manual, enroll) => void handleComplete(rating, manual, enroll)}

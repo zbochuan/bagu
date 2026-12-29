@@ -48,6 +48,7 @@
         "src/core/ports.ts",
         "src/core/session/**",
         "src/core/scheduling/**",
+        "src/core/cram.ts",
         "src/application/completion.ts",
         "src/application/container.ts",
         "src/application/context.ts",
@@ -70,6 +71,7 @@
         "src/app/api/history/**",
         "src/app/api/import/**",
         "src/app/api/sessions/**",
+        "src/app/api/takeaways/**",
         "src/app/api/weaknesses/**"
       ],
       "excludeGlobs": []
