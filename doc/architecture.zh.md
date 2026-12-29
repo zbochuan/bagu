@@ -60,6 +60,7 @@
 | `/api/sessions/[id]/pause` | `POST` | 将活跃会话切换至 `PAUSED` 并保存 `paused_from_stage` |
 | `/api/sessions/[id]/resume` | `POST` | 将 `PAUSED` 会话恢复至暂停前阶段 |
 | `/api/sessions/[id]/run` | `POST` | 在受控 Python 运行器中针对题卡用例执行提交代码 |
+| `/api/sessions/[id]/scratchpad` | `POST` | 在受控 Python 运行器中执行不计分的自定义试跑片段以查看 stdout 与中间张量维度 |
 | `/api/settings` | `GET, POST` | 读取或更新工作区隐私策略、编辑器默认项与模型提供方配置 |
 | `/api/sync` | `POST` | 扫描 `content/` 并原子同步题卡、版本快照与能力索引 |
 | `/api/weaknesses/[id]` | `POST` | 确认、忽略或更新跟踪中的弱点项状态 |

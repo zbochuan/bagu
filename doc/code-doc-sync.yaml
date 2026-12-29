@@ -2,8 +2,8 @@
 # Do not edit manually. Update paired code and bilingual docs together, then re-stamp.
 version: 1
 architecture_docs:
-  doc/architecture.md: d4c0b2abefe59611b42a5605c78e3700c4157c1ab19ce0f376e6054850ceca5f
-  doc/architecture.zh.md: 4df8c915a6ea0d196a8f43f115bf91282e8cc08ab53625d23196157858f0c442
+  doc/architecture.md: 49460dfd2282e6b6619ffd592f247a1a789c27d51a762e7b03e9e2cef32abf66
+  doc/architecture.zh.md: 19a5e93a9cfb1a349bbc7ed874ccdc9bc622222b7e0a20881063e155855e89ca
 subsystems:
   content-and-cards:
     doc_aggregate_sha256: a9c81d5acb7fc8c8eea5aafae4be7c1e5fb2e04efbbd290f890449f26d12ebba
@@ -30,11 +30,11 @@ subsystems:
       src/infrastructure/content/snapshot-resolver.ts: 04ab1d86937f402e167d78829b469435150c9964ea9688aa7103594e8d930456
       src/infrastructure/content/sync.ts: b8f6fc9443ffb7cbadc1aff2f8204374c97a2168370c6e7914a3319a513b6d7b
   session-and-scheduling:
-    doc_aggregate_sha256: 664317672a442655233fc74d8653edb82f4dd151786803b9230738e65cdca07e
-    code_aggregate_sha256: bdab25f238616492d2e7bfd8a10c88d0a8f118433c99c3afa2545d69bedd5771
+    doc_aggregate_sha256: 9f0427d785bc1a7345fe76f2b3b06d6d69ee20c1c8511f5aef9d7eb0df81dfd6
+    code_aggregate_sha256: 0259be4aea80bf764f195508aff0c9c2dae2a9bd4a8b5c91c979caa3e9840706
     docs:
-      doc/subsystems/session-and-scheduling.md: 920c65df16125f203abb5c69932ffb4f213f3abff1853f7a6e2ba5e8765e6966
-      doc/subsystems/session-and-scheduling.zh.md: bc699e71541ac395eb7bea6dbbd7a38ce0f8586e907a1247c32226e21a649b41
+      doc/subsystems/session-and-scheduling.md: f23d8dd49013a13e63581cb3d70724696f4d51a9f0215f11d88b2151cbcbcb36
+      doc/subsystems/session-and-scheduling.zh.md: 596734bc9dc452619d920b7d288a7e4bea7267feb0ea251d6d7103439a0cbf0a
     code:
       src/app/api/_lib/adapters.ts: 47de487e1a6c651aa0a25332a5d4a04bac3b3fcfb1c7e8c0737ea10e2f25b647
       src/app/api/command-center/route.ts: 0a1100d01d43a79f5aac3819dca601acc848f6784ff86f5ee99cf0219cc06cf5
@@ -53,6 +53,7 @@ subsystems:
       src/app/api/sessions/[id]/resume/route.ts: 826d81b347ab37238f895e5f521080870ccf740bacf948024713b3205cefc38c
       src/app/api/sessions/[id]/route.ts: 06cb1508c1985db3efbe20f721ba86bfc29949cf1b5cff0506a71e6cdb6cc4b2
       src/app/api/sessions/[id]/run/route.ts: 22851de2ba2dc23bb15e3a184e2ea9f463001ace7640aff81255c33eb3b1ea56
+      src/app/api/sessions/[id]/scratchpad/route.ts: 43d61e4660f11e04d425084e2fbd6cfc814a07df38ece26d668f23267db41baf
       src/app/api/sessions/route.ts: e0609c96208191b2eb973702ddd81c23be026811d86050281037a33e33f6423e
       src/app/api/weaknesses/[id]/route.ts: b8f97f44bd22f429e430e1a39a5063c11d9302b3a9a87ddebe3f482050605e07
       src/application/completion.ts: a1b51e874863d618a77a554cd7fea40b91fda4b4e462a165321e85b1516d968b
@@ -152,17 +153,17 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: a469ea8b9a5fe6ec83bc8dfa96e25978f31494eebfb9d5dff53478e5de452e63
   web-arenas:
-    doc_aggregate_sha256: 8fdbfc798ffedc76b112c68fa17c7483305892aebdd304ad5eb2e712fe50128b
-    code_aggregate_sha256: 3da2e6fac3c91f9d3b3c2ba10f87f284ffa15e6a17e6b90cfe6bb03f50075d59
+    doc_aggregate_sha256: 05478d2f5c6eefbd535b45f4590a6d53d5993293ed1827eddcfe5cf5302cec6c
+    code_aggregate_sha256: 0acff62554d532003dcd177a93830b648e0c9a1cc502e28c29e39336579ea901
     docs:
-      doc/subsystems/web-arenas.md: f250c622a3bcaa2386b8faa18cf0cfbdd18c2a1861f921494fdcd38247a776d6
-      doc/subsystems/web-arenas.zh.md: bbd9f9737f0222c57a9ae706edfe5a89285fe33612817c23890ee31c0222d20c
+      doc/subsystems/web-arenas.md: 31a1a34f281e43853ec76652af548625a9d8a8047ee04e30dfda242589514623
+      doc/subsystems/web-arenas.zh.md: 6d55d4cab0065f8097a42f32314d2ea70078d5da68842bfcee0e5f1f9461bb06
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
       src/app/bagu/page.tsx: 44e737a08bc337ffc981355e063004fabb34440dc1873fdb4f982eae5100203a
       src/app/coding/[sessionId]/page.tsx: db2e0efb3895e077484cd1a70d3988c104e0c9c9410d8608ff4746f79720787a
-      src/app/coding/page.tsx: 835c03d373488d22cde78474e4849fb41016166adf274be5bb8db23245f6564a
+      src/app/coding/page.tsx: 212a8ee606a5333a5bad6e39c07594f00155947c1316c4bae4c84f89b1c1eb5b
       src/app/drills/[sessionId]/page.tsx: fab374cae756933b520fb62e42458dcdbd57cb8d1f821ad465bbf5e61cc9263d
       src/app/drills/page.tsx: 4bb342edb4939220c7b9bd76b57af55ee252d2c729001ab3a34242aed90b2926
       src/app/globals.css: f49016f302d32b3803e63533d5d7b1bc1750f063ca5b88c5b6a5d9980561071e
@@ -171,12 +172,22 @@ subsystems:
       src/app/page.tsx: 1d85fe290f1233142be5868506f9d776d2ea3dc655fc909e3856938576a7c3f6
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
       src/components/bagu/BaguArenaView.tsx: fcea85549505c2e3c2e7a1a17072dbd88b0b030505d2acd15e638363a080cc2c
-      src/components/coding/ArenaCardPicker.tsx: 5fcc399aa3d9e1d8b80b4fd6dec0fa6b47db91b737a44ae0888caafa7093bde6
+      src/components/coding/ArenaCardPicker.tsx: a8fc082c941924b036f8671c197f6b73c738e56c85a948ae4da696fc55a12fad
       src/components/coding/CheatsheetDrawer.tsx: a90262dd9c6b9839a0a4b10407f547c145806865da702b90cc774fc34a7e5c2d
-      src/components/coding/CodingArenaView.tsx: 00facefdceb65f48a1a943833e8fc246ec37329cddc457b5ba3f51fe398b5031
+      src/components/coding/CodingArenaView.tsx: ec92a73fa2fd1b80f6b76455238beabca465c90cf4fbd93aeabaf2500368ad30
+      src/components/coding/CodingToolbar.tsx: 8e1908fc9b1d44a3a4f318d95f77cfdd229eda4dcd8992cb14d5b4a32e8ceb08
       src/components/coding/DebriefPanel.tsx: f848383322ec5e815c6bf562a5399ee0570e54e5232db54bb75fe1ac8d4ce22e
-      src/components/coding/ProblemPanel.tsx: e7ccd14d8889155fc9c9c1c7321201f0fe6b8635177bb140f54ce38b7566a23e
+      src/components/coding/EditorOnboardingBanner.tsx: c094876aa62f9ae03c9e9e59ff90341380b536baf7413917b304cb0f13d4b8a0
+      src/components/coding/ExaminerPane.tsx: 30f950de3c4ba394e313167d8daa1fd80f1bf27f67ddd1b865d6357c0b9df7d1
+      src/components/coding/PreCodingAlignmentStrip.tsx: 9b7f3b27b53d02d29cf3ed800496dc93ea47a298e4993def93edc7030f3828a8
+      src/components/coding/ProblemPanel.tsx: 20dcbb0dec90b8c175fc373b9a1dd77405b85d5840a6fe3c36549b03aa4a8ec5
       src/components/coding/RatingPanel.tsx: 7c3177bb614a63e1f3ad1517256edea8cadd09534bb770f2823f978d255ee71a
+      src/components/coding/ScratchpadPanel.tsx: 65e4af61127f3c6fa7555cb70df66d4688b5a2166001160a235b5920b6e62696
+      src/components/coding/TestCaseViews.tsx: 51b958025847c12f843b9b178c99018b0f7b60413951b17dbaf9a8c147ca9f97
+      src/components/coding/editor-preferences.ts: 1773dea0f662d91d99a00e1887b6300526cd9a919067edf7b9b382a248843a6e
+      src/components/coding/scratchpad-runner.ts: e4f8bec5b425d07fb661d84046d1e6a76470af7f638e972ea98717b5a2ec8bd9
+      src/components/coding/scratchpad-snippet.ts: c2d87afad8b73a95c33de30d91c0506657edc2b284564fc69f0ed8ad81678910
+      src/components/coding/test-case-metadata.ts: 2158acb2b8957d6059c4f709e67312e0d0291d3f0f10ec335090eeb840a4d83c
       src/components/command-center/CommandCenterView.tsx: 77d1c555361fc889f569a1664487e0098bee3d127de20cdb643d7a0807677da9
       src/components/command-center/PracticeHistory.tsx: ec8e5dc5b412f34b919f33a80be02c60f19b4e0478e8b8c862c3e02fce9b0a60
       src/components/editor/CodeEditor.tsx: 21d15e39c415c75acfdb0f442d5ebc4056046649eb7c30ef54e98ccb0bd728d0

@@ -10,7 +10,7 @@ The **session-and-scheduling** subsystem governs attempt state transitions, opti
 - **Domain Engines**: `src/core/session/fsm.ts`, `src/core/scheduling/policy.ts`
 - **Application Services**: `src/application/sessions.ts`, `src/application/execution.ts`, `src/application/completion.ts`, `src/application/queries.ts`, `src/application/workspace.ts`, `src/application/container.ts`
 - **SQLite & FSRS Adapters**: `src/infrastructure/db/schema.ts`, `src/infrastructure/db/client.ts`, `src/infrastructure/db/repositories/unit-of-work.ts`, `src/infrastructure/db/repositories/backup.ts`, `src/infrastructure/fsrs/ts-fsrs-adapter.ts`
-- **BFF Endpoints**: `src/app/api/sessions/route.ts`, `src/app/api/command-center/route.ts`, `src/app/api/history/route.ts`, `src/app/api/export/route.ts`, `src/app/api/import/route.ts`, `src/app/api/evidence/delete/route.ts`, `src/app/api/weaknesses/[id]/route.ts`
+- **BFF Endpoints**: `src/app/api/sessions/route.ts`, `src/app/api/sessions/[id]/scratchpad/route.ts`, `src/app/api/command-center/route.ts`, `src/app/api/history/route.ts`, `src/app/api/export/route.ts`, `src/app/api/import/route.ts`, `src/app/api/evidence/delete/route.ts`, `src/app/api/weaknesses/[id]/route.ts`
 
 ## 2. Authoritative Contracts
 
@@ -106,6 +106,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 1. **Optimistic Concurrency & Async Freshness**: Every session mutation increments `sessions.version`. Out-of-transaction runner and assistant calls pin `(pending_operation_id, version)` and discard stale replies.
 2. **Idempotent Single-Shot Completion**: `completeSession` runs inside `UnitOfWorkPort.runInTransaction`. `uq_fsrs_review_logs_session_item` guarantees at most one FSRS update per `(session_id, review_item_id)`. Learning Mode and solution-exposed attempts guard recall upgrades via `evaluateRatingPolicy` in `src/core/scheduling/policy.ts`.
 3. **Atomic Full-Workspace Backup**: Export emits `bagu-workspace` v1 JSON including card snapshots; import validates referential integrity, resets active cloud assistant connections to `local_only`, and swaps all tables in one SQLite transaction.
+4. **Ungraded Scratchpad Isolation**: `POST /api/sessions/[id]/scratchpad` verifies the session exists and delegates custom Python snippets to the supervised `RunnerPort` without advancing session stages, inserting observations, or mutating FSRS state.
 
 ## 4. Verified Usage Example
 

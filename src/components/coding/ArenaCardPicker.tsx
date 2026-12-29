@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Play, RefreshCw, Search } from "lucide-react";
 import type {
+  AppSettingsRecord,
   AssistLevel,
   CardRecord,
   CardType,
@@ -20,6 +21,7 @@ export interface ArenaCardPickerProps {
   subtitle: string;
   cardTypes: CardType[];
   defaultAssistLevel?: AssistLevel;
+  useSavedAssistDefault?: boolean;
   showAssistPicker?: boolean;
   showStrictnessPicker?: boolean;
 }
@@ -29,6 +31,7 @@ export function ArenaCardPicker({
   subtitle,
   cardTypes,
   defaultAssistLevel = "L2",
+  useSavedAssistDefault = false,
   showAssistPicker = true,
   showStrictnessPicker = false,
 }: ArenaCardPickerProps) {
@@ -46,6 +49,23 @@ export function ArenaCardPicker({
   const [mode, setMode] = useState<SessionMode>("practice");
   const [strictness, setStrictness] = useState<Strictness>("standard");
   const [assistLevel, setAssistLevel] = useState<AssistLevel>(defaultAssistLevel);
+  const userPickedAssistRef = useRef(false);
+
+  useEffect(() => {
+    if (!useSavedAssistDefault) return;
+    let active = true;
+    apiGet<AppSettingsRecord>("/api/settings")
+      .then((settings) => {
+        if (!active || userPickedAssistRef.current) return;
+        setAssistLevel(settings.defaultAssistLevel);
+      })
+      .catch(() => {
+        // keep page default when settings cannot be loaded
+      });
+    return () => {
+      active = false;
+    };
+  }, [useSavedAssistDefault]);
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
 
@@ -161,7 +181,10 @@ export function ArenaCardPicker({
                 <button
                   key={lvl}
                   type="button"
-                  onClick={() => setAssistLevel(lvl)}
+                  onClick={() => {
+                    userPickedAssistRef.current = true;
+                    setAssistLevel(lvl);
+                  }}
                   className={`rounded px-2 py-1 font-mono text-xs transition-colors ${
                     assistLevel === lvl
                       ? "bg-accent/20 text-accent-hover"
