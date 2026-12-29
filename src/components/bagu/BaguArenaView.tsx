@@ -38,7 +38,7 @@ import { usePracticeSession } from "@/components/lib/usePracticeSession";
 import { useStartRelatedSession } from "@/components/lib/useStartRelatedSession";
 
 export function BaguArenaView({ sessionId }: { sessionId: string }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const {
     data, draft, edit, command, error, loading, busy, progress, sending, hintLoading, evaluating,
     completing, submit: handleSubmitAnswer, handleHint, handlePauseResume,
@@ -375,7 +375,9 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
                 Ready to test unassisted recall?
               </div>
               <p className="text-xs text-fg-secondary">
-                Starts a fresh Practice session for this card with the reference answer, outline, and checklist hidden.
+                {locale === "zh"
+                  ? "合上参考 · 开始盲测检验：为本题创建全新的练习会话，重新隐藏参考答案、大纲与清单。"
+                  : "Starts a fresh Practice session for this card with the reference answer, outline, and checklist hidden."}
               </p>
             </div>
             <button

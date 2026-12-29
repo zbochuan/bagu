@@ -80,6 +80,7 @@ export function DebriefRedoBanner({
   redoing: boolean;
   onRedo: () => void;
 }) {
+  const { locale } = useLocale();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warn/35 bg-warn/10 px-4 py-3">
       <div className="space-y-0.5 min-w-0">
@@ -87,7 +88,9 @@ export function DebriefRedoBanner({
           Strike while it&apos;s fresh — lock in the fix
         </div>
         <p className="text-[11px] text-fg-secondary">
-          Opens a linked Practice retry with reference answers hidden again.
+          {locale === "zh"
+            ? "遮住答案 · 趁热重来：开启关联的练习重试会话，再次隐藏参考答案。"
+            : "Opens a linked Practice retry with reference answers hidden again."}
         </p>
       </div>
       <button

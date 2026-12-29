@@ -240,7 +240,7 @@ const DOMAIN_LABELS: Record<string, string> = {
 export function formatDomainLabel(domain: string): string {
   const key = domain.trim().toLowerCase();
   if (!key) return "";
-  if (DOMAIN_LABELS[key]) return DOMAIN_LABELS[key];
+  if (Object.hasOwn(DOMAIN_LABELS, key)) return DOMAIN_LABELS[key]!;
   return key
     .split(/[_-]+/)
     .filter(Boolean)

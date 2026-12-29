@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { HintTier } from "@/core/contracts";
+import { useLocale } from "@/components/lib/i18n";
 import {
   BULLET_SCHEMA_SLOTS,
   EMPTY_BULLET_SCHEMA,
@@ -67,6 +68,7 @@ export function BaguAnswerComposer({
   onGiveUp,
   placeholder,
 }: BaguAnswerComposerProps) {
+  const { locale } = useLocale();
   const [composerMode, setComposerMode] = useState<BaguComposerMode>(() =>
     parseBulletSchema(answer) ? "schema" : "freeform",
   );
@@ -360,7 +362,9 @@ export function BaguAnswerComposer({
                     <span className="mr-1 font-mono text-accent-cyan">{slot.badge}</span>
                     {slot.label}
                   </span>
-                  <span className="text-[10px] text-fg-muted">{slot.zhLabel}</span>
+                  {locale === "zh" ? (
+                    <span className="text-[10px] text-fg-muted">{slot.zhLabel}</span>
+                  ) : null}
                 </div>
                 <textarea
                   rows={slot.key === "mechanism" ? 3 : 2}
