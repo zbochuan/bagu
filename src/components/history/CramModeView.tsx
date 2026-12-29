@@ -150,7 +150,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter cards, skills, notes..."
-              className="w-full rounded-md border border-border-subtle bg-canvas pl-8 pr-3 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-border-subtle bg-canvas pl-8 pr-3 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
             />
           </div>
           <span className="font-mono text-xs text-fg-muted">
@@ -185,7 +185,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
           <button
             type="button"
             onClick={handleExportMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover"
             title="Export portable Markdown study sheet (shortcut: m)"
           >
             <Download className="h-3.5 w-3.5" />
@@ -294,7 +294,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                       <AssessmentVerdictBadge verdict={c.latestVerdict} />
                       {c.evidenceInvalidated || c.invalidatedCount > 0 ? (
                         <span
-                          className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[9px] text-warn"
+                          className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn"
                           title="Raw evidence was deleted for one or more attempts"
                         >
                           UNVERIFIABLE

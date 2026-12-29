@@ -325,7 +325,7 @@ export function ArenaCardPicker({
             onClick={() => setIntakeOpen(true)}
             className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
               isBagu
-                ? "bg-accent text-white hover:bg-accent-hover"
+                ? "bg-accent text-white hover:bg-accent-bg-hover"
                 : "border border-border-subtle bg-surface text-fg-secondary hover:bg-hover hover:text-fg-primary"
             }`}
           >
@@ -462,7 +462,7 @@ export function ArenaCardPicker({
               type="button"
               onClick={() => void handleSync()}
               disabled={syncing}
-              className="inline-flex items-center gap-2 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
               Sync content/ directory

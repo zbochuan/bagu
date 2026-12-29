@@ -435,7 +435,7 @@ export function HistoryView() {
                         <span className="text-fg-secondary">{formatSkillLabel(a.criterionId)}</span>
                         <AssessmentVerdictBadge verdict={a.verdict} />
                         {a.evidenceInvalidated ? (
-                          <span className="font-mono text-[9px] text-warn" title="Raw evidence deleted">
+                          <span className="font-mono text-xs text-warn" title="Raw evidence deleted">
                             {locale === "zh" ? "待复核" : "UNVERIFIED"}
                           </span>
                         ) : null}

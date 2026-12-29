@@ -332,7 +332,7 @@ export function BaguAnswerComposer({
             placeholder ??
             "Write your explanation in plain text or switch to Bullet Schema / Voice. Reference answers stay withheld until grilling finishes (2–4 probes)."
           }
-          className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none disabled:opacity-50"
+          className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none disabled:opacity-50"
         />
       ) : (
         <div className="space-y-2">
@@ -433,7 +433,7 @@ export function BaguAnswerComposer({
         <button
           type="submit"
           disabled={sending || isPaused || (!answer.trim() && !voice.isListening) || (!voice.isListening && Boolean(voice.interimText))}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50"
         >
           {sending || submitAfterDictation ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
           {voice.isListening ? "Finish & Submit" : submitAfterDictation ? "Finalizing…" : "Submit Answer"}

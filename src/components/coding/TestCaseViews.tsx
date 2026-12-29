@@ -36,13 +36,13 @@ function MismatchDiffCard({ diff }: { diff: MismatchDiffEntry }) {
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <div className="rounded border border-pass/25 bg-pass/10 px-2 py-1 min-w-0">
-          <div className="text-[9px] uppercase tracking-wider text-pass/80">
+          <div className="text-xs uppercase tracking-wider text-pass/80">
             Expected
           </div>
           <div className="break-all text-pass font-medium">{diff.expected}</div>
         </div>
         <div className="rounded border border-fail/30 bg-fail/10 px-2 py-1 min-w-0">
-          <div className="text-[9px] uppercase tracking-wider text-fail/80">
+          <div className="text-xs uppercase tracking-wider text-fail/80">
             Actual
           </div>
           <div className="break-all text-fail font-medium">{diff.actual}</div>
@@ -116,7 +116,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
 
             {inputs.length > 0 ? (
               <div className="space-y-1">
-                <div className="font-mono text-[9px] uppercase tracking-wider text-fg-muted">
+                <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
                   Inputs
                 </div>
                 <div className="rounded border border-border-subtle/80 bg-[#0d0d10] divide-y divide-border-subtle/60">
@@ -152,7 +152,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
             {expected ? (
               <div className="flex flex-wrap items-baseline justify-between gap-2 rounded border border-pass/20 bg-pass/5 px-2 py-1 font-mono text-xs">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-pass/90 uppercase text-[9px] tracking-wider">
+                  <span className="text-pass/90 uppercase text-xs tracking-wider">
                     Expected
                   </span>
                   {expected.shape ? (
@@ -171,7 +171,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
               {criteria.map((c) => (
                 <span
                   key={c}
-                  className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[9px] text-fg-muted"
+                  className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-xs text-fg-muted"
                 >
                   {c}
                 </span>

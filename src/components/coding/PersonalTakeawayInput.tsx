@@ -96,7 +96,7 @@ export function PersonalTakeawayInput({
             aria-label="Associate takeaway with skill"
             value={selectedSkillId}
             onChange={(e) => setSelectedSkillId(e.target.value)}
-            className="rounded border border-border-subtle bg-surface px-2 py-1.5 font-mono text-xs text-accent-cyan focus:border-accent focus:outline-none sm:max-w-[180px]"
+            className="rounded border border-border-subtle bg-surface px-2 py-1.5 font-mono text-xs text-accent-cyan focus:border-accent-focus focus:outline-none sm:max-w-[180px]"
           >
             <option value="">Whole card</option>
             {uniqueSkills.map((sid) => (
@@ -119,7 +119,7 @@ export function PersonalTakeawayInput({
             }
           }}
           placeholder="e.g. Guard all-masked softmax rows to prevent NaN..."
-          className="flex-1 min-w-0 rounded border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+          className="flex-1 min-w-0 rounded border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
         />
 
         <button

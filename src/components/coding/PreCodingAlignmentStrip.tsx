@@ -74,8 +74,8 @@ export function PreCodingAlignmentStrip({
                 .join(" · ")}
             </span>
           ) : !open ? (
-            <span className="truncate text-xs text-fg-muted ml-1 hidden md:inline">
-              Jot down tensor shape chain &amp; complexity before coding
+            <span className="text-xs text-fg-muted ml-1 hidden md:inline leading-snug text-left">
+              Note shape chain &amp; complexity
             </span>
           ) : null}
         </div>
@@ -96,7 +96,7 @@ export function PreCodingAlignmentStrip({
               value={alignment.shapeChain}
               onChange={(e) => update({ shapeChain: e.target.value })}
               placeholder="(B,H,Sq,dk) @ (B,H,dk,Sk) -> (B,H,Sq,Sk) -> (B,H,Sq,dv)"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
           <label className="sm:col-span-3 block space-y-0.5">
@@ -109,7 +109,7 @@ export function PreCodingAlignmentStrip({
               value={alignment.timeComplexity}
               onChange={(e) => update({ timeComplexity: e.target.value })}
               placeholder="O(B·H·Sq·Sk·dk)"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
           <label className="sm:col-span-3 block space-y-0.5">
@@ -122,7 +122,7 @@ export function PreCodingAlignmentStrip({
               value={alignment.spaceComplexity}
               onChange={(e) => update({ spaceComplexity: e.target.value })}
               placeholder="O(B·H·Sq·Sk)"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
           <label className="sm:col-span-12 block space-y-0.5">
@@ -135,7 +135,7 @@ export function PreCodingAlignmentStrip({
               value={alignment.edgeCases}
               onChange={(e) => update({ edgeCases: e.target.value })}
               placeholder="e.g. subtract row-wise max before exp, handle bool/additive mask broadcast"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
         </div>

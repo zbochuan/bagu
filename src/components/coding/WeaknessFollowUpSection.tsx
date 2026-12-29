@@ -168,7 +168,7 @@ export function WeaknessFollowUpSection({
                   <span className="font-medium text-fg-primary">{item.title}</span>
                   <div className="flex items-center gap-1.5">
                     {item.verdict ? (
-                      <span className="rounded border border-warn/35 bg-warn/10 px-1 py-0.2 font-mono text-[9px] uppercase text-warn">
+                      <span className="rounded border border-warn/35 bg-warn/10 px-1 py-0.2 font-mono text-xs uppercase text-warn">
                         {item.verdict}
                       </span>
                     ) : null}

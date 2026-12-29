@@ -34,7 +34,7 @@ export function DebriefFeedbackGrid({
           {key === "expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
             <div className="mb-1.5 flex flex-wrap items-center gap-1">
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                   expressionAnalysis.conclusionFirst
                     ? "border-pass/35 bg-pass/10 text-pass"
                     : "border-warn/35 bg-warn/10 text-warn"
@@ -43,7 +43,7 @@ export function DebriefFeedbackGrid({
                 {expressionAnalysis.conclusionFirst ? "Conclusion-first" : "Lead w/ conclusion"}
               </span>
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                   expressionAnalysis.hasClearHierarchy
                     ? "border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan"
                     : "border-warn/35 bg-warn/10 text-warn"
@@ -52,7 +52,7 @@ export function DebriefFeedbackGrid({
                 {expressionAnalysis.hasClearHierarchy ? "Clear hierarchy" : "Add structure"}
               </span>
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                   expressionAnalysis.concisenessStatus === "balanced"
                     ? "border-pass/35 bg-pass/10 text-pass"
                     : expressionAnalysis.concisenessStatus === "rambling"

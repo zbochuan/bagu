@@ -105,7 +105,7 @@ export function ArenaCardItem({
             <CardTypeBadge type={card.type} />
             <DifficultyBadge difficulty={card.difficulty} />
             {activeDraft ? (
-              <span className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-accent-hover whitespace-nowrap">
+              <span className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-xs uppercase text-accent-hover whitespace-nowrap">
                 Draft · {formatStageLabel(activeDraft.stage)}
                 {activeDraft.count > 1 ? ` ×${activeDraft.count}` : ""}
               </span>
@@ -150,7 +150,7 @@ export function ArenaCardItem({
           {activeDraft ? (
             <Link
               href={cardTypeRoute(card.type, activeDraft.sessionId)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover transition-colors"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover transition-colors"
             >
               <Play className="h-3 w-3" />
               Resume Draft

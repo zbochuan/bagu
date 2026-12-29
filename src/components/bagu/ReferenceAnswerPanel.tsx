@@ -150,7 +150,7 @@ export function ReferenceAnswerPanel({
                     <div className="flex items-start gap-2 rounded-md border border-fail/25 bg-fail/5 px-3 py-2">
                       <AlertTriangle className="h-3.5 w-3.5 text-fail mt-0.5 shrink-0" />
                       <div className="min-w-0">
-                        <div className="font-mono text-[9px] uppercase tracking-wider text-fail mb-0.5">
+                        <div className="font-mono text-xs uppercase tracking-wider text-fail mb-0.5">
                           Avoid Saying
                         </div>
                         <p className="text-xs text-fg-secondary leading-relaxed">
@@ -161,7 +161,7 @@ export function ReferenceAnswerPanel({
                     <div className="flex items-start gap-2 rounded-md border border-pass/25 bg-pass/5 px-3 py-2">
                       <CheckCircle2 className="h-3.5 w-3.5 text-pass mt-0.5 shrink-0" />
                       <div className="min-w-0">
-                        <div className="font-mono text-[9px] uppercase tracking-wider text-pass mb-0.5">
+                        <div className="font-mono text-xs uppercase tracking-wider text-pass mb-0.5">
                           Say Instead
                         </div>
                         <p className="text-xs text-fg-secondary leading-relaxed">

@@ -153,7 +153,7 @@ export function CustomProvidersPanel({
                       type="text"
                       value={p.baseUrl}
                       onChange={(e) => onUpdate(p.providerId, { baseUrl: e.target.value })}
-                      className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
+                      className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent-focus focus:outline-none"
                     />
                   </div>
                   <div>
@@ -164,7 +164,7 @@ export function CustomProvidersPanel({
                       type="text"
                       value={p.model}
                       onChange={(e) => onUpdate(p.providerId, { model: e.target.value })}
-                      className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
+                      className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent-focus focus:outline-none"
                     />
                   </div>
                 </div>
@@ -204,7 +204,7 @@ export function CustomProvidersPanel({
                           ? "Leave blank if Ollama needs no auth"
                           : "sk-..."
                     }
-                    className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                    className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
                   />
                 </div>
 

@@ -382,7 +382,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               type="button"
               disabled={starting}
               onClick={() => void startBlindPractice()}
-              className="shrink-0 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50 transition-colors"
+              className="shrink-0 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50 transition-colors"
             >
               {starting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

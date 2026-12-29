@@ -70,7 +70,7 @@ export function RatingPanel({
               type="button"
               disabled={completing}
               onClick={() => handleConfirm(true)}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
               {completing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Finish Session
@@ -145,7 +145,7 @@ export function RatingPanel({
                 type="button"
                 disabled={completing || !selectedRating}
                 onClick={() => handleConfirm(false)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
               >
                 {completing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 Confirm &amp; Complete{selectedRating ? ` (${selectedRating})` : ""}

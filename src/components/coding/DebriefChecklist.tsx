@@ -104,7 +104,7 @@ export function DebriefChecklist({
                       <span className="text-xs font-medium text-fg-primary">
                         {crit.title}
                       </span>
-                      <span className="rounded bg-elevated px-1 py-0.2 font-mono text-[9px] text-fg-muted border border-border-subtle">
+                      <span className="rounded bg-elevated px-1 py-0.2 font-mono text-xs text-fg-muted border border-border-subtle">
                         {crit.required ? "REQ" : "OPT"}
                       </span>
                       <span className="text-xs text-accent-cyan">
@@ -123,7 +123,7 @@ export function DebriefChecklist({
                     <AssessmentVerdictBadge verdict={draft.verdict} />
                     {isSuggested ? (
                       <span
-                        className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-accent-hover"
+                        className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.2 font-mono text-xs uppercase tracking-wider text-accent-hover"
                         title={suggestion?.rationale}
                       >
                         Suggested
@@ -186,7 +186,7 @@ export function DebriefChecklist({
                         onEditCriterion(crit.id, { ...draft, rationale: e.target.value })
                       }
                       placeholder={t("debrief.notePlaceholder")}
-                      className="flex-1 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                      className="flex-1 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
                     />
                   </div>
                 ) : null}

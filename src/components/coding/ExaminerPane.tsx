@@ -201,7 +201,7 @@ export function ExaminerPane({
                   }
                 }}
                 placeholder="Answer follow-up probe or explain complexity..."
-                className="w-full resize-none rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                className="w-full resize-none rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
               />
               <div className="flex items-center justify-between">
                 <button
@@ -214,7 +214,7 @@ export function ExaminerPane({
                 <button
                   type="submit"
                   disabled={isPaused || sendingAnswer || !answerInput.trim()}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
                 >
                   {sendingAnswer ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

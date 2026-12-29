@@ -114,7 +114,7 @@ export function EditorOnboardingBanner({
           onClick={() =>
             onApply({ vimEnabled: selectedVim, defaultAssistLevel: selectedAssist })
           }
-          className="ml-auto rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
+          className="ml-auto rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
         >
           Save Preference
         </button>

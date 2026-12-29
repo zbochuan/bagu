@@ -177,7 +177,7 @@ export function CompletionCard({
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleNextDue()}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50 transition-colors"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50 transition-colors"
           >
             {busyAction === "next" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -192,7 +192,7 @@ export function CompletionCard({
         ) : (
           <Link
             href={fallbackRoute}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
           >
             {fallbackLabel}
             <ArrowRight className="h-3.5 w-3.5" />

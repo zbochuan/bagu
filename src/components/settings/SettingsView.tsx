@@ -265,7 +265,7 @@ export function SettingsView() {
           type="button"
           onClick={() => void handleSave()}
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           {t("settings.save")}
@@ -461,7 +461,7 @@ export function SettingsView() {
           <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> {t("settings.syncContent")}
         </button>
         <button type="button" onClick={handleSave} disabled={saving}
-          className="rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
+          className="rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50">
           {t("settings.saveChanges")}
         </button>
       </div>
