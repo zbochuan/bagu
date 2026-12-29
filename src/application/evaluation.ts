@@ -54,6 +54,11 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           ...messages.map((m) => m.id),
         ]);
 
+        const userAnswers = messages.filter((m) => m.role === "user").map((m) => m.content);
+        if (userAnswers.length === 0 && session.draftAnswer.trim()) {
+          userAnswers.push(session.draftAnswer);
+        }
+
         // Offline / Manual static-rubric path (no LLM call)
         if (input.preferManual || input.manualAssessments?.length) {
           const debrief = buildStaticRubricDebrief({
@@ -68,6 +73,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
             solutionExposed: session.solutionExposed,
             mode: session.mode,
             hasTargetReviewItem: session.reviewItemId !== null,
+            userAnswers,
             createdAt: clock.nowIso(),
             nextId: (p) => ids.nextId(p),
           });
@@ -188,6 +194,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
               solutionExposed: latest.solutionExposed,
               mode: latest.mode,
               hasTargetReviewItem: latest.reviewItemId !== null,
+              userAnswers,
               warnings: [
                 evalResult?.interview_feedback.reasoning ??
                   `Evaluator unavailable (${evalError ?? "unknown error"}); fell back to static rubric debrief.`,
@@ -224,6 +231,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
                 solutionExposed: latest.solutionExposed,
                 mode: latest.mode,
                 hasTargetReviewItem: latest.reviewItemId !== null,
+                userAnswers,
                 warnings: [
                   "Rejected LLM assessment due to invalid evidence_ids; fell back to static rubric debrief.",
                   ...validated.rejectedReasons,

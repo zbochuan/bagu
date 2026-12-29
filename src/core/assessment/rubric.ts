@@ -8,6 +8,10 @@ import type {
   InterviewFeedback,
   RubricCriterion,
 } from "../contracts";
+import {
+  analyzeExpressionStructure,
+  formatExpressionFeedback,
+} from "./expression";
 
 export interface ValidatedRubricResult {
   valid: boolean;
@@ -159,6 +163,7 @@ export interface BuildStaticDebriefInput {
   solutionExposed: boolean;
   mode: "learning" | "practice";
   hasTargetReviewItem: boolean;
+  userAnswers?: readonly string[];
   warnings?: readonly string[];
   createdAt: string;
   nextId: (prefix: string) => string;
@@ -220,6 +225,7 @@ export function buildStaticRubricDebrief(
     );
   }
 
+  const expressionAnalysis = analyzeExpressionStructure(input.userAnswers ?? []);
   const interviewFeedback: InterviewFeedback = {
     correctness: input.latestRunVerdict
       ? `Latest runner verdict: ${input.latestRunVerdict}.`
@@ -232,7 +238,10 @@ export function buildStaticRubricDebrief(
     reasoning: coverageComplete
       ? "All required rubric criteria have been reviewed."
       : `Static rubric debrief ready; ${requiredUnassessedIds.length} required criterion(s) remain unassessed.`,
-    expression: "Manual/static debrief — review clarity against rubric points.",
+    expression:
+      expressionAnalysis.evaluatedTurns > 0
+        ? formatExpressionFeedback(expressionAnalysis)
+        : "Manual/static debrief — review clarity against rubric points.",
   };
 
   const suggested = deriveConservativeSuggestedRating({
