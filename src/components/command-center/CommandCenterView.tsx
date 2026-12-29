@@ -30,7 +30,7 @@ import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
   readSavedPlanBudget,
-  saveActivePlanQueue,
+  saveActivePlanSession,
   savePlanBudget,
 } from "@/components/lib/daily-plan-queue";
 import { DEFAULT_DAILY_PLAN_MINUTES, type DailyPlanTask } from "@/core/scheduling";
@@ -111,15 +111,13 @@ export function CommandCenterView() {
     mode: SessionMode,
     reviewItemId?: string,
     key = cardId,
+    planContext?: { tasks: readonly DailyPlanTask[]; launchedStepId: string },
   ) => {
     setLaunchingKey(key);
     setError(null);
     try {
-      const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
-        cardId,
-        mode,
-        reviewItemId,
-      });
+      const res = await apiPost<{ session: { id: string } }>("/api/sessions", { cardId, mode, reviewItemId });
+      if (planContext) saveActivePlanSession(planContext.tasks, planContext.launchedStepId, res.session.id);
       router.push(cardTypeRoute(cardType, res.session.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start session");
@@ -139,15 +137,12 @@ export function CommandCenterView() {
   const handleStartPlan = async (tasks: readonly DailyPlanTask[]) => {
     const first = tasks[0];
     if (!first) return;
-    saveActivePlanQueue(tasks);
-    await handleLaunch(first.card.id, first.card.type, "practice", first.reviewItemId, "daily-plan");
+    await handleLaunch(first.card.id, first.card.type, "practice", first.reviewItemId, "daily-plan", { tasks, launchedStepId: first.id });
   };
-
   const handleStartPlanTask = async (task: DailyPlanTask) => {
     const tasks = data?.dailyPlan.tasks ?? [task];
     const reordered = [task, ...tasks.filter((t) => t.id !== task.id)];
-    saveActivePlanQueue(reordered);
-    await handleLaunch(task.card.id, task.card.type, "practice", task.reviewItemId, task.id);
+    await handleLaunch(task.card.id, task.card.type, "practice", task.reviewItemId, task.id, { tasks: reordered, launchedStepId: task.id });
   };
 
   if (loading && !data) {

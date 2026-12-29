@@ -78,6 +78,8 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       const nowIso = clock.nowIso();
       const [
         passedIds,
+        completedPracticeIds,
+        reviewedIds,
         totalCompletedSessions,
         activeSessionRow,
         dueRaw,
@@ -88,6 +90,8 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         transferMetric,
       ] = await Promise.all([
         repos.sessions.passedCardIds(),
+        repos.sessions.completedPracticeCardIds(),
+        repos.reviewItems.reviewedCardIds(),
         repos.sessions.countCompleted(),
         repos.sessions.findActive(),
         repos.reviewItems.listDue(nowIso),
@@ -127,12 +131,16 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       const starterExercise =
         dueQueue.length === 0 ? selectStarterExercise(allCards, passedIds) : null;
 
+      const practicedCardIds = Array.from(
+        new Set([...passedIds, ...completedPracticeIds, ...reviewedIds]),
+      );
+
       const dailyPlan = buildDailyPlan({
         budgetMinutes: options?.budgetMinutes,
         dueQueue,
         weaknesses,
         cards: allCards,
-        passedIds,
+        passedIds: practicedCardIds,
         deferredIds: options?.excludeIds,
       });
 

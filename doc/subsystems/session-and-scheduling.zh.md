@@ -113,6 +113,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 7. **原子薄弱点入队与状态跃迁**：`weakness-enrollment.ts` 优先将薄弱技能关联到匹配的 3 分钟 `syntax_drill` 微操卡，幂等创建或复用 `skill_task` `ReviewItem`（并将 `proposed` 提升为 `confirmed`）；`completeSession` 支持在结算事务内一键入队复盘勾选项，并将 `weaknessTransitions` 持久化至 `DebriefSummary`，刷新后仍完整呈现 `Confirmed → Improving → Resolved` 跃迁反馈。
 8. **草稿感知、安全丢弃与队列推进**：`listActiveDrafts()` 枚举全部未完成会话（通过 `GET /api/cards` 返回 `activeDraftsByCardId`）。`discardDraft()`（`POST /api/sessions/[id]/discard`）在单事务内清理未完成会话及其观测事件与消息记录，同时拒绝丢弃已完成会话或已落盘评估/FSRS 日志的记录。已完成会话的 `getSessionDetail` 额外返回 `latestReviewLog`、`queueProgress` 与 `nextDue`，以驱动峰终收官卡片。
 9. **个人避坑笔记、考前冲刺聚合与向后兼容备份**：一句话避坑笔记经由 `takeaway-repository.ts` 与 `/api/takeaways`（`GET`/`POST`/`DELETE`）持久化于 `personal_takeaways` 表（`session_id` 使用 `ON DELETE SET NULL` 并在 `discardDraft` 中解绑），在删除原始证据与丢弃草稿后均保留。`getHistory()` 调用 `src/core/cram.ts` 汇总全部 `Again`/`Hard` 复习记录（`listLogsByRatings`）、`partial`/`fail` 评分项（解析自各会话冻结的 `snapshotDigest`，证据已删项标记 `UNVERIFIABLE`）、未软删的 `syntax_lookup` 观测与按技能匹配（含全题通用笔记）的已保存笔记。`BackupSchema` 将 `takeaways` 设为可选字段，确保不含该字段的历史备份仍能通过精确校验和验证并顺利恢复。
+10. **无需面试日期的每日计划排程规则**：`buildDailyPlan()`（`src/core/scheduling/daily-plan.ts`）在跳过暂缓/换题的到期复习时占位其 `card.id`，防止其在薄弱点或新题池中重复出现；对所有候选均执行预算校验（仅在无任何候选能装下时回退首个超预算任务）；并使用 `passedCardIds()`、`completedPracticeCardIds()` 与整卡 `reviewedCardIds()` 的并集排除已评级的理论八股题卡，同时保持 `hotPassed` 仅统计 AC。
 
 ## 4. 可编译调用示例
 

@@ -159,7 +159,11 @@ export function buildDailyPlan(input: BuildDailyPlanInput): DailyPlanResult {
     const card = entry.card;
     if (!card || card.archivedAt !== null) continue;
     const taskId = entry.reviewItem.id;
-    if (excludedIds.has(taskId) || excludedIds.has(card.id)) continue;
+    if (excludedIds.has(taskId) || excludedIds.has(card.id)) {
+      // Prevent deferred/swapped reviews from reappearing as weakness or new cards.
+      usedCardIds.add(card.id);
+      continue;
+    }
     dueCandidates.push({
       id: taskId,
       card,
@@ -216,20 +220,25 @@ export function buildDailyPlan(input: BuildDailyPlanInput): DailyPlanResult {
   const selected: DailyPlanTask[] = [];
   let usedMinutes = 0;
   let remainingCandidatesCount = 0;
+  let firstCandidate: DailyPlanTask | null = null;
 
   for (const pool of orderedPools) {
     for (const task of pool) {
-      if (selected.length === 0) {
-        // Always include at least one task when candidates exist
-        selected.push(task);
-        usedMinutes += task.estimatedMinutes;
-      } else if (usedMinutes + task.estimatedMinutes <= budgetMinutes) {
+      if (!firstCandidate) firstCandidate = task;
+      if (usedMinutes + task.estimatedMinutes <= budgetMinutes) {
         selected.push(task);
         usedMinutes += task.estimatedMinutes;
       } else {
         remainingCandidatesCount += 1;
       }
     }
+  }
+
+  // Fallback to the first oversized candidate only when nothing fits the budget.
+  if (selected.length === 0 && firstCandidate) {
+    selected.push(firstCandidate);
+    usedMinutes = firstCandidate.estimatedMinutes;
+    remainingCandidatesCount = Math.max(0, remainingCandidatesCount - 1);
   }
 
   return {
