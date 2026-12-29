@@ -1,49 +1,50 @@
 "use client";
 
 import React from "react";
+import {
+  extractDisplayMathBlock,
+  renderMathToHtml,
+  tokenizeInline,
+} from "./markdown-math";
 
 function renderInline(text: string): React.ReactNode[] {
-  const nodes: React.ReactNode[] = [];
-  // Matches `code`, **bold**, *italic*
-  const regex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index));
+  const tokens = tokenizeInline(text);
+  return tokens.map((token, idx) => {
+    switch (token.type) {
+      case "code":
+        return (
+          <code
+            key={idx}
+            className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-[0.85em] text-accent-cyan"
+          >
+            {token.value}
+          </code>
+        );
+      case "math":
+        return (
+          <span
+            key={idx}
+            className="inline-block align-baseline px-0.5"
+            dangerouslySetInnerHTML={{ __html: renderMathToHtml(token.value, false) }}
+          />
+        );
+      case "bold":
+        return (
+          <strong key={idx} className="font-semibold text-fg-primary">
+            {renderInline(token.value)}
+          </strong>
+        );
+      case "italic":
+        return (
+          <em key={idx} className="italic text-fg-primary/90">
+            {renderInline(token.value)}
+          </em>
+        );
+      case "text":
+      default:
+        return token.value;
     }
-    const token = match[0];
-    if (token.startsWith("`") && token.endsWith("`")) {
-      nodes.push(
-        <code
-          key={key++}
-          className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-[0.85em] text-accent-cyan"
-        >
-          {token.slice(1, -1)}
-        </code>,
-      );
-    } else if (token.startsWith("**") && token.endsWith("**")) {
-      nodes.push(
-        <strong key={key++} className="font-semibold text-fg-primary">
-          {token.slice(2, -2)}
-        </strong>,
-      );
-    } else if (token.startsWith("*") && token.endsWith("*")) {
-      nodes.push(
-        <em key={key++} className="italic text-fg-primary/90">
-          {token.slice(1, -1)}
-        </em>,
-      );
-    }
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
-  }
-  return nodes;
+  });
 }
 
 function parseTableRow(line: string): string[] {
@@ -95,6 +96,22 @@ export function MarkdownView({
           </pre>
         </div>,
       );
+      continue;
+    }
+
+    // Display math block ($$ ... $$)
+    const displayMath = extractDisplayMathBlock(lines, i);
+    if (displayMath) {
+      blocks.push(
+        <div
+          key={key++}
+          className="my-2 overflow-x-auto"
+          dangerouslySetInnerHTML={{
+            __html: renderMathToHtml(displayMath.tex, true),
+          }}
+        />,
+      );
+      i = displayMath.nextIndex;
       continue;
     }
 
@@ -271,6 +288,7 @@ export function MarkdownView({
       i < lines.length &&
       (lines[i] ?? "").trim() &&
       !(lines[i] ?? "").trimStart().startsWith("```") &&
+      !extractDisplayMathBlock(lines, i) &&
       !/^#{1,4}\s+/.test(lines[i] ?? "") &&
       !(lines[i] ?? "").trimStart().startsWith(">") &&
       !/^\s*[-*]\s+/.test(lines[i] ?? "") &&

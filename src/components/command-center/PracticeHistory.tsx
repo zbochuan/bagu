@@ -7,28 +7,30 @@ import {
   formatStageLabel,
   type CommandCenterData,
 } from "@/components/lib/ui-types";
+import { formatSkillLabel } from "@/components/coding/evidence-labels";
+import { useLocale } from "@/components/lib/i18n";
 import { WeaknessStatusBadge } from "@/components/ui/Badges";
 
 export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
+  const { locale, t } = useLocale();
   return (
     <aside className="space-y-6">
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-fg-primary">
-            Weakness Gaps
+            {t("cc.weaknessGaps")}
           </h2>
           <Link
             href="/history"
             className="text-xs text-accent-hover hover:underline"
           >
-            Manage
+            {t("cc.manage")}
           </Link>
         </div>
         <div className="rounded-xl border border-border-subtle bg-surface divide-y divide-border-subtle">
           {!data || data.weaknesses.length === 0 ? (
-            <div className="p-4 text-xs text-fg-muted">
-              No confirmed or proposed weakness gaps yet. Repeated syntax
-              lookups alone never activate a gap.
+            <div className="p-4 text-xs text-fg-muted leading-relaxed">
+              {t("cc.noWeaknessGaps")}
             </div>
           ) : (
             data.weaknesses.slice(0, 5).map((w) => (
@@ -39,8 +41,11 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
                   </span>
                   <WeaknessStatusBadge status={w.status} />
                 </div>
-                <div className="font-mono text-[10px] text-fg-muted">
-                  {w.skillId} · {w.distinctAttemptCount} attempts
+                <div className="text-[10px] text-fg-muted">
+                  {formatSkillLabel(w.skillId)} ·{" "}
+                  {locale === "zh"
+                    ? `${w.distinctAttemptCount} 次练习`
+                    : `${w.distinctAttemptCount} attempts`}
                 </div>
               </div>
             ))
@@ -51,19 +56,19 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-fg-primary">
-            Recent History
+            {t("cc.recentHistory")}
           </h2>
           <Link
             href="/history"
             className="text-xs text-accent-hover hover:underline"
           >
-            View all
+            {t("cc.viewAll")}
           </Link>
         </div>
         <div className="rounded-xl border border-border-subtle bg-surface divide-y divide-border-subtle">
           {!data || data.recentSessions.length === 0 ? (
             <div className="p-4 text-xs text-fg-muted">
-              No sessions recorded yet.
+              {t("cc.noSessions")}
             </div>
           ) : (
             data.recentSessions.slice(0, 6).map(({ session, card }) => (

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { BookOpen, ChevronDown, ChevronRight, Lock, Search, X } from "lucide-react";
 import type { AssistLevel, Cheatsheet } from "@/core/contracts";
+import { useLocale } from "@/components/lib/i18n";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 
 export interface CheatsheetDrawerProps {
@@ -32,6 +33,7 @@ export function CheatsheetDrawer({
   assistLevel,
   onLookup,
 }: CheatsheetDrawerProps) {
+  const { t } = useLocale();
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [lookupCount, setLookupCount] = useState(0);
@@ -115,9 +117,8 @@ export function CheatsheetDrawer({
                 className="w-full rounded-md border border-border-subtle bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
               />
             </div>
-            <p className="mt-1.5 font-mono text-[10px] text-fg-muted">
-              Opening an entry logs a <span className="text-warn">syntax_lookup</span>{" "}
-              observation (never auto-activates a weakness alone).
+            <p className="mt-1.5 text-[10px] text-fg-muted leading-relaxed">
+              {t("arena.cheatsheetNote")}
             </p>
           </div>
 

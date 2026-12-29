@@ -7,6 +7,7 @@ import {
   Code2,
   Flame,
   History,
+  Languages,
   LayoutDashboard,
   MessageSquareCode,
   Settings,
@@ -15,6 +16,7 @@ import {
 import type { PrivacyPolicy } from "@/core/contracts";
 import type { AssistantStatus, SettingsApiResponse } from "@/core/assistant-status";
 import { apiGet } from "@/components/lib/api-client";
+import { LocaleProvider, useLocale, type TranslationKey } from "@/components/lib/i18n";
 import { AssistantStatusBadge, PrivacyBadge } from "@/components/ui/Badges";
 
 const DEFAULT_OFFLINE_STATUS: AssistantStatus = {
@@ -47,18 +49,24 @@ export function usePrivacyPolicy() {
   return useContext(PrivacyContext);
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Command Center", icon: LayoutDashboard, chord: "o" },
-  { href: "/coding", label: "Coding Arena", icon: Code2, chord: "c" },
-  { href: "/drills", label: "Syntax Drills", icon: Flame, chord: "d" },
-  { href: "/bagu", label: "Bagu Grilling", icon: MessageSquareCode, chord: "b" },
-  { href: "/history", label: "History", icon: History, chord: "h" },
-  { href: "/settings", label: "Settings", icon: Settings, chord: "s" },
-] as const;
+const NAV_ITEMS: ReadonlyArray<{
+  href: string;
+  labelKey: TranslationKey;
+  icon: typeof LayoutDashboard;
+  chord: string;
+}> = [
+  { href: "/", labelKey: "nav.commandCenter", icon: LayoutDashboard, chord: "o" },
+  { href: "/coding", labelKey: "nav.coding", icon: Code2, chord: "c" },
+  { href: "/drills", labelKey: "nav.drills", icon: Flame, chord: "d" },
+  { href: "/bagu", labelKey: "nav.bagu", icon: MessageSquareCode, chord: "b" },
+  { href: "/history", labelKey: "nav.history", icon: History, chord: "h" },
+  { href: "/settings", labelKey: "nav.settings", icon: Settings, chord: "s" },
+];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { toggleLocale, t } = useLocale();
   const [privacyPolicy, setPrivacyPolicy] = useState<PrivacyPolicy>("local_only");
   const [assistantStatus, setAssistantStatus] = useState<AssistantStatus>(DEFAULT_OFFLINE_STATUS);
   const gPressedRef = useRef<number | null>(null);
@@ -142,14 +150,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Terminal className="h-3.5 w-3.5" />
               </span>
               <span>bagu</span>
-              <span className="rounded border border-border-subtle bg-elevated px-1 py-0.2 font-mono text-[10px] font-normal text-fg-muted">
-                v0.1
-              </span>
             </Link>
 
             <nav className="flex items-center gap-1 overflow-x-auto">
-              {NAV_ITEMS.map(({ href, label, icon: Icon, chord }) => {
+              {NAV_ITEMS.map(({ href, labelKey, icon: Icon, chord }) => {
                 const active = isActive(href);
+                const label = t(labelKey);
                 return (
                   <Link
                     key={href}
@@ -173,16 +179,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 pl-2">
+          <div className="flex items-center gap-2 shrink-0 pl-2">
             <span className="hidden lg:inline-flex items-center gap-1 text-[10px] text-fg-muted font-mono">
               <span className="kbd">g</span>
               <span>+</span>
               <span className="kbd">c</span>
-              <span>coding</span>
+              <span>{t("nav.shortcutHint")}</span>
             </span>
             <Link href="/settings" title="Configure assistant model & connection">
               <AssistantStatusBadge status={assistantStatus} />
             </Link>
+            <button
+              type="button"
+              onClick={toggleLocale}
+              title={t("locale.toggleTitle")}
+              aria-label={t("locale.toggleTitle")}
+              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-elevated px-2 py-1 text-[11px] font-medium text-fg-secondary hover:border-border-strong hover:text-fg-primary transition-colors"
+            >
+              <Languages className="h-3 w-3 shrink-0" />
+              <span>{t("locale.toggle")}</span>
+            </button>
             <Link href="/settings" title="Configure privacy policy & models">
               <PrivacyBadge policy={privacyPolicy} compact />
             </Link>
@@ -192,5 +208,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex flex-1 flex-col min-h-0">{children}</main>
       </div>
     </PrivacyContext.Provider>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <LocaleProvider>
+      <AppShellInner>{children}</AppShellInner>
+    </LocaleProvider>
   );
 }

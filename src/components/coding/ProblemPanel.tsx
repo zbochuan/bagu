@@ -8,8 +8,11 @@ import {
   FlaskConical,
 } from "lucide-react";
 import { hot100 } from "@/core/hot100";
+import type { RunnerResult } from "@/core/contracts";
+import { useLocale } from "@/components/lib/i18n";
 import { type SessionDetailData } from "@/components/lib/ui-types";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { formatSkillLabel } from "./evidence-labels";
 import { ScratchpadPanel, type ScratchpadState } from "./ScratchpadPanel";
 import { TestRunPanel } from "./TestCaseViews";
 
@@ -24,6 +27,9 @@ export function ProblemPanel({
   leftTab,
   setLeftTab,
   onReveal,
+  inspectedRun,
+  onClearInspectedRun,
+  highlightRun,
 }: {
   data: SessionDetailData;
   code: string;
@@ -33,7 +39,11 @@ export function ProblemPanel({
   leftTab: ProblemTab;
   setLeftTab: (tab: ProblemTab) => void;
   onReveal: () => void;
+  inspectedRun?: { runNumber: number; result: RunnerResult } | null;
+  onClearInspectedRun?: () => void;
+  highlightRun?: boolean;
 }) {
+  const { t } = useLocale();
   const { session, snapshot, latestRun } = data;
   const problem = hot100.get(session.cardId);
   const isCompleted = session.stage === "COMPLETED";
@@ -45,11 +55,11 @@ export function ProblemPanel({
       <div className="flex shrink-0 items-center border-b border-border-subtle bg-canvas/50 px-1">
         {(
           [
-            { id: "problem", label: "Problem", icon: FileText },
-            { id: "tests", label: "Tests", icon: FlaskConical },
-            { id: "rubric", label: "Rubric", icon: ClipboardCheck },
+            { id: "problem", label: t("arena.problem"), icon: FileText },
+            { id: "tests", label: t("arena.tests"), icon: FlaskConical },
+            { id: "rubric", label: t("arena.rubric"), icon: ClipboardCheck },
             ...(session.solutionExposed || isLearning
-              ? [{ id: "solution" as const, label: "Solution", icon: Eye }]
+              ? [{ id: "solution" as const, label: t("arena.solution"), icon: Eye }]
               : []),
           ] as const
         ).map(({ id, label, icon: Icon }) => (
@@ -99,7 +109,7 @@ export function ProblemPanel({
                   className="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-fg-muted hover:border-warn/40 hover:text-warn transition-colors"
                 >
                   <Flag className="h-3 w-3" />
-                  {isLearning ? "Reveal Solution" : "Give Up / Reveal Solution"}
+                  {isLearning ? t("arena.revealSolution") : t("arena.giveUpReveal")}
                 </button>
               </div>
             ) : null}
@@ -111,6 +121,9 @@ export function ProblemPanel({
             <TestRunPanel
               fixtures={snapshot.payload.fixtures}
               latestRun={latestRun}
+              inspectedRun={inspectedRun}
+              onClearInspectedRun={onClearInspectedRun}
+              highlightRun={highlightRun}
             />
             {snapshot.payload.entrypoint ? (
               <ScratchpadPanel
@@ -128,7 +141,7 @@ export function ProblemPanel({
         {leftTab === "rubric" ? (
           <div className="space-y-2.5">
             <p className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
-              Pinned snapshot rubric v{snapshot.rubricRevision}
+              {t("arena.checklistTitle")}
             </p>
             {snapshot.payload.rubric.map((crit) => (
               <div
@@ -143,8 +156,8 @@ export function ProblemPanel({
                     {crit.required ? "REQ" : "OPT"}
                   </span>
                 </div>
-                <div className="font-mono text-[10px] text-fg-muted">
-                  skill: {crit.skill_id}
+                <div className="text-[10px] text-fg-muted">
+                  {formatSkillLabel(crit.skill_id)}
                 </div>
                 {crit.criteria.map((c, idx) => (
                   <p key={idx} className="text-xs text-fg-secondary">
