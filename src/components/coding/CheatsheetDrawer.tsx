@@ -78,7 +78,7 @@ export function CheatsheetDrawer({
           <span className="text-xs font-semibold text-fg-primary truncate">
             Cheatsheets
           </span>
-          <span className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
+          <span className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-xs text-fg-muted">
             {lookupCount} lookup{lookupCount === 1 ? "" : "s"}
           </span>
         </div>
@@ -114,10 +114,10 @@ export function CheatsheetDrawer({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter cheatsheets..."
-                className="w-full rounded-md border border-border-subtle bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                className="w-full rounded-md border border-border-subtle bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
               />
             </div>
-            <p className="mt-1.5 text-[10px] text-fg-muted leading-relaxed">
+            <p className="mt-1.5 text-xs text-fg-muted leading-relaxed">
               {t("arena.cheatsheetNote")}
             </p>
           </div>
@@ -150,12 +150,12 @@ export function CheatsheetDrawer({
                               {cs.title}
                             </span>
                             {isRef ? (
-                              <span className="shrink-0 rounded bg-accent-cyan/15 border border-accent-cyan/30 px-1 py-0.2 font-mono text-[9px] text-accent-cyan">
+                              <span className="shrink-0 rounded bg-accent-cyan/15 border border-accent-cyan/30 px-1 py-0.2 font-mono text-xs text-accent-cyan">
                                 REF
                               </span>
                             ) : null}
                           </div>
-                          <span className="font-mono text-[10px] text-fg-muted">
+                          <span className="font-mono text-xs text-fg-muted">
                             {cs.domain}
                           </span>
                         </div>

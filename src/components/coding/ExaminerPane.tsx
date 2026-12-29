@@ -139,7 +139,7 @@ export function ExaminerPane({
                   type="button"
                   disabled={hintLoading !== null || isPaused}
                   onClick={() => onHint(tier)}
-                  className="inline-flex items-center gap-1 rounded border border-border-strong bg-canvas px-2 py-1 text-[11px] text-fg-secondary hover:border-warn/50 hover:text-warn disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1 rounded border border-border-strong bg-canvas px-2 py-1 text-xs text-fg-secondary hover:border-warn/50 hover:text-warn disabled:opacity-50 transition-colors"
                 >
                   {hintLoading === tier ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -171,7 +171,7 @@ export function ExaminerPane({
                       : "mr-2 border-border-subtle bg-canvas text-fg-secondary"
                   } ${highlightedMsgId === msg.id ? "ring-2 ring-accent-cyan border-accent-cyan" : ""}`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1 font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+                  <div className="flex items-center justify-between gap-2 mb-1 font-mono text-xs uppercase tracking-wider text-fg-muted">
                     <span>{msg.role === "user" ? "You" : "Examiner"}</span>
                     {msg.hintTier ? (
                       <span className="text-warn">hint: {msg.hintTier}</span>
@@ -201,20 +201,20 @@ export function ExaminerPane({
                   }
                 }}
                 placeholder="Answer follow-up probe or explain complexity..."
-                className="w-full resize-none rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+                className="w-full resize-none rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
               />
               <div className="flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setRightTab("debrief")}
-                  className="text-[11px] text-accent-hover hover:underline"
+                  className="text-xs text-accent-hover hover:underline"
                 >
                   {t("arena.goToDebrief")}
                 </button>
                 <button
                   type="submit"
                   disabled={isPaused || sendingAnswer || !answerInput.trim()}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
                 >
                   {sendingAnswer ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

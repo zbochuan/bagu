@@ -6,8 +6,8 @@ pair:
   en: "README.md"
   zh: "README.zh.md"
 document:
-  en_sha256: "3faea74c146d2535f2e7feaf12d2cfc4dcfc281bc6c850a779d3e4a5f1b630e1"
-  zh_sha256: "ae303004eabaa5cae9821ea8ecf7a873f5a4f3521aac1c98fea85637e9813073"
+  en_sha256: "6027a66e0113eda57cc3409d56ccaf045a2f0ce161fb40ab0ee7a52fbcb48871"
+  zh_sha256: "42c6673cfe42d02c48d951182464d963514e70a2c4da42bab8f6fb80f1e65112"
 sections:
   - index: 0
     level: 1
@@ -37,8 +37,8 @@ sections:
     level: 2
     en_heading: "Current scope and roadmap"
     zh_heading: "当前功能与版本规划"
-    en_sha256: "16e7d3458c9b5e123befe1dd1494e048d3a95ab47d4281be651dec1a55a1019e"
-    zh_sha256: "168efb8a36e84280f10b187eec018112ae0ba1e494a273ba119c6b7c68f18eaa"
+    en_sha256: "0388e9903ee254f164bdfaada1c1c104e2335d832d47461cdb912adf6f64620a"
+    zh_sha256: "eebfc8b293a8b9b44c0daf0cc63208e2562fb717902cfbf281a3784908af40d3"
   - index: 5
     level: 2
     en_heading: "Architecture and decisions"

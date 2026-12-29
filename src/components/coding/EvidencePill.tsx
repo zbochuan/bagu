@@ -38,7 +38,7 @@ export function EvidencePill({
         type="button"
         onClick={() => onJump?.(target)}
         title={target.detail ?? target.label}
-        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${tone}`}
+        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer ${tone}`}
       >
         <Icon className="h-2.5 w-2.5 shrink-0" />
         <span>{target.label}</span>
@@ -49,7 +49,7 @@ export function EvidencePill({
   return (
     <span
       title={target.detail ?? target.label}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${tone}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${tone}`}
     >
       <Icon className="h-2.5 w-2.5 shrink-0" />
       <span>{target.label}</span>

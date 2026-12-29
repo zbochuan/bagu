@@ -6,15 +6,15 @@ pair:
   en: "doc/ADR/0004-card-skill-review-item-and-assessment.md"
   zh: "doc/ADR/0004-card-skill-review-item-and-assessment.zh.md"
 document:
-  en_sha256: "2dbab925708f1ced09d593247a665cb9ac3a9a0ce6970089055dca90850ec6c5"
-  zh_sha256: "a841df27a9a82330998e0e4d976be7ce554eacdf260de72cae4583ec28323a57"
+  en_sha256: "92cd8100cc15a3c4b422089f07e9ee10c5ab6a0bd9b0608a72cf1c7ffb0ad118"
+  zh_sha256: "5ee0fc273229497b9b04ea855de64856114fd759c18f9194b1eeb8df331181f8"
 sections:
   - index: 0
     level: 1
     en_heading: "ADR-0004: Cards, skills, review items and assessment"
     zh_heading: "ADR-0004：题卡、能力、复习项与评估"
-    en_sha256: "08fe4b1167dd95b945f34ac678981ea931bc740c45eb8a82097b9efe5b5ce250"
-    zh_sha256: "589ed51e261f723d4ff75674014029068b752d5d53f729e2afc309469e2e4c4e"
+    en_sha256: "810346199f0759449b0f4dec3eae6314a5ff490f6309581541d65982440b370e"
+    zh_sha256: "79976d673c675e7b1219300736f14a8dccfb6e0944b4dad8db4e286337a17385"
   - index: 1
     level: 2
     en_heading: "1. Context"

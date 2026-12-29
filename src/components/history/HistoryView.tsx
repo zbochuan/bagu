@@ -247,14 +247,14 @@ export function HistoryView() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-fg-primary">{w.title}</span>
                     <WeaknessStatusBadge status={w.status} />
-                    <span className="text-[10px] text-accent-cyan">
+                    <span className="text-xs text-accent-cyan">
                       {formatSkillLabel(w.skillId)}
                     </span>
                   </div>
                   {w.description ? (
                     <p className="text-xs text-fg-secondary">{w.description}</p>
                   ) : null}
-                  <div className="text-[11px] text-fg-muted">
+                  <div className="text-xs text-fg-muted">
                     {locale === "zh"
                       ? `${w.evidenceCount} 条依据 · ${w.distinctAttemptCount} 次练习 · 更新于 ${formatShortDate(w.lastSeenAt)}${w.proposedReviewItemId ? " · 已加入复习队列" : ""}`
                       : `${w.evidenceCount} supporting record${w.evidenceCount === 1 ? "" : "s"} · ${w.distinctAttemptCount} attempt${w.distinctAttemptCount === 1 ? "" : "s"} · updated ${formatShortDate(w.lastSeenAt)}${w.proposedReviewItemId ? " · queued in Due Review" : ""}`}
@@ -280,7 +280,7 @@ export function HistoryView() {
                         Add to 3m Queue
                       </button>
                     ) : (
-                      <span className="rounded-md border border-pass/30 bg-pass/10 px-2 py-1 font-mono text-[10px] text-pass">
+                      <span className="rounded-md border border-pass/30 bg-pass/10 px-2 py-1 font-mono text-xs text-pass">
                         Queued
                       </span>
                     )}
@@ -335,13 +335,13 @@ export function HistoryView() {
               {t("history.pastSessions")} ({data?.sessions.length ?? 0})
             </h2>
             {data && data.sessions.some((s) => s.session.stage !== "COMPLETED") ? (
-              <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[10px] text-warn">
+              <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn">
                 {data.sessions.filter((s) => s.session.stage !== "COMPLETED").length} unfinished draft
                 {data.sessions.filter((s) => s.session.stage !== "COMPLETED").length === 1 ? "" : "s"}
               </span>
             ) : null}
           </div>
-          <span className="font-mono text-[11px] text-fg-muted">
+          <span className="font-mono text-xs text-fg-muted">
             {t("history.transfer")}:{" "}
             {data && data.transferMetric.assessedCount > 0 && data.transferMetric.passRate !== null
               ? `${Math.round(data.transferMetric.passRate * 100)}% (${data.transferMetric.passedCount}/${data.transferMetric.assessedCount})`
@@ -369,27 +369,27 @@ export function HistoryView() {
                     >
                       {card?.title ?? session.cardId}
                     </Link>
-                    <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary">
+                    <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-xs text-fg-secondary">
                       {formatStageLabel(session.stage)}
                     </span>
-                    <span className="font-mono text-[10px] uppercase text-fg-muted">
+                    <span className="font-mono text-xs uppercase text-fg-muted">
                       {session.mode}
                     </span>
                     {reviewLog ? (
-                      <span className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent-hover">
+                      <span className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-xs text-accent-hover">
                         FSRS: {reviewLog.rating.toUpperCase()} (+{Math.round(reviewLog.scheduledDays)}d)
                       </span>
                     ) : null}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-fg-muted">
+                    <span className="font-mono text-xs text-fg-muted">
                       {formatShortDate(session.startedAt)}
                     </span>
                     {session.stage !== "COMPLETED" ? (
                       <>
                         <Link
                           href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
-                          className="rounded border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-medium text-accent-hover hover:bg-accent/25"
+                          className="rounded border border-accent/40 bg-accent/15 px-2 py-1 text-xs font-medium text-accent-hover hover:bg-accent/25"
                         >
                           Resume
                         </Link>
@@ -403,7 +403,7 @@ export function HistoryView() {
                               version: session.version,
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded border border-warn/35 bg-warn/10 px-2 py-1 text-[11px] text-warn hover:bg-warn/20 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded border border-warn/35 bg-warn/10 px-2 py-1 text-xs text-warn hover:bg-warn/20 disabled:opacity-50"
                           title="Discard this unfinished draft"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -415,7 +415,7 @@ export function HistoryView() {
                       type="button"
                       disabled={busyId === session.id}
                       onClick={() => setConfirmDeleteId(session.id)}
-                      className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-1 text-[11px] text-fg-muted hover:border-fail/40 hover:text-fail"
+                      className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-1 text-xs text-fg-muted hover:border-fail/40 hover:text-fail"
                       title="Delete raw evidence for this session (preserves FSRS history)"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -429,13 +429,13 @@ export function HistoryView() {
                     {assessments.map((a) => (
                       <div
                         key={a.id}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2 py-1 text-[11px]"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2 py-1 text-xs"
                         title={a.rationale}
                       >
                         <span className="text-fg-secondary">{formatSkillLabel(a.criterionId)}</span>
                         <AssessmentVerdictBadge verdict={a.verdict} />
                         {a.evidenceInvalidated ? (
-                          <span className="font-mono text-[9px] text-warn" title="Raw evidence deleted">
+                          <span className="font-mono text-xs text-warn" title="Raw evidence deleted">
                             {locale === "zh" ? "待复核" : "UNVERIFIED"}
                           </span>
                         ) : null}
