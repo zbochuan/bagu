@@ -8,10 +8,16 @@ import {
   Flag,
   Lightbulb,
   Loader2,
+  Lock,
   Pause,
   Play,
   Send,
 } from "lucide-react";
+import {
+  canExpandBaguChecklist,
+  extractBaguPromptParts,
+  isOpeningPromptMessage,
+} from "@/core/session";
 import { formatStageLabel } from "@/components/lib/ui-types";
 import { targetProbesForStrictness } from "@/core/session/fsm";
 import { AssistantStatusBadge, DifficultyBadge } from "@/components/ui/Badges";
@@ -32,11 +38,19 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const handleGiveUp = () => command("give-up");
   const [showDebrief, setShowDebrief] = useState(false);
   const stage = data?.session.stage;
+  const pausedFromStage = data?.session.pausedFromStage ?? null;
+  const mode = data?.session.mode ?? "practice";
+  const isChecklistUnlocked = stage
+    ? canExpandBaguChecklist(mode, stage, pausedFromStage)
+    : false;
   useEffect(() => {
-    if (stage && ["CHECKLIST_DIFF", "DEBRIEF", "COMPLETED", "GUIDED_REVIEW"].includes(stage)) {
+    if (!stage) return;
+    if (canExpandBaguChecklist("practice", stage, pausedFromStage)) {
       setShowDebrief(true);
+    } else if (mode === "practice") {
+      setShowDebrief(false);
     }
-  }, [stage]);
+  }, [stage, pausedFromStage, mode]);
 
   if (loading && !data) {
     return (
@@ -61,6 +75,13 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const { session, snapshot } = data;
   const isCompleted = session.stage === "COMPLETED";
   const isPaused = session.stage === "PAUSED";
+  const isPractice = session.mode === "practice";
+  const hasExaminerOpening = data.messages.some((m) => isOpeningPromptMessage(m));
+  const { openingPrompt } = extractBaguPromptParts(snapshot.payload.prompt_markdown);
+  const showPromptCard = !isPractice || isChecklistUnlocked || !hasExaminerOpening;
+  const promptCardMarkdown = isPractice && !isChecklistUnlocked
+    ? openingPrompt || snapshot.payload.prompt_markdown
+    : snapshot.payload.prompt_markdown;
   const userTurnCount = data.messages.filter((m) => m.role === "user").length;
   const targetProbes = targetProbesForStrictness(session.strictness);
 
@@ -108,14 +129,28 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
           ) : null}
           <button
             type="button"
-            onClick={() => setShowDebrief((v) => !v)}
+            disabled={!isChecklistUnlocked}
+            title={
+              isChecklistUnlocked
+                ? "Toggle Checklist Diff"
+                : "Locked in Practice mode until grilling finishes or you click End & Reveal Checklist."
+            }
+            onClick={() => {
+              if (isChecklistUnlocked) setShowDebrief((v) => !v);
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              showDebrief
-                ? "border-accent bg-accent/20 text-accent-hover"
-                : "border-border-strong bg-surface text-fg-primary hover:bg-hover"
+              !isChecklistUnlocked
+                ? "cursor-not-allowed border-border-subtle bg-surface/60 text-fg-muted opacity-60"
+                : showDebrief
+                  ? "border-accent bg-accent/20 text-accent-hover"
+                  : "border-border-strong bg-surface text-fg-primary hover:bg-hover"
             }`}
           >
-            <ClipboardCheck className="h-3.5 w-3.5" />
+            {isChecklistUnlocked ? (
+              <ClipboardCheck className="h-3.5 w-3.5" />
+            ) : (
+              <Lock className="h-3.5 w-3.5" />
+            )}
             Checklist Diff
           </button>
         </div>
@@ -127,13 +162,15 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         </div>
       ) : null}
 
-      {/* Core Question Card */}
-      <div className="rounded-xl border border-border-subtle bg-surface p-5">
-        <div className="font-mono text-[10px] uppercase tracking-widest text-accent-cyan mb-2">
-          Prompt
+      {/* Core Question Card: hidden during active Practice grilling so the examiner opening is the single focus */}
+      {showPromptCard ? (
+        <div className="rounded-xl border border-border-subtle bg-surface p-5">
+          <div className="font-mono text-[10px] uppercase tracking-widest text-accent-cyan mb-2">
+            {isPractice && !isChecklistUnlocked ? "Prompt" : isChecklistUnlocked && isPractice ? "Full Prompt & Outline" : "Prompt"}
+          </div>
+          <MarkdownView content={promptCardMarkdown} />
         </div>
-        <MarkdownView content={snapshot.payload.prompt_markdown} />
-      </div>
+      ) : null}
 
       {/* Transcript */}
       <div className="space-y-3">
@@ -180,7 +217,11 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <Lightbulb className="h-3.5 w-3.5 text-warn" />
-              {(["intuition", "key_api"] as const).map((tier) => (
+              {([
+                { tier: "outline", label: "Outline Hint" },
+                { tier: "intuition", label: "Hint: Intuition" },
+                { tier: "key_api", label: "Hint: Key Concepts" },
+              ] as const).map(({ tier, label }) => (
                 <button
                   key={tier}
                   type="button"
@@ -188,7 +229,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
                   onClick={() => void handleHint(tier)}
                   className="rounded border border-border-subtle bg-elevated px-2 py-1 text-[11px] text-fg-secondary hover:text-warn disabled:opacity-50"
                 >
-                  Hint: {tier === "intuition" ? "Intuition" : "Key Concepts"}
+                  {label}
                 </button>
               ))}
               <button
@@ -214,7 +255,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
       ) : null}
 
       {/* Checklist Diff & Debrief */}
-      {showDebrief ? (
+      {showDebrief && isChecklistUnlocked ? (
         <div inert={busy} className="rounded-xl border border-border-subtle bg-surface p-5">
           <DebriefPanel
             mode={session.mode}

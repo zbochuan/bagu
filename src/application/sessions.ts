@@ -6,6 +6,7 @@ import type {
 } from "@/core/contracts";
 import {
   assertTransition,
+  extractBaguPromptParts,
   initialStageForCardType,
   resolveResumeStage,
   resolveTransitionAfterGiveUp,
@@ -99,19 +100,35 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
 
           await txRepos.sessions.insert(session);
 
-          // Opening Examiner prompt for theory (PROMPT) cards
+          // Opening Examiner prompt for theory (PROMPT) cards.
+          // In Practice mode, emit only the open-ended card prompt (outline
+          // stripped) so the initial screen has a single realistic focus.
+          // Choose content and metadata source together so fallbacks advance properly.
           if (card.type === "bagu") {
-            const firstProbe =
-              snapshot.payload.follow_up_prompts[0] ??
-              snapshot.payload.prompt_markdown;
+            const isPractice = session.mode === "practice";
+            const extractedOpening = isPractice
+              ? extractBaguPromptParts(snapshot.payload.prompt_markdown).openingPrompt
+              : "";
+            const firstFollowUp = snapshot.payload.follow_up_prompts[0];
+            const useCardPrompt = isPractice && Boolean(extractedOpening);
+            const useFollowUp = !useCardPrompt && Boolean(firstFollowUp);
+            const openingContent = useCardPrompt
+              ? extractedOpening
+              : useFollowUp
+                ? firstFollowUp!
+                : snapshot.payload.prompt_markdown;
+            const openingSource = useFollowUp ? "follow_up_0" : "card_prompt";
             await txRepos.messages.insert({
               id: ids.nextId("msg"),
               sessionId: session.id,
               stage: "PROMPT",
               role: "examiner",
-              content: firstProbe,
+              content: openingContent,
               hintTier: null,
-              metaJson: JSON.stringify({ kind: "opening_prompt" }),
+              metaJson: JSON.stringify({
+                kind: "opening_prompt",
+                source: openingSource,
+              }),
               createdAt: nowIso,
               deletedAt: null,
             });

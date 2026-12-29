@@ -7,6 +7,8 @@ import type {
 } from "@/core/contracts";
 import {
   assertTransition,
+  formatBaguOutlineHint,
+  isOpeningPromptMessage,
   isOperationReplyFresh,
   resolveTransitionAfterSubmit,
   targetProbesForStrictness,
@@ -67,16 +69,35 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
         input.onPhase?.("generating");
 
         // Use built-in hints offline and as a fallback if the chosen assistant is unavailable.
-        const staticHint = snapshot.payload.hints.find(
+        // For bagu `outline` hints, always serve the curated topic-label-only hint
+        // (or a neutral framing fallback) directly so conclusions never leak.
+        const cardStaticHint = snapshot.payload.hints.find(
           (h) => h.tier === input.tier,
         );
+        const staticHint =
+          cardStaticHint ??
+          (snapshot.payload.type === "bagu" && input.tier === "outline"
+            ? {
+                tier: "outline" as const,
+                content: formatBaguOutlineHint(),
+              }
+            : undefined);
 
         let responseMessage: string;
         let isFallback = false;
         let model = "static-card-hint";
         let promptVersion = "card-hint-v1";
 
-        if (staticHint && !settings.providers.some(p => p.providerId === settings.activeProviderId && p.optedIn)) {
+        const isStaticOutlineHint =
+          snapshot.payload.type === "bagu" && input.tier === "outline" && Boolean(staticHint);
+
+        if (
+          staticHint &&
+          (isStaticOutlineHint ||
+            !settings.providers.some(
+              (p) => p.providerId === settings.activeProviderId && p.optedIn,
+            ))
+        ) {
           responseMessage = staticHint.content;
         } else {
           const reply = await examiner.respond(
@@ -237,6 +258,14 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
         ).length;
         const probeCount = priorUserProbes + 1;
 
+        const usedCardOpeningPrompt =
+          snapshot.payload.type === "bagu" &&
+          existingMessages.some((m) => isOpeningPromptMessage(m, "card_prompt"));
+        const completedFollowUps = usedCardOpeningPrompt
+          ? existingMessages.filter((m) => m.role === "user" && m.stage === "DRILL_DOWN").length +
+            (session.stage === "DRILL_DOWN" ? 1 : 0)
+          : probeCount;
+
         let examinerReplyText: string | null = null;
         let isFallback = false;
         let model = "offline";
@@ -250,9 +279,10 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           (session.stage === "CHECKLIST_DIFF" ||
             (session.stage === "DRILL_DOWN" && probeCount >= targetProbes));
         if (!input.skipRemainingProbes && !lastCodingReply && !lastBaguReply) {
+          const followUpIndex = usedCardOpeningPrompt ? completedFollowUps : probeCount;
           const nextFollowUp =
-            snapshot.payload.follow_up_prompts[probeCount] ??
-            snapshot.payload.follow_up_prompts[probeCount - 1];
+            snapshot.payload.follow_up_prompts[followUpIndex] ??
+            snapshot.payload.follow_up_prompts[Math.max(0, followUpIndex - 1)];
 
           const reply = await examiner.respond(
             {

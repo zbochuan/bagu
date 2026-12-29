@@ -39,6 +39,8 @@ const STRICTNESS_GUIDE: Record<Strictness, string> = {
 };
 
 const HINT_TIER_GUIDE: Record<HintTier, string> = {
+  outline:
+    "List ONLY the high-level structural dimensions to address (3–5 short framing bullets). Do NOT give away conclusions, formulas, or solutions.",
   intuition:
     "Give ONLY an intuition-level nudge. Do NOT name specific library APIs or provide code or pseudocode.",
   key_api:
@@ -189,6 +191,9 @@ function getFallbackHintMessage(
     if (tier === "pseudocode") {
       return [hint, "Trace your state after each step of the first example. Check the second example before returning the result."].join("\n");
     }
+  }
+  if (tier === "outline") {
+    return `[Offline Examiner — Outline] Structure your answer around: (1) core bottleneck or problem, (2) underlying mechanism, (3) key trade-offs and complexity, and (4) edge cases or failure modes.`;
   }
   if (tier === "intuition") {
     return `[Offline Examiner — Intuition] Step back from syntax and trace the shapes/invariants on a tiny example for "${request.cardTitle}".${criterionHint} Ask yourself what breaks first under extreme values or empty inputs.`;

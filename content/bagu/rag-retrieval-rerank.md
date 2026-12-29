@@ -40,6 +40,13 @@ follow_up_prompts:
   - A RAG system hallucinates the wrong API version. How do you isolate whether it's a chunking/retrieval failure or a generator failure?
   - Name two chunking trade-offs and explain how metadata filtering or parent-document retrieval helps.
 hints:
+  - tier: outline
+    content: |-
+      **Outline dimensions** *(topic labels only)*:
+      - Indexing & document chunking
+      - Hybrid candidate generation & score fusion
+      - Two-stage ranking trade-offs
+      - Separate retrieval vs. generation evaluation
   - tier: intuition
     content: "Think in two funnels: fast high-recall candidate generation (BM25 + vector ANN) followed by high-precision cross-encoder reranking on the top 50–100 candidates."
 ---

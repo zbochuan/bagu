@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/session-and-scheduling.md"
   zh: "doc/subsystems/session-and-scheduling.zh.md"
 document:
-  en_sha256: "c0be0b582ceeffdcedb83d88491318ff8c001d5a6361027793622924b6738d86"
-  zh_sha256: "7a786def049a198f3d7e2b22b55509f98777851f5b2151767c838f4375a16404"
+  en_sha256: "ec74467f40fa64a20f568baf9511ed5a68b6d3f354a39ea7c1372b2107d0a6b0"
+  zh_sha256: "7cfdbb7efcccb089d9478da0ca651f2797b7c142550607dbec7b1a8d6f8c8d4e"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "a513673c7620c60822188f23366cfd97e814044147f557ad404ffdf1187e1f50"
-    zh_sha256: "2282fc7d35d87342a1f1eb5c34546c597274437f45361b49f4fcf7c317c5e437"
+    en_sha256: "4916a863276825a4a88f7f0ca88fefffc75df1d86130cd95a213ec3dc2653b9b"
+    zh_sha256: "242bb602a75e49eb393c3faed7e8af0c942a2ad386b549d05d30f24c1ba88db7"
   - index: 2
     level: 2
     en_heading: "2. Authoritative Contracts"
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Lifecycle, Scheduling, and Backup Rules"
     zh_heading: "3. 生命周期、排期与备份规则"
-    en_sha256: "d5c28d7a127cbe631a1de545bf6779bc49aea6db6c63dbe0765f91ede78f3fd8"
-    zh_sha256: "8c46098edf2f7a20dc2092d950649022c5a7b072c8556e0908c963a2d87de830"
+    en_sha256: "5f33bced7c630228900a786a37d27e6df0f20353cf31803d627308eba4767816"
+    zh_sha256: "6618bcf2e433462230f610b086e08340ad9afc4f51cd96a850af4d7c7fb827b0"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"

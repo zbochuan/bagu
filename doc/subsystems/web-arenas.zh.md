@@ -40,6 +40,7 @@ type HintRequestPayload = {
 3. **防抖检查点与流式取消**：`usePracticeSession.ts` 携带乐观并发 `expectedVersion` 防抖保存草稿，在触发状态流转动作前强制刷盘，并支持随时中止进行中的面试助手流而不丢失本地输入。
 4. **首次键位引导与透明测试面板**：首次进入 `CodingArenaView.tsx` 时默认启用 Standard 键位并展示非侵入式 `EditorOnboardingBanner`，供用户选择 `Standard (VS Code)` 或 `Vim` 以及默认辅助轮档位（`L1/L2/L3`）。`ProblemPanel.tsx` 在首次运行前即展示公开测例的张量维度与判定标准（隐藏测例单独标记为 `Hidden Edge Cases`），对失败用例结构化高亮 `Expected vs. Actual` 差异，并提供可选折叠的 `PreCodingAlignmentStrip` 与基于 `/api/sessions/[id]/scratchpad` 的不计分本机受信任 Python 试跑面板 `ScratchpadPanel`。
 5. **全局透明在线/离线状态**：`AppShell.tsx` 通过来自 `/api/settings` 的 `AssistantStatusBadge` 展示当前在线模型或离线手动复盘状态；`CustomProvidersPanel.tsx` 提供 API Key 输入、显式外发授权及 `POST /api/settings/test` 连通性测试；`DebriefPanel.tsx` 在离线时禁用并明确标注 `Evaluate (AI)` 并提供跳转 `/settings` 的快捷链接。
+6. **八股拷打室单一焦点**：`Practice` 模式下，`BaguArenaView.tsx` 在考官开场提问已呈现时隐藏重复的顶部 `Prompt` 卡片与 `### Key Concepts to Cover` 大纲，提供按需触发的 `Outline Hint` 按钮（`tier: "outline"`），并在追问结束或点击 `End & Reveal Checklist` 前锁定 `Checklist Diff`；`Learning` 模式保留完整题面与清单供查阅学习。
 
 ## 4. 可编译调用示例
 
