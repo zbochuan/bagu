@@ -122,7 +122,7 @@ export function CompletionCard({
           <span className="text-xs font-semibold">Session Complete</span>
         </div>
         {completionSummary?.rating ? (
-          <span className="rounded border border-pass/35 bg-pass/10 px-2 py-0.5 font-mono text-[10px] uppercase text-pass">
+          <span className="rounded border border-pass/35 bg-pass/10 px-2 py-0.5 font-mono text-xs uppercase text-pass">
             {completionSummary.rating}
           </span>
         ) : null}
@@ -130,7 +130,7 @@ export function CompletionCard({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-border-subtle bg-canvas/80 px-2.5 py-2">
-          <div className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+          <div className="flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-fg-muted">
             <TrendingUp className="h-3 w-3 text-accent-cyan" />
             Interval
           </div>
@@ -139,7 +139,7 @@ export function CompletionCard({
           </div>
         </div>
         <div className="rounded-lg border border-border-subtle bg-canvas/80 px-2.5 py-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
             Today&apos;s Queue
           </div>
           <div className="mt-0.5 font-mono text-xs font-semibold text-fg-primary">
@@ -161,7 +161,7 @@ export function CompletionCard({
       </div>
 
       {nextDue ? (
-        <div className="rounded-lg border border-border-subtle bg-canvas/70 px-2.5 py-2 text-[11px] text-fg-secondary">
+        <div className="rounded-lg border border-border-subtle bg-canvas/70 px-2.5 py-2 text-xs text-fg-secondary">
           Up next:{" "}
           <span className="font-medium text-fg-primary">
             {nextDue.targetType === "skill_task" ? nextDue.prompt : nextDue.cardTitle}
@@ -169,7 +169,7 @@ export function CompletionCard({
         </div>
       ) : null}
 
-      {error ? <p className="text-[11px] text-fail">{error}</p> : null}
+      {error ? <p className="text-xs text-fail">{error}</p> : null}
 
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
         {nextDue ? (
@@ -177,7 +177,7 @@ export function CompletionCard({
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleNextDue()}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50 transition-colors"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50 transition-colors"
           >
             {busyAction === "next" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -192,7 +192,7 @@ export function CompletionCard({
         ) : (
           <Link
             href={fallbackRoute}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
           >
             {fallbackLabel}
             <ArrowRight className="h-3.5 w-3.5" />

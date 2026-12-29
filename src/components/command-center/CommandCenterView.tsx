@@ -123,7 +123,7 @@ export function CommandCenterView() {
       {/* Header row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-widest text-accent-cyan mb-1">
+          <div className="font-mono text-xs uppercase tracking-widest text-accent-cyan mb-1">
             {t("cc.eyebrow")}
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-fg-primary">
@@ -142,7 +142,7 @@ export function CommandCenterView() {
           </button>
           <Link
             href="/coding"
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover transition-colors"
           >
             {t("cc.hot100")}
             <ArrowRight className="h-3.5 w-3.5" />
@@ -168,20 +168,20 @@ export function CommandCenterView() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-accent-cyan animate-pulse" />
-              <span className="font-mono text-[11px] uppercase tracking-wider text-accent-cyan">
+              <span className="font-mono text-xs uppercase tracking-wider text-accent-cyan">
                 {t("cc.activeDraft")}
               </span>
-              <span className="rounded border border-border-strong bg-surface/80 px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary">
+              <span className="rounded border border-border-strong bg-surface/80 px-1.5 py-0.5 font-mono text-xs text-fg-secondary">
                 {formatStageLabel(data.activeSession.session.stage)}
               </span>
-              <span className="rounded border border-border-strong bg-surface/80 px-1.5 py-0.5 font-mono text-[10px] uppercase text-fg-secondary">
+              <span className="rounded border border-border-strong bg-surface/80 px-1.5 py-0.5 font-mono text-xs uppercase text-fg-secondary">
                 {data.activeSession.session.mode}
               </span>
             </div>
             <h2 className="text-base font-semibold text-fg-primary">
               {data.activeSession.card.title}
             </h2>
-            <p className="font-mono text-[11px] text-fg-secondary">
+            <p className="font-mono text-xs text-fg-secondary">
               Last checkpoint {formatShortDate(data.activeSession.session.updatedAt)} · v
               {data.activeSession.session.version}
             </p>
@@ -191,7 +191,7 @@ export function CommandCenterView() {
               data.activeSession.card.type,
               data.activeSession.session.id,
             )}
-            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
+            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
           >
             <Play className="h-3.5 w-3.5" />
             {t("cc.resumeDraft")}
@@ -209,7 +209,7 @@ export function CommandCenterView() {
           <div className="font-mono text-2xl font-semibold text-fg-primary">
             {data?.stats.dueCount ?? 0}
           </div>
-          <div className="mt-1 font-mono text-[10px] text-fg-muted">
+          <div className="mt-1 font-mono text-xs text-fg-muted">
             {locale === "zh"
               ? `共 ${data?.stats.totalCards ?? 0} 张练习卡`
               : `of ${data?.stats.totalCards ?? 0} practice cards`}
@@ -236,7 +236,7 @@ export function CommandCenterView() {
           <div className="font-mono text-2xl font-semibold text-fg-primary">
             {data?.stats.activeWeaknesses ?? 0}
           </div>
-          <div className="mt-1 font-mono text-[10px] text-fg-muted">
+          <div className="mt-1 font-mono text-xs text-fg-muted">
             {t("cc.needsAttention")}
           </div>
         </div>
@@ -249,7 +249,7 @@ export function CommandCenterView() {
           <div className="font-mono text-2xl font-semibold text-fg-primary">
             {data?.stats.totalCompletedSessions ?? 0}
           </div>
-          <div className="mt-1 font-mono text-[10px] text-fg-muted">
+          <div className="mt-1 font-mono text-xs text-fg-muted">
             {t("cc.practiceAndLearning")}
           </div>
         </div>
@@ -264,7 +264,7 @@ export function CommandCenterView() {
               <Layers className="h-4 w-4 text-accent-hover" />
               {t("cc.dueQueue")}
             </h2>
-            <span className="font-mono text-[11px] text-fg-muted">
+            <span className="font-mono text-xs text-fg-muted">
               {t("cc.earliestFirst")}
             </span>
           </div>
@@ -291,14 +291,14 @@ export function CommandCenterView() {
                     <div className="flex items-center gap-2">
                       <CardTypeBadge type={data.starterCard.type} />
                       <DifficultyBadge difficulty={data.starterCard.difficulty} />
-                      <span className="font-mono text-[10px] text-accent-cyan">
+                      <span className="font-mono text-xs text-accent-cyan">
                         {data.starterCard.type === "leetcode" ? "HOT 100" : "STARTER"}
                       </span>
                     </div>
                     <div className="text-sm font-semibold text-fg-primary">
                       {data.starterCard.title}
                     </div>
-                    <div className="font-mono text-[11px] text-fg-muted">
+                    <div className="font-mono text-xs text-fg-muted">
                       {hot100.get(data.starterCard.id)?.title ?? data.starterCard.id}
                     </div>
                   </div>
@@ -323,7 +323,7 @@ export function CommandCenterView() {
                           "starter",
                         )
                       }
-                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
                     >
                       {launchingKey === "starter" ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -339,7 +339,7 @@ export function CommandCenterView() {
                   type="button"
                   onClick={() => void handleSync()}
                   disabled={syncing}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
                   Sync Seed Pack
@@ -360,12 +360,12 @@ export function CommandCenterView() {
                         <CardTypeBadge type={entry.card.type} />
                         <DifficultyBadge difficulty={entry.card.difficulty} />
                         {entry.reviewItem.targetType === "skill_task" ? (
-                          <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[10px] text-warn">
+                          <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn">
                             SKILL TASK
                           </span>
                         ) : null}
                         <span
-                          className={`font-mono text-[10px] ${
+                          className={`font-mono text-xs ${
                             entry.isOverdue ? "text-fail" : "text-accent-cyan"
                           }`}
                         >
@@ -377,7 +377,7 @@ export function CommandCenterView() {
                           ? entry.reviewItem.prompt
                           : entry.card.title}
                       </div>
-                      <div className="font-mono text-[11px] text-fg-muted">
+                      <div className="font-mono text-xs text-fg-muted">
                         {hot100.get(entry.card.id)?.title ?? entry.card.domain}
                         {entry.reviewItem.skillId
                           ? ` · skill: ${entry.reviewItem.skillId}`
@@ -396,7 +396,7 @@ export function CommandCenterView() {
                             [entry.reviewItem.id]: e.target.value as SessionMode,
                           }))
                         }
-                        className="rounded-md border border-border-subtle bg-canvas px-2 py-1 text-xs text-fg-secondary focus:border-accent focus:outline-none"
+                        className="rounded-md border border-border-subtle bg-canvas px-2 py-1 text-xs text-fg-secondary focus:border-accent-focus focus:outline-none"
                       >
                         <option value="practice">Practice</option>
                         <option value="learning">Learning</option>
