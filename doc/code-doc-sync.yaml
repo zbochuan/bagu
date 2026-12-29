@@ -36,11 +36,11 @@ subsystems:
       src/infrastructure/content/snapshot-resolver.ts: 04ab1d86937f402e167d78829b469435150c9964ea9688aa7103594e8d930456
       src/infrastructure/content/sync.ts: b8f6fc9443ffb7cbadc1aff2f8204374c97a2168370c6e7914a3319a513b6d7b
   session-and-scheduling:
-    doc_aggregate_sha256: b01cef47b21c591724978d83870b82e4410cf8b463b18508e6072e148f216bd6
-    code_aggregate_sha256: 5c9195ca4c4eaf1e58d5ddda21342ef788e8142776ab7a8da78f570c51adf43c
+    doc_aggregate_sha256: 79f0c5f22cf525eb966d0bba2c9f517517951e0acc95235de2b95c1c8946b7d3
+    code_aggregate_sha256: 417d2f7a0de9f989ac3b3224e8afd90c688dfc9d4f69b13c3a9154986672a4a0
     docs:
-      doc/subsystems/session-and-scheduling.md: a9700ce3c11c8930e1bef89daa34f4da301a19b9f296983697d38f5c0dc7e9e1
-      doc/subsystems/session-and-scheduling.zh.md: 1a4e52d4c2a654c3c0d5dd862ca0f601e32cf4cf129fd3046cb555217834b583
+      doc/subsystems/session-and-scheduling.md: 3cf59ef3ea919557b8c6015e172b8421e5f83b30375c753b7575b7d5b389a4b0
+      doc/subsystems/session-and-scheduling.zh.md: ae0ec37f8191c6bcb0db29f52953737cdbc5a560156457f410726c3bfa55fc96
     code:
       src/app/api/_lib/adapters.ts: 13368ace679b42919ac6c2e72c0e53aaf3c89c6135eeebd200d40e1478058db1
       src/app/api/command-center/route.ts: 0a1100d01d43a79f5aac3819dca601acc848f6784ff86f5ee99cf0219cc06cf5
@@ -74,7 +74,7 @@ subsystems:
       src/application/index.ts: adedb0faab29ec0a321a3144fd3a6c06fafb221c7bbeb9d7b4e043a469c00cf9
       src/application/ports-defaults.ts: 2f6dc61920668efa6778c05928027a3428135ce767eb82265192ec2be41354f1
       src/application/queries.ts: 7abdbaedc60054444657d99a514eae9b9b6f4e427f4c537a8bfcb83e49385b3b
-      src/application/sessions.ts: b2333c451355f1918f4f75da3d27242f6844fe772b1cbcd68b26278e61a06258
+      src/application/sessions.ts: 0c17e37eae14b91cc05161b19215da09adf52c4cce755ec907db4ffca9c0f38f
       src/application/types.ts: 03a083d4f1ee57e85b95ce990336859f1077b8f9fb2b641a67c181f5c660be8e
       src/application/weakness-enrollment.ts: 3edd5ef2b0d569e65ebb55dd185b8cd7ef562d73d29049d1029e03ae140b781d
       src/application/workspace.ts: a1c7a8369d3b63b413e14495daa83e41f543693caea3f973f1deee5ab47cebb9
@@ -86,7 +86,7 @@ subsystems:
       src/core/ports.ts: 81dcb4d8358d2c762153b8c6ad47c4c4b0aeb774026a0d4a3454cfb54cda5f63
       src/core/scheduling/index.ts: 20601eda2ffcc866f0d1c179efa114f23e3fca36c79cb53d8aac3008ec6750f1
       src/core/scheduling/policy.ts: 517f401adb16f2067f9051b286ce04da87d1c2f9f2f0a42c2e39979424a7fafd
-      src/core/session/bagu-prompt.ts: 10b8e5e682cfd480619ee7e2c86da07c24e8c8c3383e8d3fac4d9feae70250e1
+      src/core/session/bagu-prompt.ts: 7ea7d9f15a500028750aad5044d282c2fae9ca40dc3d1cb8f594ad68a5ed3cf8
       src/core/session/fsm.ts: 753392503353eb1e877ee92e0be1b7129272ce2a1e36311d9a0ee0c794fa5647
       src/core/session/index.ts: 61645aef39dbacdad8defc9c279f2e013318f44b87e7b06d36247627a8fd28c3
       src/core/session/redo.ts: 95287e2861e15c04813cf903827ec0358c7d59f31f070c453b01bbacbaa224fe
@@ -173,11 +173,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: ac53124a6f79c6e0189fa559ccb25071b2e56cfe275a8114a16394a17eae9558
-    code_aggregate_sha256: b4c947f3c474d2ecbed5a1b63db690231aa46f2f4a6a288b33576dd2ea960719
+    doc_aggregate_sha256: 4798d42f00b1958f67dd4304ac049560f0065cf15d43f5ce902472d52d345f9c
+    code_aggregate_sha256: 0e19d2a3f16de7258b378a5b67d8d8b852fe4de2066eea054fe95dbbda76ac60
     docs:
-      doc/subsystems/web-arenas.md: fa82ac967e945f2be57a54d79cfb02047f74dbc3fcb133dc9d896127eec582ff
-      doc/subsystems/web-arenas.zh.md: 02993d09caf76b55853ad6fa1d79f3012207a186f728b738bd367c6ad524634a
+      doc/subsystems/web-arenas.md: 3b7212836d9a39ae3b765e6f4b4e715b1a82a5c77a249b17009ee59eddebb3cd
+      doc/subsystems/web-arenas.zh.md: d678704a744cf0af60781c34f9e5903acf4ed1ca448c9a817ce9b3717cc4df8e
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -192,7 +192,7 @@ subsystems:
       src/app/page.tsx: 1d85fe290f1233142be5868506f9d776d2ea3dc655fc909e3856938576a7c3f6
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
       src/components/bagu/BaguAnswerComposer.tsx: 6a5e5bf1258d092246e6af24ff0054365e5a668b0f862fe60f49a6e8b41c8120
-      src/components/bagu/BaguArenaView.tsx: e9f42bc96dfc04f0561c5362964026129de6b2a458faeb2d7cc7d3953ef6c67e
+      src/components/bagu/BaguArenaView.tsx: 204286c744bdac785bd95bd1332982bbd0f31f946a03e834cf68f27c3ae1f80d
       src/components/bagu/ReferenceAnswerPanel.tsx: 9ea5d541e3da86dc8b8dcbd9076cd05405a5fb9c231e536320d003d7ad692fce
       src/components/bagu/composer-helpers.ts: 6cef0dd75b3771509c872f5346e8b465efad78ab66e05aa70ee52bd07545de2e
       src/components/bagu/speech-helpers.ts: d888f34b27799689f28e5ee666c2d6ef1ba0b79db3bfbe55d9f6791eccbb54b6
