@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import type { CardFixture, RunnerCaseResult } from "@/core/contracts";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import type { CardFixture, RunnerCaseResult, RunnerResult } from "@/core/contracts";
+import { scanContentDirectory } from "@/infrastructure/content";
 import { PythonRunner } from "@/infrastructure/runner/python-runner";
 import {
   buildDefaultScratchpadSnippet,
@@ -8,12 +11,14 @@ import {
   extractFixtureInputs,
   extractMismatchDiffs,
   partitionFixtures,
+  partitionRunResults,
 } from "@/components/coding/test-case-metadata";
 import {
   EDITOR_ONBOARDING_STORAGE_KEY,
   hasAlignmentContent,
   readAlignment,
   readEditorOnboardingState,
+  resetEditorPreferenceFallbackForTests,
   resolveEffectiveVimEnabled,
   shouldShowEditorOnboarding,
   writeAlignment,
@@ -105,6 +110,37 @@ describe("editor onboarding & pre-coding alignment state", () => {
     expect(loaded.shapeChain).toContain("Sq,Sk");
     expect(hasAlignmentContent(readAlignment("sess_2", storage))).toBe(false);
   });
+
+  it("handles throwing window.localStorage getter gracefully with in-memory fallback", () => {
+    resetEditorPreferenceFallbackForTests();
+    const fakeWindow = {};
+    Object.defineProperty(fakeWindow, "localStorage", {
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    vi.stubGlobal("window", fakeWindow);
+    try {
+      expect(readEditorOnboardingState()).toBeNull();
+      const saved = writeEditorOnboardingState({
+        vimEnabled: false,
+        defaultAssistLevel: "L1",
+      });
+      expect(saved.defaultAssistLevel).toBe("L1");
+      expect(readEditorOnboardingState()?.defaultAssistLevel).toBe("L1");
+
+      writeAlignment("sess_blocked", {
+        shapeChain: "(B, T) -> (B, T)",
+        timeComplexity: "O(BT)",
+        spaceComplexity: "O(1)",
+        edgeCases: "empty",
+      });
+      expect(readAlignment("sess_blocked").shapeChain).toBe("(B, T) -> (B, T)");
+    } finally {
+      vi.unstubAllGlobals();
+      resetEditorPreferenceFallbackForTests();
+    }
+  });
 });
 
 describe("public test metadata & Expected vs. Actual diff parsing", () => {
@@ -177,8 +213,32 @@ describe("public test metadata & Expected vs. Actual diff parsing", () => {
       entrypoint: "scaled_dot_product_attention",
       fixtures: sampleFixtures,
     });
-    expect(tensorSnippet).toContain('show("q", q)');
-    expect(tensorSnippet).toContain("scaled_dot_product_attention(q=q, mask=mask)");
+    expect(tensorSnippet).toContain('show("q", t_0)');
+    expect(tensorSnippet).toContain('_kwargs = {"q": t_0, "mask": t_1}');
+    expect(tensorSnippet).toContain("scaled_dot_product_attention(**_kwargs)");
+
+    const hostileKeySnippet = buildDefaultScratchpadSnippet({
+      entrypoint: "fn",
+      fixtures: [
+        {
+          id: "bad_key",
+          name: "keyword key",
+          args: [],
+          kwargs: {
+            class: { __bagu_tensor__: true, shape: [2, 2], dtype: "float32" },
+            'x"); import os; #': { __bagu_tensor__: true, shape: [2, 2], dtype: "float32" },
+          },
+          comparator_id: "tensor_allclose",
+          comparator_config: {},
+          requires_torch: false,
+          is_hidden: false,
+        },
+      ],
+    });
+    expect(hostileKeySnippet).not.toContain("class = ");
+    expect(hostileKeySnippet).toContain("fn(**_kwargs)");
+    expect(hostileKeySnippet).toContain('"class": t_0');
+    expect(hostileKeySnippet).toContain('\\"');
 
     const algoSnippet = buildDefaultScratchpadSnippet({
       entrypoint: "check_flags",
@@ -195,7 +255,56 @@ describe("public test metadata & Expected vs. Actual diff parsing", () => {
         },
       ],
     });
-    expect(algoSnippet).toContain("check_flags([1, 2], True, None)");
+    expect(algoSnippet).toContain("_args = [[1, 2], True, None]");
+    expect(algoSnippet).toContain("check_flags(*_args)");
+  });
+
+  it("keeps failed hidden fixture results out of public cases and suppresses leaked top-level errors", () => {
+    const run: RunnerResult = {
+      verdict: "WA",
+      phase: "validation",
+      error: "secret expected 42 != actual 0",
+      startup_ms: 1,
+      import_ms: 1,
+      execution_ms: 2,
+      validation_ms: 1,
+      stdout: "",
+      stderr: "",
+      truncated: false,
+      stdout_truncated: false,
+      stderr_truncated: false,
+      cases: [
+        {
+          id: "sdpa_4d",
+          name: "4D multi-head attention",
+          verdict: "AC",
+          passed: true,
+          phase: "complete",
+          execution_ms: 1,
+          validation_ms: 0,
+          message: "ok",
+          details: {},
+        },
+        {
+          id: "hidden_edge",
+          name: "All masked row",
+          verdict: "WA",
+          passed: false,
+          phase: "validation",
+          execution_ms: 1,
+          validation_ms: 0,
+          message: "secret expected 42 != actual 0",
+          error: "secret expected 42 != actual 0",
+          details: { expected_shape: [2, 3], actual_shape: [2, 4] },
+        },
+      ],
+    };
+
+    const partitioned = partitionRunResults(sampleFixtures, run);
+    expect(partitioned.publicCases).toHaveLength(1);
+    expect(partitioned.publicCases[0]?.id).toBe("sdpa_4d");
+    expect(partitioned.hiddenSummary).toEqual({ total: 1, passed: 0, failed: 1 });
+    expect(partitioned.topLevelError).toBeNull();
   });
 
   it("extracts structured shape, dtype, NaN/Inf, and numeric diffs", () => {
@@ -306,5 +415,46 @@ describe("custom scratchpad runner integration", () => {
     const syn = await runner.execute(badUserCodeReq);
     expect(syn.verdict).toBe("SYNTAX_ERROR");
     expect(syn.error).toContain("line 1");
+  });
+
+  it("generates syntactically valid Python 3.12 snippets for every runnable seed card", () => {
+    const contentDir = path.resolve(process.cwd(), "content");
+    const { cards, errors } = scanContentDirectory(contentDir);
+    expect(errors).toEqual([]);
+
+    const runnable = cards.filter(
+      (entry) =>
+        Boolean(entry.card.frontmatter.entrypoint) &&
+        entry.card.frontmatter.fixtures.length > 0,
+    );
+    expect(runnable.length).toBeGreaterThanOrEqual(110);
+
+    const snippets = runnable.map((entry) => ({
+      id: entry.card.frontmatter.card_id,
+      code: buildDefaultScratchpadSnippet({
+        entrypoint: entry.card.frontmatter.entrypoint,
+        fixtures: entry.card.frontmatter.fixtures,
+      }),
+    }));
+
+    const pyBin = path.resolve(process.cwd(), "runner/.venv/bin/python");
+    const checkScript = [
+      "import ast, json, sys",
+      "items = json.load(sys.stdin)",
+      "bad = []",
+      "for item in items:",
+      "    try:",
+      "        ast.parse(item['code'], filename=item['id'])",
+      "    except SyntaxError as exc:",
+      "        bad.append(f\"{item['id']}: {exc}\")",
+      "if bad:",
+      "    print('\\n'.join(bad))",
+      "    sys.exit(1)",
+    ].join("\n");
+
+    execFileSync(pyBin, ["-c", checkScript], {
+      input: JSON.stringify(snippets),
+      encoding: "utf8",
+    });
   });
 });

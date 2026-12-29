@@ -1,6 +1,7 @@
 import type {
   CardFixture,
   RunnerCaseResult,
+  RunnerResult,
 } from "@/core/contracts";
 
 export interface DescribedValue {
@@ -41,7 +42,7 @@ export function partitionFixtures(fixtures: CardFixture[]): {
   return { publicFixtures, hiddenFixtures };
 }
 
-function isTensorSpec(value: unknown): value is {
+export function isTensorSpec(value: unknown): value is {
   __bagu_tensor__: true;
   shape?: number[];
   dtype?: string;
@@ -365,76 +366,58 @@ export function extractMismatchDiffs(
   return diffs;
 }
 
-function toPythonLiteral(value: unknown, maxLen = 48): string {
-  if (value === null || value === undefined) return "None";
-  if (typeof value === "boolean") return value ? "True" : "False";
-  if (typeof value === "number") return String(value);
-  if (typeof value === "string") return JSON.stringify(value);
-  if (Array.isArray(value)) {
-    const inner = value.map((item) => toPythonLiteral(item, maxLen)).join(", ");
-    const full = `[${inner}]`;
-    return full.length > maxLen ? `${full.slice(0, maxLen - 3)}...` : full;
-  }
-  return formatCompactArray(value, maxLen);
+export interface PartitionedRunResults {
+  publicCases: RunnerCaseResult[];
+  hiddenSummary: {
+    total: number;
+    passed: number;
+    failed: number;
+  };
+  topLevelError: string | null;
 }
 
-export function buildDefaultScratchpadSnippet(params: {
-  entrypoint?: string;
-  fixtures: CardFixture[];
-}): string {
-  const { entrypoint, fixtures } = params;
-  if (!entrypoint) {
-    return `# Print intermediate values or shapes\nprint("ready")\n`;
-  }
-  const sample = fixtures.find((f) => !f.is_hidden);
-  if (!sample) {
-    return `# Call ${entrypoint}(...) with a small input\nprint("${entrypoint}")\n`;
-  }
+export function partitionRunResults(
+  fixtures: CardFixture[],
+  latestRun: RunnerResult,
+): PartitionedRunResults {
+  const hiddenIds = new Set(
+    fixtures.filter((fx) => fx.is_hidden).map((fx) => fx.id),
+  );
+  const publicCases: RunnerCaseResult[] = [];
+  const hiddenCases: RunnerCaseResult[] = [];
 
-  const lines: string[] = [
-    "import numpy as np",
-    `# Quick scratchpad — use show("name", tensor) or print(...)`,
-  ];
-
-  const kwNames = Object.keys(sample.kwargs);
-  if (kwNames.length > 0 && kwNames.every((k) => isTensorSpec(sample.kwargs[k]))) {
-    for (const [k, raw] of Object.entries(sample.kwargs)) {
-      if (!isTensorSpec(raw)) continue;
-      const shape = raw.shape ?? inferNestedShape(raw.values) ?? [2, 3];
-      const miniShape = shape.map((dim) => Math.min(dim, 2));
-      const dtype = raw.dtype === "bool" ? "bool" : "np.float32";
-      if (raw.generator === "causal_mask") {
-        const n = miniShape[0] ?? 2;
-        lines.push(`${k} = np.tril(np.ones((${n}, ${n}), dtype=bool))`);
-      } else if (raw.dtype === "bool") {
-        lines.push(`${k} = np.ones((${miniShape.join(", ")}), dtype=bool)`);
-      } else {
-        lines.push(
-          `${k} = np.random.default_rng(0).standard_normal((${miniShape.join(", ")})).astype(${dtype})`,
-        );
-      }
-      lines.push(`show("${k}", ${k})`);
+  for (const tc of latestRun.cases) {
+    if (hiddenIds.has(tc.id)) {
+      hiddenCases.push(tc);
+    } else {
+      publicCases.push(tc);
     }
-    const callArgs = kwNames.map((k) => `${k}=${k}`).join(", ");
-    lines.push(`res = ${entrypoint}(${callArgs})`);
-    lines.push(`if isinstance(res, tuple):`);
-    lines.push(`    for i, item in enumerate(res): show(f"out[{i}]", item)`);
-    lines.push(`else:`);
-    lines.push(`    show("out", res)`);
-    return lines.join("\n") + "\n";
   }
 
-  if (sample.args.length > 0) {
-    const argPreview = sample.args.map((a) => toPythonLiteral(a, 48)).join(", ");
-    lines.push(`res = ${entrypoint}(${argPreview})`);
-    lines.push(`show("out", res)`);
-    return lines.join("\n") + "\n";
+  const hiddenPassed = hiddenCases.filter((tc) => tc.passed).length;
+  const hiddenFailed = hiddenCases.length - hiddenPassed;
+
+  let topLevelError = latestRun.error ?? null;
+  if (topLevelError && hiddenFailed > 0) {
+    const matchesHidden = hiddenCases.some(
+      (tc) =>
+        !tc.passed &&
+        (topLevelError === tc.error || topLevelError === tc.message),
+    );
+    if (matchesHidden) {
+      topLevelError = null;
+    }
   }
 
-  const kwPreview = Object.entries(sample.kwargs)
-    .map(([k, v]) => `${k}=${toPythonLiteral(v, 48)}`)
-    .join(", ");
-  lines.push(`res = ${entrypoint}(${kwPreview})`);
-  lines.push(`show("out", res)`);
-  return lines.join("\n") + "\n";
+  return {
+    publicCases,
+    hiddenSummary: {
+      total: hiddenCases.length,
+      passed: hiddenPassed,
+      failed: hiddenFailed,
+    },
+    topLevelError,
+  };
 }
+
+export { buildDefaultScratchpadSnippet } from "./scratchpad-snippet";

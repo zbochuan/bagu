@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import type { AssistLevel } from "@/core/contracts";
@@ -13,6 +13,8 @@ import { ExaminerPane } from "./ExaminerPane";
 import { EditorOnboardingBanner } from "./EditorOnboardingBanner";
 import { PreCodingAlignmentStrip } from "./PreCodingAlignmentStrip";
 import { ProblemPanel, type ProblemTab } from "./ProblemPanel";
+import { type ScratchpadState } from "./ScratchpadPanel";
+import { buildDefaultScratchpadSnippet } from "./scratchpad-snippet";
 import {
   readEditorOnboardingState,
   resolveEffectiveVimEnabled,
@@ -41,10 +43,19 @@ export function CodingArenaView({
   const [onboardingState, setOnboardingState] =
     useState<EditorOnboardingState | null>(null);
   const [vimEnabled, setVimEnabled] = useState(false);
+  const vimOverrideSessionRef = useRef<string | null>(null);
+  const vimInitializedSessionRef = useRef<string | null>(null);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<ProblemTab>("problem");
   const [rightTab, setRightTab] = useState<"examiner" | "debrief">("examiner");
   const [giveUpModalOpen, setGiveUpModalOpen] = useState(false);
+  const scratchpadInitializedForRef = useRef<string | null>(null);
+  const [scratchpad, setScratchpad] = useState<ScratchpadState>({
+    open: false,
+    snippet: "",
+    result: null,
+    reqError: null,
+  });
 
   useEffect(() => {
     setOnboardingState(readEditorOnboardingState());
@@ -53,6 +64,11 @@ export function CodingArenaView({
 
   useEffect(() => {
     if (!data || !onboardingHydrated) return;
+    const sid = data.session.id;
+    // Respect explicit user choice (Save Preference / Dismiss / VIM toggle) for this session.
+    if (vimOverrideSessionRef.current === sid) return;
+    if (vimInitializedSessionRef.current === sid) return;
+    vimInitializedSessionRef.current = sid;
     setVimEnabled(
       resolveEffectiveVimEnabled({
         onboardingState,
@@ -60,7 +76,23 @@ export function CodingArenaView({
         sessionVimEnabled: data.vimEnabled,
       }),
     );
-  }, [data?.vimEnabled, onboardingHydrated, onboardingState]);
+  }, [data, onboardingHydrated, onboardingState]);
+
+  useEffect(() => {
+    if (!data) return;
+    const sid = data.session.id;
+    if (scratchpadInitializedForRef.current === sid) return;
+    scratchpadInitializedForRef.current = sid;
+    setScratchpad({
+      open: false,
+      snippet: buildDefaultScratchpadSnippet({
+        entrypoint: data.snapshot.payload.entrypoint,
+        fixtures: data.snapshot.payload.fixtures,
+      }),
+      result: null,
+      reqError: null,
+    });
+  }, [data]);
 
   const stage = data?.session.stage;
   useEffect(() => {
@@ -78,6 +110,7 @@ export function CodingArenaView({
     prefs: { vimEnabled: boolean; defaultAssistLevel: AssistLevel },
     applyAssistToSession: boolean,
   ) {
+    if (data) vimOverrideSessionRef.current = data.session.id;
     const saved = writeEditorOnboardingState(prefs);
     setOnboardingState(saved);
     setVimEnabled(prefs.vimEnabled);
@@ -88,6 +121,11 @@ export function CodingArenaView({
     }).catch(() => {
       // ignore persistence failure; local preference is already saved
     });
+  }
+
+  function handleToggleVim() {
+    if (data) vimOverrideSessionRef.current = data.session.id;
+    setVimEnabled((v) => !v);
   }
 
   async function handleRun() {
@@ -167,7 +205,7 @@ export function CodingArenaView({
         lastSavedAt={lastSavedAt}
         cheatsheetOpen={cheatsheetOpen}
         onAssistChange={handleAssistChange}
-        onToggleVim={() => setVimEnabled((v) => !v)}
+        onToggleVim={handleToggleVim}
         onPauseResume={() => void handlePauseResume()}
         onToggleCheatsheet={() => setCheatsheetOpen((v) => !v)}
         onRun={() => void handleRun()}
@@ -185,6 +223,21 @@ export function CodingArenaView({
           <ProblemPanel
             data={data}
             code={code}
+            scratchpad={scratchpad}
+            onScratchpadChange={(patch) =>
+              setScratchpad((prev) => ({ ...prev, ...patch }))
+            }
+            onScratchpadReset={() =>
+              setScratchpad((prev) => ({
+                ...prev,
+                snippet: buildDefaultScratchpadSnippet({
+                  entrypoint: data.snapshot.payload.entrypoint,
+                  fixtures: data.snapshot.payload.fixtures,
+                }),
+                result: null,
+                reqError: null,
+              }))
+            }
             leftTab={leftTab}
             setLeftTab={setLeftTab}
             onReveal={() =>

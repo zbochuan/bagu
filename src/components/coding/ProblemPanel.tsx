@@ -10,7 +10,7 @@ import {
 import { hot100 } from "@/core/hot100";
 import { type SessionDetailData } from "@/components/lib/ui-types";
 import { MarkdownView } from "@/components/ui/MarkdownView";
-import { ScratchpadPanel } from "./ScratchpadPanel";
+import { ScratchpadPanel, type ScratchpadState } from "./ScratchpadPanel";
 import { TestRunPanel } from "./TestCaseViews";
 
 export type ProblemTab = "problem" | "tests" | "rubric" | "solution";
@@ -18,12 +18,18 @@ export type ProblemTab = "problem" | "tests" | "rubric" | "solution";
 export function ProblemPanel({
   data,
   code,
+  scratchpad,
+  onScratchpadChange,
+  onScratchpadReset,
   leftTab,
   setLeftTab,
   onReveal,
 }: {
   data: SessionDetailData;
   code: string;
+  scratchpad: ScratchpadState;
+  onScratchpadChange: (patch: Partial<ScratchpadState>) => void;
+  onScratchpadReset: () => void;
   leftTab: ProblemTab;
   setLeftTab: (tab: ProblemTab) => void;
   onReveal: () => void;
@@ -110,8 +116,9 @@ export function ProblemPanel({
               <ScratchpadPanel
                 sessionId={session.id}
                 code={code}
-                entrypoint={snapshot.payload.entrypoint}
-                fixtures={snapshot.payload.fixtures}
+                state={scratchpad}
+                onChange={onScratchpadChange}
+                onReset={onScratchpadReset}
                 disabled={isCompleted || isPaused}
               />
             ) : null}

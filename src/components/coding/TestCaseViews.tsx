@@ -22,6 +22,7 @@ import {
   extractMismatchDiffs,
   formatShapeTuple,
   partitionFixtures,
+  partitionRunResults,
   type MismatchDiffEntry,
 } from "./test-case-metadata";
 
@@ -262,6 +263,11 @@ export function TestRunPanel({
     );
   }
 
+  const { publicCases, hiddenSummary, topLevelError } = partitionRunResults(
+    fixtures,
+    latestRun,
+  );
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-canvas px-3 py-2">
@@ -277,17 +283,39 @@ export function TestRunPanel({
         </span>
       </div>
 
-      {latestRun.error ? (
+      {topLevelError ? (
         <pre className="overflow-x-auto rounded-lg border border-fail/35 bg-fail/10 p-3 font-mono text-[11px] text-fail whitespace-pre-wrap">
-          {latestRun.error}
+          {topLevelError}
         </pre>
       ) : null}
 
       <div className="space-y-2">
-        {latestRun.cases.map((tc) => (
+        {publicCases.map((tc) => (
           <CaseResultCard key={tc.id} tc={tc} />
         ))}
       </div>
+
+      {hiddenSummary.total > 0 ? (
+        <div
+          className={`flex items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-[11px] ${
+            hiddenSummary.failed > 0
+              ? "border-fail/40 bg-fail/10 text-fail"
+              : "border-pass/35 bg-pass/5 text-pass"
+          }`}
+        >
+          <div className="flex items-center gap-1.5">
+            {hiddenSummary.failed > 0 ? (
+              <XCircle className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="font-medium">Hidden Edge Cases</span>
+          </div>
+          <span className="font-mono text-[10px]">
+            {hiddenSummary.passed}/{hiddenSummary.total} passed
+          </span>
+        </div>
+      ) : null}
 
       {latestRun.stdout ? (
         <div className="space-y-1">

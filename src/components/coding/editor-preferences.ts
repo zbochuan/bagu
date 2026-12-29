@@ -15,16 +15,34 @@ export interface StorageLike {
 }
 
 const VALID_ASSIST_LEVELS = new Set<AssistLevel>(["L1", "L2", "L3"]);
+const memoryFallback = new Map<string, string>();
+
+const memoryStorageAdapter: StorageLike = {
+  getItem: (key) => memoryFallback.get(key) ?? null,
+  setItem: (key, value) => {
+    memoryFallback.set(key, value);
+  },
+};
+
+export function resetEditorPreferenceFallbackForTests(): void {
+  memoryFallback.clear();
+}
+
+function resolveStorage(storage?: StorageLike | null): StorageLike | null {
+  if (storage !== undefined) return storage;
+  try {
+    if (typeof window === "undefined") return null;
+    const ls = window.localStorage;
+    return ls ?? memoryStorageAdapter;
+  } catch {
+    return memoryStorageAdapter;
+  }
+}
 
 export function readEditorOnboardingState(
   storage?: StorageLike | null,
 ): EditorOnboardingState | null {
-  const target =
-    storage === undefined
-      ? typeof window !== "undefined"
-        ? window.localStorage
-        : null
-      : storage;
+  const target = resolveStorage(storage);
   if (!target) return null;
   try {
     const raw = target.getItem(EDITOR_ONBOARDING_STORAGE_KEY);
@@ -62,17 +80,17 @@ export function writeEditorOnboardingState(
     defaultAssistLevel: prefs.defaultAssistLevel,
     completedAt: nowIso,
   };
-  const target =
-    storage === undefined
-      ? typeof window !== "undefined"
-        ? window.localStorage
-        : null
-      : storage;
+  const target = resolveStorage(storage);
   if (target) {
     try {
       target.setItem(EDITOR_ONBOARDING_STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore quota / privacy mode errors
+      if (storage === undefined) {
+        memoryStorageAdapter.setItem(
+          EDITOR_ONBOARDING_STORAGE_KEY,
+          JSON.stringify(state),
+        );
+      }
     }
   }
   return state;
@@ -122,12 +140,7 @@ export function readAlignment(
   sessionId: string,
   storage?: StorageLike | null,
 ): PreCodingAlignment {
-  const target =
-    storage === undefined
-      ? typeof window !== "undefined"
-        ? window.localStorage
-        : null
-      : storage;
+  const target = resolveStorage(storage);
   if (!target) return EMPTY_ALIGNMENT;
   try {
     const raw = target.getItem(ALIGNMENT_STORAGE_PREFIX + sessionId);
@@ -151,12 +164,7 @@ export function writeAlignment(
   alignment: PreCodingAlignment,
   storage?: StorageLike | null,
 ): void {
-  const target =
-    storage === undefined
-      ? typeof window !== "undefined"
-        ? window.localStorage
-        : null
-      : storage;
+  const target = resolveStorage(storage);
   if (!target) return;
   try {
     target.setItem(
@@ -164,7 +172,12 @@ export function writeAlignment(
       JSON.stringify(alignment),
     );
   } catch {
-    // ignore storage failures
+    if (storage === undefined) {
+      memoryStorageAdapter.setItem(
+        ALIGNMENT_STORAGE_PREFIX + sessionId,
+        JSON.stringify(alignment),
+      );
+    }
   }
 }
 

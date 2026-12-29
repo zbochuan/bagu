@@ -7,6 +7,7 @@ export default function CodingPage() {
       subtitle="Practice the LeetCode Hot 100 by topic, or switch to AI implementations. Run Python tests locally."
       cardTypes={["ai_coding", "leetcode"]}
       defaultAssistLevel="L2"
+      useSavedAssistDefault
       showAssistPicker
     />
   );
