@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   EyeOff,
   Loader2,
@@ -16,8 +18,9 @@ import {
 import { analyzeExpressionStructure } from "@/core/assessment";
 import {
   canExpandBaguChecklist,
-  extractBaguPromptParts,
   isOpeningPromptMessage,
+  resolveBaguPromptDisplay,
+  resolveLearningOutlineVisible,
   shouldOfferRedoSession,
 } from "@/core/session";
 import { targetProbesForStrictness } from "@/core/session/fsm";
@@ -48,6 +51,8 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const answer = draft.draftAnswer;
   const handleGiveUp = () => command("give-up");
   const [showDebrief, setShowDebrief] = useState(false);
+  const [manualOutlineOpen, setManualOutlineOpen] = useState<boolean | null>(null);
+  const prevUserTurnsRef = useRef(0);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const { starting, startError, startBlindPractice, startRedoSession } =
@@ -68,6 +73,13 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const stage = data?.session.stage;
   const pausedFromStage = data?.session.pausedFromStage ?? null;
   const mode = data?.session.mode ?? "practice";
+  const observedUserTurnCount = data ? data.messages.filter((m) => m.role === "user").length : 0;
+  useEffect(() => {
+    if (prevUserTurnsRef.current === 0 && observedUserTurnCount > 0) {
+      setManualOutlineOpen(null);
+    }
+    prevUserTurnsRef.current = observedUserTurnCount;
+  }, [observedUserTurnCount]);
   const isChecklistUnlocked = stage
     ? canExpandBaguChecklist(mode, stage, pausedFromStage)
     : false;
@@ -116,13 +128,20 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const isPractice = session.mode === "practice";
   const isLearning = session.mode === "learning";
   const hasExaminerOpening = data.messages.some((m) => isOpeningPromptMessage(m));
-  const { openingPrompt } = extractBaguPromptParts(snapshot.payload.prompt_markdown);
+  const { outlineMarkdown, useFoldedLearningOutline, promptCardMarkdown } =
+    resolveBaguPromptDisplay({
+      mode: session.mode,
+      isChecklistUnlocked,
+      promptMarkdown: snapshot.payload.prompt_markdown,
+    });
   const showPromptCard = !isPractice || isChecklistUnlocked || !hasExaminerOpening;
-  const promptCardMarkdown = isPractice && !isChecklistUnlocked
-    ? openingPrompt || snapshot.payload.prompt_markdown
-    : snapshot.payload.prompt_markdown;
   const userMessages = data.messages.filter((m) => m.role === "user");
   const userTurnCount = userMessages.length;
+  const isLearningOutlineVisible = resolveLearningOutlineVisible({
+    manualOpen: manualOutlineOpen,
+    userTurnCount,
+    isCompleted,
+  });
   const targetProbes = targetProbesForStrictness(session.strictness);
   const turnKey = resolveBaguTurnKey(session.id, data.messages);
   const expressionAnalysis = analyzeExpressionStructure(
@@ -257,7 +276,38 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
             <div className="font-mono text-xs uppercase tracking-widest text-accent-cyan mb-2">
               {isPractice && !isChecklistUnlocked ? "Prompt" : isChecklistUnlocked && isPractice ? "Full Prompt & Outline" : "Prompt"}
             </div>
-            <MarkdownView content={promptCardMarkdown} />
+            {promptCardMarkdown.trim().length > 0 ? (
+              <MarkdownView content={promptCardMarkdown} />
+            ) : null}
+            {useFoldedLearningOutline ? (
+              <div className={promptCardMarkdown.trim().length > 0 ? "mt-3 border-t border-border-subtle pt-3" : ""}>
+                <button
+                  type="button"
+                  aria-expanded={isLearningOutlineVisible}
+                  onClick={() => setManualOutlineOpen(!isLearningOutlineVisible)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary transition-colors"
+                >
+                  {isLearningOutlineVisible ? (
+                    <ChevronDown className="h-3.5 w-3.5 text-accent-cyan" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-fg-muted" />
+                  )}
+                  {isLearningOutlineVisible
+                    ? "Hide Key Concepts Outline"
+                    : "Show Key Concepts Outline"}
+                  {!isLearningOutlineVisible ? (
+                    <span className="text-fg-muted font-normal">
+                      (collapsed until first attempt to avoid spoiling the opening probe)
+                    </span>
+                  ) : null}
+                </button>
+                {isLearningOutlineVisible ? (
+                  <div className="mt-2 rounded-lg border border-border-subtle bg-elevated/40 p-3">
+                    <MarkdownView content={outlineMarkdown} />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
 

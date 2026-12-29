@@ -22,6 +22,7 @@ import {
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { hot100 } from "@/core/hot100";
 import { cardTypeRoute, type ActiveDraftSummary } from "@/components/lib/ui-types";
+import { AssistLevelMeta } from "@/components/ui/Badges";
 import { ArenaCardItem } from "./ArenaCardItem";
 import { CardFilters } from "./CardFilters";
 import { QuickIntakeModal } from "./QuickIntakeModal";
@@ -268,24 +269,20 @@ export function ArenaCardPicker({
           </div>
 
           {showAssistPicker ? (
-            <div className="inline-flex rounded-md border border-border-subtle bg-surface p-0.5">
-              {(["L1", "L2", "L3"] as const).map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => {
-                    userPickedAssistRef.current = true;
-                    setAssistLevel(lvl);
-                  }}
-                  className={`rounded px-2 py-1 font-mono text-xs transition-colors ${
-                    assistLevel === lvl
-                      ? "bg-accent/20 text-accent-hover"
-                      : "text-fg-muted hover:text-fg-primary"
-                  }`}
-                >
-                  {lvl}
-                </button>
-              ))}
+            <div className="flex flex-col items-end gap-1">
+              <div className="inline-flex rounded-md border border-border-subtle bg-surface p-0.5">
+                {(["L1", "L2", "L3"] as const).map((lvl) => {
+                  const meta = AssistLevelMeta(lvl);
+                  return (
+                    <button key={lvl} type="button" title={meta.description}
+                      onClick={() => { userPickedAssistRef.current = true; setAssistLevel(lvl); }}
+                      className={`rounded px-2 py-1 font-mono text-xs transition-colors ${assistLevel === lvl ? "bg-accent/20 text-accent-hover" : "text-fg-muted hover:text-fg-primary"}`}>
+                      {meta.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-xs text-fg-muted">{AssistLevelMeta(assistLevel).description}</span>
             </div>
           ) : null}
 

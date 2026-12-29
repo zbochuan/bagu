@@ -5,6 +5,7 @@ import type {
   SessionRecord,
 } from "@/core/contracts";
 import {
+  NEUTRAL_LEARNING_OPENING,
   assertTransition,
   extractBaguPromptParts,
   initialStageForCardType,
@@ -113,17 +114,17 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
           // Choose content and metadata source together so fallbacks advance properly.
           if (card.type === "bagu") {
             const isPractice = session.mode === "practice";
-            const extractedOpening = isPractice
-              ? extractBaguPromptParts(scopedSnapshot.payload.prompt_markdown).openingPrompt
-              : "";
+            const promptParts = extractBaguPromptParts(scopedSnapshot.payload.prompt_markdown);
             const firstFollowUp = scopedSnapshot.payload.follow_up_prompts[0];
-            const useCardPrompt = isPractice && Boolean(extractedOpening);
+            const useCardPrompt = isPractice && Boolean(promptParts.openingPrompt);
             const useFollowUp = !useCardPrompt && Boolean(firstFollowUp);
             const openingContent = useCardPrompt
-              ? extractedOpening
+              ? promptParts.openingPrompt
               : useFollowUp
                 ? firstFollowUp!
-                : scopedSnapshot.payload.prompt_markdown;
+                : promptParts.outlineMarkdown
+                  ? promptParts.openingPrompt || NEUTRAL_LEARNING_OPENING
+                  : scopedSnapshot.payload.prompt_markdown;
             const openingSource = useFollowUp ? "follow_up_0" : "card_prompt";
             await txRepos.messages.insert({
               id: ids.nextId("msg"),

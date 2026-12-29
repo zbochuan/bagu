@@ -117,3 +117,52 @@ export function canExpandBaguChecklist(
     effectiveStage === "COMPLETED"
   );
 }
+
+/**
+ * Neutral examiner opening used when a bagu card lacks `follow_up_prompts` and
+ * has no non-outline question text, preventing outline bullets from leaking in
+ * the opening transcript message.
+ */
+export const NEUTRAL_LEARNING_OPENING =
+  "Explain the core mechanism, trade-offs, and key failure modes for this topic in your own words.";
+
+/**
+ * Computes whether the Learning-mode Key Concepts outline is expanded.
+ * Auto-expands by default once the learner submits an answer or completes the
+ * session, while letting an explicit manual toggle override that default.
+ */
+export function resolveLearningOutlineVisible(params: {
+  manualOpen: boolean | null;
+  userTurnCount: number;
+  isCompleted: boolean;
+}): boolean {
+  const defaultOpen = params.userTurnCount > 0 || params.isCompleted;
+  return params.manualOpen ?? defaultOpen;
+}
+
+/**
+ * Resolves the prompt card Markdown for BaguArenaView.
+ * For Learning cards with an outline section, omits the outline fallback when
+ * `openingPrompt` is empty so outline-only cards stay collapsed until toggled.
+ */
+export function resolveBaguPromptDisplay(params: {
+  mode: SessionMode;
+  isChecklistUnlocked: boolean;
+  promptMarkdown: string;
+}): {
+  openingPrompt: string;
+  outlineMarkdown: string;
+  useFoldedLearningOutline: boolean;
+  promptCardMarkdown: string;
+} {
+  const { openingPrompt, outlineMarkdown } = extractBaguPromptParts(params.promptMarkdown);
+  const isPractice = params.mode === "practice";
+  const isLearning = params.mode === "learning";
+  const useFoldedLearningOutline = isLearning && Boolean(outlineMarkdown);
+  const promptCardMarkdown = useFoldedLearningOutline
+    ? openingPrompt
+    : isPractice && !params.isChecklistUnlocked
+      ? openingPrompt || params.promptMarkdown
+      : params.promptMarkdown;
+  return { openingPrompt, outlineMarkdown, useFoldedLearningOutline, promptCardMarkdown };
+}

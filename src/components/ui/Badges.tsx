@@ -201,7 +201,7 @@ export function AssistLevelMeta(level: AssistLevel): {
   switch (level) {
     case "L1":
       return {
-        label: "L1 Rehab",
+        label: "L1 · Full Hints",
         shortLabel: "L1",
         description: "Curated Python/NumPy/PyTorch completions, syntax lint & cheatsheet",
         cheatsheetVisible: true,
@@ -210,16 +210,16 @@ export function AssistLevelMeta(level: AssistLevel): {
       };
     case "L2":
       return {
-        label: "L2 OA",
+        label: "L2 · OA Mode",
         shortLabel: "L2",
-        description: "Keywords & local identifiers only (Online Assessment feel)",
+        description: "Autocomplete for keywords & local names, no lint, cheatsheet available",
         cheatsheetVisible: true,
         autocompleteMode: "local",
         lintEnabled: false,
       };
     case "L3":
       return {
-        label: "L3 Bare",
+        label: "L3 · Whiteboard",
         shortLabel: "L3",
         description: "Syntax highlighting only — no autocomplete, no lint, cheatsheet closed",
         cheatsheetVisible: false,
