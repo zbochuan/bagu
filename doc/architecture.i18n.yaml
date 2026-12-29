@@ -6,8 +6,8 @@ pair:
   en: "doc/architecture.md"
   zh: "doc/architecture.zh.md"
 document:
-  en_sha256: "8f89a886a5dfe7acbaf0d7919e5bef00fae26d858d7501403fa88e3218b8725c"
-  zh_sha256: "3b03a3ca6c636995893f42630caf89a0905023cfb69393c957afc3d1daaf9505"
+  en_sha256: "98064c8d392f2c9f7e060583c5f7218498b153c17c8e1973cb3ae6ca3381250f"
+  zh_sha256: "6612fbad5e385164cfacbbe79a6b15e9127cd538eb7ef7a63ae66a1050f03cb8"
 sections:
   - index: 0
     level: 1
@@ -49,5 +49,5 @@ sections:
     level: 2
     en_heading: "6. Repository Scripts Catalog"
     zh_heading: "6. 仓库脚本目录"
-    en_sha256: "0c7d76edf736bc31a01843cb58d2447060b83e449292bc39037ada2bcdb6e242"
-    zh_sha256: "f795c85df59566275959d2856e14778e519201cc22865405eabbc2bdfd4c1ce5"
+    en_sha256: "90b3ad2f360ea0ec2864d6293e8f8d2681a65c8db07e41771bee16d9678b5c44"
+    zh_sha256: "bc74d6d7ec89c5890e82528693087475fb1c153295abdb7d295762b214c82e5f"

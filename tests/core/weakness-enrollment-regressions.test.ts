@@ -178,6 +178,7 @@ describe("PR #14 review regression tests", () => {
   it("[P2] preserves Learning mode FSRS invariant when enrollWeaknesses is passed", async () => {
     const { app, dbHandle } = await setupHarness();
     const beforeRows = await dbHandle.db.select().from(fsrsStates);
+    const queueBefore = (await app.getCommandCenter()).dueQueue;
     expect(beforeRows).toHaveLength(1);
 
     const s1 = await app.startSession({ cardId: "attention.self", mode: "learning" });
@@ -202,7 +203,7 @@ describe("PR #14 review regression tests", () => {
     ).rejects.toThrow(/Learning mode cannot enroll FSRS-scheduled review items/i);
 
     const afterRejectRows = await dbHandle.db.select().from(fsrsStates);
-    expect(afterRejectRows).toHaveLength(1);
+    expect(afterRejectRows).toEqual(beforeRows);
 
     // Normal learning completion leaves fsrs_states untouched
     await app.completeSession({
@@ -211,7 +212,9 @@ describe("PR #14 review regression tests", () => {
       rating: null,
     });
     const afterNormalRows = await dbHandle.db.select().from(fsrsStates);
-    expect(afterNormalRows).toHaveLength(1);
+    expect(afterNormalRows).toEqual(beforeRows);
+    expect((await app.getCommandCenter()).dueQueue).toEqual(queueBefore);
+    expect((await app.exportWorkspaceData()).fsrsReviewLogs).toEqual([]);
   });
 
   it("[P2] rejects enrolling a dismissed skill instead of silently dropping it, and filters it from selectable candidates", async () => {

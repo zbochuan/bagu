@@ -25,6 +25,12 @@
 | `doc-typecheck` | `scripts/verify-doc-typecheck.mjs` | 任意 `ts check` 代码块无法通过 `tsconfig.json` 的 `tsc --noEmit` 类型检查 |
 | `doc-code-coupling` | `scripts/verify-doc-code-coupling.mjs` | 改了子系统代码未改配对文档、改了文档未改配对代码，或未重签发 `doc/code-doc-sync.yaml` |
 
+PR 与 main 推送并行运行静态检查、Vitest 与评估、默认生产构建、Webpack 浏览器测试及独立 Python 检查。共享安装步骤使用锁定依赖。文档同步负责行数和双语哈希校验，双语工作流单独检查 PR 文件差异。文档门禁的自测随 Vitest 运行。
+
+Playwright 在 1024px 和 1536px 验证导航与主操作，并用 axe 检查这两处的可访问性。夜间和版本标签额外覆盖 1152px、1280px、1440px。浏览器任务失败时保留七天报告、截图和追踪记录。测试只使用临时数据库与模拟助手。
+
+推送以 v 开头的标签后，全部应用检查与文档验证通过才生成 GitHub Release 草稿，附带源码归档、SHA-256 校验和与自动发行说明。发布前人工核对草稿。兼容性测试覆盖早期无个人笔记表的数据库与旧版备份。
+
 ## 3. 开发者协同工作流
 
 ```bash

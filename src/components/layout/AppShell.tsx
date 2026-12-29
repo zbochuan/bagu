@@ -141,7 +141,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     >
       <div className="flex min-h-screen flex-col bg-canvas text-fg-primary">
         <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-border-subtle bg-surface/95 px-4 backdrop-blur">
-          <div className="flex items-center gap-6 min-w-0">
+          <div className="flex items-center gap-2 xl:gap-6 min-w-0">
             <Link
               href="/"
               className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-fg-primary hover:text-accent-hover transition-colors shrink-0"
@@ -161,14 +161,14 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                     key={href}
                     href={href}
                     title={`${label} (g ${chord})`}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                    className={`flex items-center gap-1.5 rounded-md px-1 xl:px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                       active
                         ? "bg-elevated text-fg-primary border border-border-strong"
                         : "text-fg-secondary border border-transparent hover:bg-hover/60 hover:text-fg-primary"
                     }`}
                   >
                     <Icon
-                      className={`h-3.5 w-3.5 shrink-0 ${
+                      className={`hidden xl:block h-3.5 w-3.5 shrink-0 ${
                         active ? "text-accent-hover" : "text-fg-muted"
                       }`}
                     />
@@ -180,7 +180,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 pl-2">
-            <span className="hidden lg:inline-flex items-center gap-1 text-xs text-fg-muted font-mono">
+            <span className="hidden xl:inline-flex items-center gap-1 text-xs text-fg-muted font-mono">
               <span className="kbd">g</span>
               <span>+</span>
               <span className="kbd">c</span>

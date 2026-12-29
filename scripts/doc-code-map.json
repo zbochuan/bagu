@@ -171,6 +171,9 @@
         "scripts/*.mjs",
         "scripts/*.json",
         ".github/workflows/*.yml",
+        ".github/actions/**/action.yml",
+        "eslint.config.mjs",
+        "playwright.config.ts",
         "package.json"
       ],
       "excludeGlobs": []

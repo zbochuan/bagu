@@ -25,6 +25,12 @@ The **ci-and-governance** subsystem enforces the 500-line file ceiling, bilingua
 | `doc-typecheck` | `scripts/verify-doc-typecheck.mjs` | Any `ts check` block fails `tsc --noEmit` against `tsconfig.json` |
 | `doc-code-coupling` | `scripts/verify-doc-code-coupling.mjs` | Subsystem code changed without paired docs, docs changed without paired code, or `doc/code-doc-sync.yaml` is unstamped |
 
+PRs and main pushes run static checks, Vitest and evaluation, the default production build, Webpack browser journeys and Python checks in parallel. Shared setup installs locked dependencies. Doc sync enforces line counts and bilingual hashes. The bilingual workflow checks the PR file diff separately. Vitest runs gate self-tests.
+
+Playwright verifies navigation and the primary action at 1024px and 1536px, with axe checks scoped to these elements. Nightly and version tag runs add 1152px, 1280px and 1440px. Browser failures retain reports, screenshots and traces for seven days. Tests use a temporary database and mock assistants.
+
+Pushing a tag beginning with v prepares a draft GitHub Release after all application checks and documentation validation pass. Review the source archive, SHA-256 checksum and generated notes before publishing. Compatibility tests exercise the earlier database without the personal takeaways table and legacy backups.
+
 ## 3. Contributor Workflow
 
 ```bash

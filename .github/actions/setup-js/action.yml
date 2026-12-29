@@ -1,0 +1,14 @@
+name: Install locked JS dependencies
+description: Use the same Node and pnpm versions across application jobs
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 12.29.0
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash

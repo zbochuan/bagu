@@ -34,6 +34,9 @@ const GOVERNED_CODE_GLOBS = [
   "scripts/*.mjs",
   "scripts/*.json",
   ".github/workflows/*.yml",
+  ".github/actions/**/action.yml",
+  "eslint.config.mjs",
+  "playwright.config.ts",
   "package.json",
   "next.config.ts",
 ];

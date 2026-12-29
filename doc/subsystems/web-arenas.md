@@ -4,6 +4,8 @@ English | [中文](web-arenas.zh.md)
 
 The **web-arenas** subsystem delivers the browser UI across the Command Center, Coding Arena, Bagu Grilling Arena, Syntax Drills, History, and Settings, including the CodeMirror 6 + Vim editor with Compartment-swapped Training Wheels ([ADR-0001](../ADR/0001-product-shape-and-examiner-centric-workspace.md), [ADR-0002](../ADR/0002-local-first-dual-store-and-core-architecture.md)).
 
+Narrow desktop windows prioritize all navigation labels. Below 1280px the header reduces spacing and hides decorative navigation icons and the shortcut hint. Keyboard shortcuts remain active.
+
 ## 1. Owned Source Scope
 
 - **Next.js App Router Pages**: `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/coding/page.tsx`, `src/app/coding/[sessionId]/page.tsx`, `src/app/bagu/page.tsx`, `src/app/bagu/[sessionId]/page.tsx`, `src/app/drills/page.tsx`, `src/app/drills/[sessionId]/page.tsx`, `src/app/history/page.tsx`, `src/app/settings/page.tsx`, `next.config.ts`

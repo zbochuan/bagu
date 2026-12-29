@@ -6,8 +6,8 @@ pair:
   en: "doc/ADR/0003-bilingual-documentation-parity-contract.md"
   zh: "doc/ADR/0003-bilingual-documentation-parity-contract.zh.md"
 document:
-  en_sha256: "9c3c330ced291334b78251a237543cf5e8d908af9ad3f1a46d364f75eccf2e6c"
-  zh_sha256: "feb2066fd3c69d64c9e6f90b9f95da3a97ac9c01775e0bb1d57706f541693b78"
+  en_sha256: "678071ff3f040415ed15c5a193ac35872b63c540cf1ca175551f54069e75dd76"
+  zh_sha256: "acf2608393860822407dd5bc1e91628b6763361475ea9050add06bec2a87fb9a"
 sections:
   - index: 0
     level: 1
@@ -43,8 +43,8 @@ sections:
     level: 3
     en_heading: "2.3 GitHub Actions CI Gate (`.github/workflows/docs-i18n.yml`)"
     zh_heading: "2.3 GitHub Actions CI 门禁（`.github/workflows/docs-i18n.yml`）"
-    en_sha256: "4fa4e2e53f0626fc5cb2fad977eaa7f6eb2d22ad65d9670599f80a4130c701d5"
-    zh_sha256: "6d4cd54536c9926962ec6a250ffb17e163086879ff4c4ebab720245db0ab98be"
+    en_sha256: "d08b2d316d04bef570c766b623b1e7ab9f4954f457d874988ddea6ca62faaf5c"
+    zh_sha256: "f2638401f880c1144e3f7172becb8bfe5c8442a60db99882528acd79d592e9c2"
   - index: 6
     level: 2
     en_heading: "3. Consequences"

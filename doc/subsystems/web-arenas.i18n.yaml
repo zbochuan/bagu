@@ -6,15 +6,15 @@ pair:
   en: "doc/subsystems/web-arenas.md"
   zh: "doc/subsystems/web-arenas.zh.md"
 document:
-  en_sha256: "2f04f2222ed8d8626ece8249dfcf8fe8061d8ced023ecdc3e74743cec23dfc66"
-  zh_sha256: "37990933c81508cea432db64a69e4951646da82c94d3a173785138e1a1fb7663"
+  en_sha256: "efc322a98dc5b9ff5102e44b08669fa07d1debe18ab69f2e046011bd5689f5b9"
+  zh_sha256: "6039ad9a4808ff8e7c29f3b8202e380793435c1dd0f66e4c8b9a639d0896e264"
 sections:
   - index: 0
     level: 1
     en_heading: "Web Arenas and Editor Subsystem"
     zh_heading: "Web 训练工作台与编辑器子系统"
-    en_sha256: "0e886f7e47a43e75fba89146f0efd3f4b55952e9399634de34ae5a59a73c6f75"
-    zh_sha256: "edbef29e161da599906e800f18d71b9b6b265f078344ad6ec60e1f25c407cd7b"
+    en_sha256: "8a33531d4fb5c65380e769615bf93dc6632cf885b0829e98ad60c565fe52dc2f"
+    zh_sha256: "dab1cd1c397e146b8664db71990a1d377fccb9feeddcd81b07ceb5ca5c443b8b"
   - index: 1
     level: 2
     en_heading: "1. Owned Source Scope"

@@ -38,7 +38,7 @@
 
 ### 2.3 GitHub Actions CI 门禁（`.github/workflows/docs-i18n.yml`）
 
-每次向 `main` 分支 `push` 或在 `pull_request` 中触及 `doc/`、`README*` 或校验脚本时，都会自动触发 **Docs Bilingual Parity CI** 工作流：
+每个 PR 和 main 推送均由文档同步工作流校验双语内容。涉及文档的 PR 另由双语工作流核对变更文件。
 
 - 以只读模式运行 `node scripts/verify-translation-pairing.mjs`，强制校验三元组完整性、结构对齐与逐节哈希一致。
 - 在 Pull Request 阶段执行三元组守卫，拦截任何修改了 Markdown 却未更新 `.i18n.yaml` 的提交，并在 diff 中仅出现单侧语言文件时显式输出告警。
