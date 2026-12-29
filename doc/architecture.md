@@ -38,7 +38,8 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 <!-- catalog:api-routes -->
 | Endpoint | Methods | Purpose |
 | :--- | :--- | :--- |
-| `/api/cards` | `GET` | List indexed cards filtered by type, domain, skill, archive state, or search query |
+| `/api/cards` | `GET` | List indexed cards with per-card mastery states filtered by type, domain, skill, archive state, or search query |
+| `/api/cards/intake` | `GET, POST` | Check AI extraction availability, extract candidate bagu cards from notes, or save validated Markdown cards under `content/bagu/` |
 | `/api/chatgpt` | `GET, POST` | Inspect or initiate local Codex CLI login state for ChatGPT subscription assistant |
 | `/api/cheatsheets` | `GET` | List reference cheatsheets synced from `content/cheatsheets/` |
 | `/api/claude` | `GET, POST` | Inspect or initiate local Claude Code login state for Claude subscription assistant |

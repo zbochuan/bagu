@@ -1,0 +1,179 @@
+import { describe, expect, it } from "vitest";
+import type { CardRecord } from "@/core/contracts";
+import {
+  buildTopicGroups,
+  computeCardMasteryMap,
+  filterCards,
+} from "@/core/content/mastery";
+
+function makeCard(overrides: Partial<CardRecord> & { id: string }): CardRecord {
+  return {
+    slug: overrides.id.replace(/[^a-z0-9]+/gi, "-").toLowerCase(),
+    type: "ai_coding",
+    title: overrides.id,
+    domain: "transformers",
+    difficulty: "medium",
+    tags: ["transformer"],
+    source: "seed",
+    taskKey: overrides.id,
+    contentPath: `ai-coding/${overrides.id}.md`,
+    contentRevision: 1,
+    rubricRevision: 1,
+    contentHash: "h1",
+    rubricHash: "r1",
+    fixturesHash: "f1",
+    activeSnapshotDigest: "s1",
+    timeBudgetMin: 15,
+    skillIds: [`skill.${overrides.id}`],
+    cheatsheetRefs: [],
+    archivedAt: null,
+    compatibilityFlag: false,
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("computeCardMasteryMap", () => {
+  const nowIso = "2026-05-10T10:00:00.000Z";
+
+  it("prioritizes weakness > draft > due > mastered > unpracticed", () => {
+    const cards = [
+      makeCard({ id: "c_weak", skillIds: ["attention.masking"] }),
+      makeCard({ id: "c_draft" }),
+      makeCard({ id: "c_due" }),
+      makeCard({ id: "c_mastered" }),
+      makeCard({ id: "c_passed_only" }),
+      makeCard({ id: "c_new" }),
+    ];
+
+    const map = computeCardMasteryMap({
+      cards,
+      passedIds: ["c_weak", "c_draft", "c_due", "c_mastered", "c_passed_only"],
+      activeSessions: [
+        { id: "s_weak", cardId: "c_weak", stage: "CODING", updatedAt: nowIso },
+        { id: "s_draft", cardId: "c_draft", stage: "FOLLOW_UP", updatedAt: nowIso },
+      ],
+      reviewItems: [
+        {
+          id: "ri_due",
+          cardId: "c_due",
+          targetType: "card",
+          status: "active",
+          fsrsState: { due: "2026-05-10T11:00:00.000Z", reps: 2, scheduledDays: 4 },
+        },
+        {
+          id: "ri_mastered",
+          cardId: "c_mastered",
+          targetType: "card",
+          status: "active",
+          fsrsState: { due: "2026-05-18T10:00:00.000Z", reps: 3, scheduledDays: 7.6 },
+        },
+        {
+          // Unpracticed card with sync default due date should NOT be marked due.
+          id: "ri_new",
+          cardId: "c_new",
+          targetType: "card",
+          status: "active",
+          fsrsState: { due: "2026-01-01T00:00:00.000Z", reps: 0, scheduledDays: 0 },
+        },
+      ],
+      weaknesses: [
+        {
+          skillId: "attention.masking",
+          taskKey: null,
+          title: "Causal mask broadcasting",
+          status: "confirmed",
+        },
+      ],
+      nowIso,
+    });
+
+    expect(map.c_weak?.status).toBe("weakness");
+    expect(map.c_weak?.weaknessTitle).toBe("Causal mask broadcasting");
+    expect(map.c_draft?.status).toBe("draft");
+    expect(map.c_draft?.activeSessionId).toBe("s_draft");
+    expect(map.c_due?.status).toBe("due");
+    expect(map.c_mastered?.status).toBe("mastered");
+    expect(map.c_mastered?.scheduledDays).toBe(8);
+    expect(map.c_passed_only?.status).toBe("mastered");
+    expect(map.c_new?.status).toBe("unpracticed");
+  });
+});
+
+describe("buildTopicGroups and filterCards", () => {
+  const cards = [
+    makeCard({
+      id: "attention.self",
+      type: "ai_coding",
+      title: "Self-Attention",
+      domain: "transformers",
+      difficulty: "medium",
+      timeBudgetMin: 20,
+      tags: ["attention", "transformer"],
+    }),
+    makeCard({
+      id: "kv_cache.attention",
+      type: "ai_coding",
+      title: "KV Cache Decode",
+      domain: "transformers",
+      difficulty: "hard",
+      timeBudgetMin: 25,
+      tags: ["kv-cache", "inference"],
+    }),
+    makeCard({
+      id: "algo.two_sum",
+      type: "leetcode",
+      title: "Two Sum",
+      domain: "algorithms",
+      difficulty: "easy",
+      timeBudgetMin: 10,
+      tags: ["hash-table"],
+    }),
+  ];
+
+  const masteryMap = computeCardMasteryMap({
+    cards,
+    passedIds: ["attention.self"],
+    activeSessions: [],
+    reviewItems: [],
+    weaknesses: [
+      { skillId: "skill.kv_cache.attention", taskKey: null, title: "Cache indexing", status: "improving" },
+    ],
+    nowIso: "2026-05-10T10:00:00.000Z",
+  });
+
+  it("groups cards by roadmap topic with progress counts", () => {
+    const groups = buildTopicGroups(cards, masteryMap);
+    expect(groups.map((g) => g.key)).toEqual([
+      "ai:transformers",
+      "ai:inference",
+      "hot100:哈希",
+    ]);
+    expect(groups[0]?.masteredCount).toBe(1);
+    expect(groups[0]?.cardCount).toBe(1);
+    expect(groups[1]?.weaknessCount).toBe(1);
+    expect(groups[2]?.label).toBe("哈希");
+  });
+
+  it("filters by track, topic, difficulty, mastery, duration, and search", () => {
+    expect(filterCards(cards, masteryMap, { track: "ai_coding" }).map((c) => c.id)).toEqual([
+      "attention.self",
+      "kv_cache.attention",
+    ]);
+    expect(filterCards(cards, masteryMap, { track: "hot100" }).map((c) => c.id)).toEqual([
+      "algo.two_sum",
+    ]);
+    expect(filterCards(cards, masteryMap, { mastery: "weakness" }).map((c) => c.id)).toEqual([
+      "kv_cache.attention",
+    ]);
+    expect(filterCards(cards, masteryMap, { maxMinutes: 15 }).map((c) => c.id)).toEqual([
+      "algo.two_sum",
+    ]);
+    expect(filterCards(cards, masteryMap, { search: "#1" }).map((c) => c.id)).toEqual([
+      "algo.two_sum",
+    ]);
+    expect(filterCards(cards, masteryMap, { difficulty: "medium" }).map((c) => c.id)).toEqual([
+      "attention.self",
+    ]);
+  });
+});
