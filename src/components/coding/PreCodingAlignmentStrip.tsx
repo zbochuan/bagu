@@ -44,7 +44,7 @@ export function PreCodingAlignmentStrip({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-[11px] text-fg-secondary hover:bg-hover/60 hover:text-fg-primary transition-colors"
+        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs text-fg-secondary hover:bg-hover/60 hover:text-fg-primary transition-colors"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           {open ? (
@@ -56,11 +56,11 @@ export function PreCodingAlignmentStrip({
           <span className="font-medium whitespace-nowrap">
             Pre-Coding 60s Alignment
           </span>
-          <span className="font-mono text-[10px] text-fg-muted hidden sm:inline whitespace-nowrap">
+          <span className="font-mono text-xs text-fg-muted hidden sm:inline whitespace-nowrap">
             (optional)
           </span>
           {!open && filled ? (
-            <span className="truncate font-mono text-[10px] text-accent-cyan ml-1">
+            <span className="truncate font-mono text-xs text-accent-cyan ml-1">
               {[
                 alignment.shapeChain.trim(),
                 alignment.timeComplexity.trim()
@@ -74,8 +74,8 @@ export function PreCodingAlignmentStrip({
                 .join(" · ")}
             </span>
           ) : !open ? (
-            <span className="truncate text-[10px] text-fg-muted ml-1 hidden md:inline">
-              Jot down tensor shape chain &amp; complexity before coding
+            <span className="text-xs text-fg-muted ml-1 hidden md:inline leading-snug text-left">
+              Note shape chain &amp; complexity
             </span>
           ) : null}
         </div>
@@ -87,7 +87,7 @@ export function PreCodingAlignmentStrip({
       {open ? (
         <div className="grid grid-cols-1 gap-2 border-t border-border-subtle/70 bg-canvas/70 px-3 py-2 sm:grid-cols-12">
           <label className="sm:col-span-6 block space-y-0.5">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
               Shape Chain
             </span>
             <input
@@ -96,11 +96,11 @@ export function PreCodingAlignmentStrip({
               value={alignment.shapeChain}
               onChange={(e) => update({ shapeChain: e.target.value })}
               placeholder="(B,H,Sq,dk) @ (B,H,dk,Sk) -> (B,H,Sq,Sk) -> (B,H,Sq,dv)"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[11px] text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
           <label className="sm:col-span-3 block space-y-0.5">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
               Time
             </span>
             <input
@@ -109,11 +109,11 @@ export function PreCodingAlignmentStrip({
               value={alignment.timeComplexity}
               onChange={(e) => update({ timeComplexity: e.target.value })}
               placeholder="O(B·H·Sq·Sk·dk)"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[11px] text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
           <label className="sm:col-span-3 block space-y-0.5">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
               Space
             </span>
             <input
@@ -122,11 +122,11 @@ export function PreCodingAlignmentStrip({
               value={alignment.spaceComplexity}
               onChange={(e) => update({ spaceComplexity: e.target.value })}
               placeholder="O(B·H·Sq·Sk)"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[11px] text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
           <label className="sm:col-span-12 block space-y-0.5">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+            <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
               Edge Cases / Numerical Stability
             </span>
             <input
@@ -135,7 +135,7 @@ export function PreCodingAlignmentStrip({
               value={alignment.edgeCases}
               onChange={(e) => update({ edgeCases: e.target.value })}
               placeholder="e.g. subtract row-wise max before exp, handle bool/additive mask broadcast"
-              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[11px] text-fg-primary placeholder:text-fg-muted/70 focus:border-accent-cyan focus:outline-none disabled:opacity-60"
+              className="w-full rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-cyan focus:outline-none disabled:opacity-60"
             />
           </label>
         </div>

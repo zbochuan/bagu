@@ -45,7 +45,7 @@ export function PrivacyBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap ${styles}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap ${styles}`}
       title={`${formatPrivacyLabel(policy)}`}
     >
       <Icon className="h-3 w-3 shrink-0" />
@@ -75,7 +75,7 @@ export function AssistantStatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap max-w-[180px] ${
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap max-w-[180px] ${
         online
           ? "border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan"
           : "border-border-strong bg-elevated text-fg-muted"
@@ -101,7 +101,7 @@ export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
         : "border-fail/30 bg-fail/10 text-fail";
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider ${styles}`}
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-xs font-medium uppercase tracking-wider ${styles}`}
     >
       {difficulty}
     </span>
@@ -119,7 +119,7 @@ export function CardTypeBadge({ type }: { type: CardType }) {
           : "border-warn/35 bg-warn/10 text-warn";
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wide whitespace-nowrap ${styles}`}
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-xs font-medium tracking-wide whitespace-nowrap ${styles}`}
     >
       {formatCardTypeLabel(type)}
     </span>
@@ -163,7 +163,7 @@ export function AssessmentVerdictBadge({ verdict }: { verdict: AssessmentVerdict
           : "UNASSESSED";
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider ${styles}`}
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-xs font-semibold tracking-wider ${styles}`}
     >
       {label}
     </span>
@@ -183,7 +183,7 @@ export function WeaknessStatusBadge({ status }: { status: WeaknessStatus }) {
             : "border-border-subtle bg-elevated text-fg-muted";
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${styles}`}
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-xs uppercase tracking-wider ${styles}`}
     >
       {status}
     </span>
@@ -201,7 +201,7 @@ export function AssistLevelMeta(level: AssistLevel): {
   switch (level) {
     case "L1":
       return {
-        label: "L1 Rehab",
+        label: "L1 · Full Hints",
         shortLabel: "L1",
         description: "Curated Python/NumPy/PyTorch completions, syntax lint & cheatsheet",
         cheatsheetVisible: true,
@@ -210,16 +210,16 @@ export function AssistLevelMeta(level: AssistLevel): {
       };
     case "L2":
       return {
-        label: "L2 OA",
+        label: "L2 · OA Mode",
         shortLabel: "L2",
-        description: "Keywords & local identifiers only (Online Assessment feel)",
+        description: "Autocomplete for keywords & local names, no lint, cheatsheet available",
         cheatsheetVisible: true,
         autocompleteMode: "local",
         lintEnabled: false,
       };
     case "L3":
       return {
-        label: "L3 Bare",
+        label: "L3 · Whiteboard",
         shortLabel: "L3",
         description: "Syntax highlighting only — no autocomplete, no lint, cheatsheet closed",
         cheatsheetVisible: false,

@@ -1,5 +1,5 @@
-import { HistoryView } from "@/components/history/HistoryView";
+import { redirect } from "next/navigation";
 
 export default function HistoryPage() {
-  return <HistoryView />;
+  redirect("/review");
 }

@@ -117,19 +117,19 @@ export function WeaknessFollowUpSection({
   return (
     <div className="rounded-lg border border-warn/30 bg-warn/5 p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-warn">
+        <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-warn">
           <Sparkles className="h-3.5 w-3.5" />
           {isLearning
             ? "Suggested Weak Sub-Points (queue after finishing)"
             : "Enroll Weak Sub-Points (3-min Targeted Review)"}
         </div>
         {!isLearning ? (
-          <span className="font-mono text-[10px] text-fg-muted">
+          <span className="font-mono text-xs text-fg-muted">
             {selectedSkillIds.size} selected
           </span>
         ) : null}
       </div>
-      <p className="text-[11px] text-fg-secondary leading-relaxed">
+      <p className="text-xs text-fg-secondary leading-relaxed">
         {isLearning
           ? "Learning mode does not schedule FSRS review items during completion. Finish this session first to add targeted drills separately."
           : <>Check weak sub-points to add an atomic review item to your Due Queue — you can practice them independently instead of forcing a full-card <span className="font-mono">Again</span>.</>}
@@ -144,9 +144,9 @@ export function WeaknessFollowUpSection({
             >
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="font-medium text-fg-primary">{item.title}</span>
-                <span className="font-mono text-[10px] text-accent-cyan">{item.skillId}</span>
+                <span className="font-mono text-xs text-accent-cyan">{item.skillId}</span>
               </div>
-              {item.prompt ? <p className="text-[11px] text-fg-muted">{item.prompt}</p> : null}
+              {item.prompt ? <p className="text-xs text-fg-muted">{item.prompt}</p> : null}
             </div>
           ) : (
             <label
@@ -168,19 +168,19 @@ export function WeaknessFollowUpSection({
                   <span className="font-medium text-fg-primary">{item.title}</span>
                   <div className="flex items-center gap-1.5">
                     {item.verdict ? (
-                      <span className="rounded border border-warn/35 bg-warn/10 px-1 py-0.2 font-mono text-[9px] uppercase text-warn">
+                      <span className="rounded border border-warn/35 bg-warn/10 px-1 py-0.2 font-mono text-xs uppercase text-warn">
                         {item.verdict}
                       </span>
                     ) : null}
-                    <span className="font-mono text-[10px] text-accent-cyan">
+                    <span className="font-mono text-xs text-accent-cyan">
                       {item.skillId}
                     </span>
                   </div>
                 </div>
                 {item.prompt ? (
-                  <p className="text-[11px] text-fg-muted">{item.prompt}</p>
+                  <p className="text-xs text-fg-muted">{item.prompt}</p>
                 ) : null}
-                <div className="font-mono text-[10px] text-fg-secondary">
+                <div className="font-mono text-xs text-fg-secondary">
                   {item.drillMatch
                     ? `Links 3-min syntax drill: ${item.drillMatch.title}`
                     : "Creates focused skill_task ReviewItem in your Due Queue"}
@@ -191,14 +191,14 @@ export function WeaknessFollowUpSection({
         })}
       </div>
       {dismissedSkillIds.length > 0 ? (
-        <p className="text-[10px] text-fg-muted">
+        <p className="text-xs text-fg-muted">
           Skipped dismissed skill(s):{" "}
           <span className="font-mono">{dismissedSkillIds.join(", ")}</span> (previously
           dismissed in History).
         </p>
       ) : null}
       {unknownSkillIds.length > 0 ? (
-        <p className="text-[10px] text-warn">
+        <p className="text-xs text-warn">
           Ignored unknown skill suggestion(s):{" "}
           <span className="font-mono">{unknownSkillIds.join(", ")}</span> (not in skill
           catalog).

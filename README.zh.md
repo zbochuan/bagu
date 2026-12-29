@@ -45,7 +45,8 @@ pnpm dev
 | 阶段 | 产品范围 |
 | :--- | :--- |
 | v0.1 alpha | 6 道 AI 手撕、100 道算法、6 道理论和 4 道语法微操。支持今日队列、本地评测、草稿恢复、手动复盘和 FSRS。 |
-| v0.2 | 自动推荐语法微操、跨题能力画像、真模拟面模式，以及按可用时间、目标岗位与面试日期制定的每日计划。 |
+| v0.1.x | 四项导航（Today、Library、Review 和 Settings）、按可用分钟数安排且无需面试日期的每日计划，以及界面基线修复。详见 [ADR-0010](doc/ADR/0010-desktop-english-first-and-goal-oriented-navigation.zh.md)。 |
+| v0.2 | 自动推荐语法微操、跨题能力画像和真模拟面模式。 |
 | v0.3 | 发布前须审核的 AI 一键结构化入库、能力雷达、活跃热力图与负荷预测。 |
 
 项目面需单独决定资料权限与评价方式。详见[交付范围与验收条件](doc/ADR/0005-session-lifecycle-and-recovery.zh.md)。

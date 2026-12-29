@@ -134,7 +134,7 @@ export function DailyPlanCard({
               className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors ${
                 hasActiveDraft
                   ? "border border-border-strong bg-elevated text-fg-primary hover:bg-hover"
-                  : "bg-accent text-white hover:bg-accent-hover"
+                  : "bg-accent text-white hover:bg-accent-bg-hover"
               }`}
             >
               {launching ? (

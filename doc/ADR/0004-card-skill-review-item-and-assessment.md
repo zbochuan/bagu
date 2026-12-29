@@ -4,7 +4,7 @@ English | [中文](0004-card-skill-review-item-and-assessment.zh.md)
 
 | Field | Value |
 | :--- | :--- |
-| Status | Accepted |
+| Status | Accepted. Section 3 item 4 partially revised by [ADR-0010](0010-desktop-english-first-and-goal-oriented-navigation.md) |
 | Date | 2026-12-28 |
 | Revises | [ADR-0001](0001-product-shape-and-examiner-centric-workspace.md) sections 2.2, 2.6–2.7 and [ADR-0002](0002-local-first-dual-store-and-core-architecture.md) sections 2.2–2.3 |
 

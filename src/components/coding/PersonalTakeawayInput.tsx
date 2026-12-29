@@ -77,16 +77,16 @@ export function PersonalTakeawayInput({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Pin className="h-3.5 w-3.5 text-accent-cyan" />
-          <h4 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
+          <h4 className="font-mono text-xs uppercase tracking-wider text-fg-muted">
             Personal Takeaway (Optional)
           </h4>
         </div>
-        <span className="font-mono text-[10px] text-fg-muted">
+        <span className="font-mono text-xs text-fg-muted">
           {note.length}/280
         </span>
       </div>
 
-      <p className="text-[11px] text-fg-secondary">
+      <p className="text-xs text-fg-secondary">
         Capture a one-line pitfall reminder for pre-interview Cram Mode.
       </p>
 
@@ -96,7 +96,7 @@ export function PersonalTakeawayInput({
             aria-label="Associate takeaway with skill"
             value={selectedSkillId}
             onChange={(e) => setSelectedSkillId(e.target.value)}
-            className="rounded border border-border-subtle bg-surface px-2 py-1.5 font-mono text-[11px] text-accent-cyan focus:border-accent focus:outline-none sm:max-w-[180px]"
+            className="rounded border border-border-subtle bg-surface px-2 py-1.5 font-mono text-xs text-accent-cyan focus:border-accent-focus focus:outline-none sm:max-w-[180px]"
           >
             <option value="">Whole card</option>
             {uniqueSkills.map((sid) => (
@@ -119,7 +119,7 @@ export function PersonalTakeawayInput({
             }
           }}
           placeholder="e.g. Guard all-masked softmax rows to prevent NaN..."
-          className="flex-1 min-w-0 rounded border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
+          className="flex-1 min-w-0 rounded border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
         />
 
         <button
@@ -133,7 +133,7 @@ export function PersonalTakeawayInput({
         </button>
       </div>
 
-      {error ? <p className="text-[11px] text-fail">{error}</p> : null}
+      {error ? <p className="text-xs text-fail">{error}</p> : null}
 
       {takeaways.length > 0 ? (
         <ul className="space-y-1.5 pt-1 border-t border-border-subtle">
@@ -145,11 +145,11 @@ export function PersonalTakeawayInput({
               <div className="min-w-0 space-y-0.5">
                 <p className="text-fg-primary leading-snug break-words">{t.note}</p>
                 {t.skillId ? (
-                  <span className="inline-block font-mono text-[10px] text-accent-cyan">
+                  <span className="inline-block font-mono text-xs text-accent-cyan">
                     {t.skillId}
                   </span>
                 ) : (
-                  <span className="inline-block font-mono text-[10px] text-fg-muted">
+                  <span className="inline-block font-mono text-xs text-fg-muted">
                     {t.cardId}
                   </span>
                 )}

@@ -29,27 +29,27 @@ import {
 
 function MismatchDiffCard({ diff }: { diff: MismatchDiffEntry }) {
   return (
-    <div className="rounded border border-fail/30 bg-[#0d0d10] p-2 space-y-1.5 font-mono text-[10px]">
+    <div className="rounded border border-fail/30 bg-[#0d0d10] p-2 space-y-1.5 font-mono text-xs">
       <div className="flex flex-wrap items-center justify-between gap-1 text-fg-muted">
         <span className="font-semibold text-fail">{diff.label}</span>
         {diff.meta ? <span>{diff.meta}</span> : null}
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <div className="rounded border border-pass/25 bg-pass/10 px-2 py-1 min-w-0">
-          <div className="text-[9px] uppercase tracking-wider text-pass/80">
+          <div className="text-xs uppercase tracking-wider text-pass/80">
             Expected
           </div>
           <div className="break-all text-pass font-medium">{diff.expected}</div>
         </div>
         <div className="rounded border border-fail/30 bg-fail/10 px-2 py-1 min-w-0">
-          <div className="text-[9px] uppercase tracking-wider text-fail/80">
+          <div className="text-xs uppercase tracking-wider text-fail/80">
             Actual
           </div>
           <div className="break-all text-fail font-medium">{diff.actual}</div>
         </div>
       </div>
       {diff.mismatchedAxes && diff.mismatchedAxes.length > 0 ? (
-        <div className="text-[10px] text-warn">
+        <div className="text-xs text-warn">
           Differing axis index: {diff.mismatchedAxes.join(", ")}
         </div>
       ) : null}
@@ -62,7 +62,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-[11px] text-fg-muted">
+      <div className="flex items-center justify-between gap-2 text-xs text-fg-muted">
         <span>
           <span className="font-medium text-fg-primary">
             {publicFixtures.length}
@@ -94,7 +94,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
+                  <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-xs text-fg-muted">
                     #{idx + 1}
                   </span>
                   <span className="text-xs font-medium text-fg-primary break-words">
@@ -102,13 +102,13 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
                   </span>
                 </div>
                 {fx.description ? (
-                  <p className="mt-0.5 text-[11px] text-fg-muted leading-snug">
+                  <p className="mt-0.5 text-xs text-fg-muted leading-snug">
                     {fx.description}
                   </p>
                 ) : null}
               </div>
               {fx.seed !== null && fx.seed !== undefined ? (
-                <span className="shrink-0 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
+                <span className="shrink-0 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-xs text-fg-muted">
                   seed={fx.seed}
                 </span>
               ) : null}
@@ -116,14 +116,14 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
 
             {inputs.length > 0 ? (
               <div className="space-y-1">
-                <div className="font-mono text-[9px] uppercase tracking-wider text-fg-muted">
+                <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
                   Inputs
                 </div>
                 <div className="rounded border border-border-subtle/80 bg-[#0d0d10] divide-y divide-border-subtle/60">
                   {inputs.map((entry) => (
                     <div
                       key={entry.label}
-                      className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-2 py-1 font-mono text-[10px]"
+                      className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-2 py-1 font-mono text-xs"
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="text-accent-cyan font-medium">
@@ -150,9 +150,9 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
             ) : null}
 
             {expected ? (
-              <div className="flex flex-wrap items-baseline justify-between gap-2 rounded border border-pass/20 bg-pass/5 px-2 py-1 font-mono text-[10px]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 rounded border border-pass/20 bg-pass/5 px-2 py-1 font-mono text-xs">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-pass/90 uppercase text-[9px] tracking-wider">
+                  <span className="text-pass/90 uppercase text-xs tracking-wider">
                     Expected
                   </span>
                   {expected.shape ? (
@@ -171,7 +171,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
               {criteria.map((c) => (
                 <span
                   key={c}
-                  className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[9px] text-fg-muted"
+                  className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-xs text-fg-muted"
                 >
                   {c}
                 </span>
@@ -182,12 +182,12 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
       })}
 
       {hiddenFixtures.length > 0 ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-warn/35 bg-warn/5 px-3 py-2 text-[11px] text-fg-secondary">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-warn/35 bg-warn/5 px-3 py-2 text-xs text-fg-secondary">
           <div className="flex items-center gap-1.5">
             <Lock className="h-3.5 w-3.5 text-warn shrink-0" />
             <span className="font-medium text-warn">Hidden Edge Cases</span>
           </div>
-          <span className="font-mono text-[10px] text-fg-muted">
+          <span className="font-mono text-xs text-fg-muted">
             {hiddenFixtures.length} case{hiddenFixtures.length === 1 ? "" : "s"} graded on Run Code
           </span>
         </div>
@@ -224,7 +224,7 @@ function CaseResultCard({
             {tc.name}
           </span>
         </div>
-        <span className="font-mono text-[10px] text-fg-muted shrink-0">
+        <span className="font-mono text-xs text-fg-muted shrink-0">
           {tc.verdict} · {Math.round(tc.execution_ms)}ms
         </span>
       </div>
@@ -238,12 +238,12 @@ function CaseResultCard({
       ) : null}
 
       {tc.message ? (
-        <p className="font-mono text-[11px] text-fg-secondary whitespace-pre-wrap">
+        <p className="font-mono text-xs text-fg-secondary whitespace-pre-wrap">
           {tc.message}
         </p>
       ) : null}
       {tc.error && tc.error !== tc.message ? (
-        <p className="font-mono text-[11px] text-fail whitespace-pre-wrap">
+        <p className="font-mono text-xs text-fail whitespace-pre-wrap">
           {tc.error}
         </p>
       ) : null}
@@ -273,7 +273,7 @@ export function TestRunPanel({
       <div className="space-y-3">
         <div className="rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 flex items-center gap-2.5">
           <Terminal className="h-4 w-4 text-fg-muted shrink-0" />
-          <p className="text-[11px] text-fg-secondary">
+          <p className="text-xs text-fg-secondary">
             {locale === "zh" ? (
               <>
                 首次运行前可预览公开测试用例。点击{" "}
@@ -302,7 +302,7 @@ export function TestRunPanel({
   return (
     <div className="space-y-3">
       {inspectedRun ? (
-        <div className="flex items-center justify-between rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-[11px] text-accent-hover">
+        <div className="flex items-center justify-between rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs text-accent-hover">
           <span>
             {locale === "zh"
               ? `正在查看第 ${inspectedRun.runNumber} 次运行记录`
@@ -330,18 +330,18 @@ export function TestRunPanel({
       >
         <div className="flex items-center gap-2">
           <RunVerdictBadge verdict={activeRun.verdict} />
-          <span className="font-mono text-[11px] text-fg-secondary">
+          <span className="font-mono text-xs text-fg-secondary">
             {activeRun.cases.filter((c) => c.passed).length}/
             {activeRun.cases.length} passed
           </span>
         </div>
-        <span className="font-mono text-[10px] text-fg-muted">
+        <span className="font-mono text-xs text-fg-muted">
           exec {Math.round(activeRun.execution_ms)}ms
         </span>
       </div>
 
       {topLevelError ? (
-        <pre className="overflow-x-auto rounded-lg border border-fail/35 bg-fail/10 p-3 font-mono text-[11px] text-fail whitespace-pre-wrap">
+        <pre className="overflow-x-auto rounded-lg border border-fail/35 bg-fail/10 p-3 font-mono text-xs text-fail whitespace-pre-wrap">
           {topLevelError}
         </pre>
       ) : null}
@@ -354,7 +354,7 @@ export function TestRunPanel({
 
       {hiddenSummary.total > 0 ? (
         <div
-          className={`flex items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-[11px] ${
+          className={`flex items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-xs ${
             hiddenSummary.failed > 0
               ? "border-fail/40 bg-fail/10 text-fail"
               : "border-pass/35 bg-pass/5 text-pass"
@@ -368,7 +368,7 @@ export function TestRunPanel({
             )}
             <span className="font-medium">Hidden Edge Cases</span>
           </div>
-          <span className="font-mono text-[10px]">
+          <span className="font-mono text-xs">
             {hiddenSummary.passed}/{hiddenSummary.total} passed
           </span>
         </div>
@@ -376,10 +376,10 @@ export function TestRunPanel({
 
       {activeRun.stdout ? (
         <div className="space-y-1">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
             stdout {activeRun.stdout_truncated ? "(truncated)" : ""}
           </div>
-          <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-[#0d0d10] p-2.5 font-mono text-[11px] text-fg-secondary whitespace-pre-wrap">
+          <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-[#0d0d10] p-2.5 font-mono text-xs text-fg-secondary whitespace-pre-wrap">
             {activeRun.stdout}
           </pre>
         </div>
@@ -387,10 +387,10 @@ export function TestRunPanel({
 
       {activeRun.stderr ? (
         <div className="space-y-1">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-fail">
+          <div className="font-mono text-xs uppercase tracking-wider text-fail">
             stderr {activeRun.stderr_truncated ? "(truncated)" : ""}
           </div>
-          <pre className="overflow-x-auto rounded-lg border border-fail/30 bg-[#0d0d10] p-2.5 font-mono text-[11px] text-fail/90 whitespace-pre-wrap">
+          <pre className="overflow-x-auto rounded-lg border border-fail/30 bg-[#0d0d10] p-2.5 font-mono text-xs text-fail/90 whitespace-pre-wrap">
             {activeRun.stderr}
           </pre>
         </div>
@@ -400,7 +400,7 @@ export function TestRunPanel({
         <button
           type="button"
           onClick={() => setShowSpecs((v) => !v)}
-          className="inline-flex items-center gap-1 text-[11px] text-fg-muted hover:text-fg-primary"
+          className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg-primary"
         >
           {showSpecs ? (
             <ChevronDown className="h-3.5 w-3.5" />

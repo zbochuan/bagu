@@ -4,7 +4,7 @@ English | [中文](0005-session-lifecycle-and-recovery.zh.md)
 
 | Field | Value |
 | :--- | :--- |
-| Status | Accepted |
+| Status | Accepted. Training Wheels labels in section 1 partially revised by [ADR-0010](0010-desktop-english-first-and-goal-oriented-navigation.md) |
 | Date | 2026-12-28 |
 | Revises | [ADR-0001](0001-product-shape-and-examiner-centric-workspace.md) sections 2.2–2.4, 2.6 and [ADR-0002](0002-local-first-dual-store-and-core-architecture.md) section 2.4.C |
 

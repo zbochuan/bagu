@@ -226,6 +226,30 @@ export function formatIntervalDays(days: number): string {
   return `${(days / 365).toFixed(1)}y`;
 }
 
+const DOMAIN_LABELS: Record<string, string> = {
+  ai_coding: "AI Coding",
+  algorithms: "Algorithms",
+  transformers: "Transformers",
+  distributed_training: "Distributed Training",
+  cuda: "CUDA",
+  rag: "RAG",
+  serving: "Serving",
+  fine_tuning: "Fine-Tuning",
+  inference: "Inference",
+  systems: "Systems",
+};
+
+export function formatDomainLabel(domain: string): string {
+  const key = domain.trim().toLowerCase();
+  if (!key) return "";
+  if (Object.hasOwn(DOMAIN_LABELS, key)) return DOMAIN_LABELS[key]!;
+  return key
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((word) => word[0]!.toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 export interface StartSessionPayload {
   cardId: string;
   mode?: SessionMode;
