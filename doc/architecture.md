@@ -62,6 +62,7 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 | `/api/sessions/[id]/run` | `POST` | Execute Python code in the supervised runner against card fixtures |
 | `/api/sessions/[id]/scratchpad` | `POST` | Run an ungraded custom Python snippet in the supervised runner for stdout/shape inspection |
 | `/api/settings` | `GET, POST` | Read or update workspace privacy policy, editor defaults, and provider settings |
+| `/api/settings/test` | `POST` | Test reachability, authentication status, and latency for a configured provider |
 | `/api/sync` | `POST` | Scan `content/` and apply atomic card/revision/skill synchronization |
 | `/api/weaknesses/[id]` | `POST` | Confirm, dismiss, or update a tracked weakness item |
 

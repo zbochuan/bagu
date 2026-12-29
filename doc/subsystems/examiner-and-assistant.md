@@ -6,11 +6,11 @@ The **examiner-and-assistant** subsystem separates Socratic questioning from rub
 
 ## 1. Owned Source Scope
 
-- **Contracts & Subscription Registry**: `src/core/contracts/llm.ts`, `src/core/subscriptions.ts`, `src/core/stream-lines.ts`
+- **Contracts & Subscription Registry**: `src/core/contracts/llm.ts`, `src/core/assistant-status.ts`, `src/core/subscriptions.ts`, `src/core/stream-lines.ts`
 - **Rubric & Weakness Engines**: `src/core/assessment/rubric.ts`, `src/core/assessment/weakness.ts`
 - **Application Orchestration**: `src/application/examiner.ts`, `src/application/evaluation.ts`, `src/application/assistant.ts`
-- **Provider & CLI Adapters**: `src/infrastructure/llm/outbound-client.ts`, `src/infrastructure/llm/configured-client.ts`, `src/infrastructure/llm/codex.ts`, `src/infrastructure/llm/codex-stream.ts`, `src/infrastructure/llm/claude.ts`, `src/infrastructure/llm/cli.ts`, `src/infrastructure/llm/subscription-login.ts`, `src/infrastructure/llm/examiner.ts`, `src/infrastructure/llm/evaluator.ts`, `src/infrastructure/llm/eval-check.ts`
-- **BFF Endpoints**: `src/app/api/chatgpt/route.ts`, `src/app/api/claude/route.ts`, `src/app/api/settings/route.ts`, `src/app/api/_lib/assistant.ts`, `src/app/api/_lib/subscription.ts`
+- **Provider & CLI Adapters**: `src/infrastructure/llm/outbound-client.ts`, `src/infrastructure/llm/configured-client.ts`, `src/infrastructure/llm/api-key-store.ts`, `src/infrastructure/llm/connection-test.ts`, `src/infrastructure/llm/codex.ts`, `src/infrastructure/llm/codex-stream.ts`, `src/infrastructure/llm/claude.ts`, `src/infrastructure/llm/cli.ts`, `src/infrastructure/llm/subscription-login.ts`, `src/infrastructure/llm/examiner.ts`, `src/infrastructure/llm/evaluator.ts`, `src/infrastructure/llm/eval-check.ts`
+- **BFF Endpoints**: `src/app/api/chatgpt/route.ts`, `src/app/api/claude/route.ts`, `src/app/api/settings/route.ts`, `src/app/api/settings/test/route.ts`, `src/app/api/_lib/assistant.ts`, `src/app/api/_lib/subscription.ts`
 
 ## 2. Authoritative Contracts
 
@@ -78,6 +78,7 @@ type Connection = {
 1. **Role Separation & Evidence Verification**: `LlmEvaluatorPort` never sees examiner verdict hints. Every returned criterion judgment must reference valid in-session `evidence_ids` via `validateAssessmentsAgainstRubric`; fabricated IDs or overridden test failures fall back safely to static/manual review.
 2. **Official CLI Subscription Delegation**: `bagu` never stores subscription OAuth tokens. Official `codex` and `claude` CLIs own browser authentication (`BAGU_CODEX_BIN` / `BAGU_CLAUDE_BIN`), while switching to `local_only` halts outbound sharing immediately without signing out the CLI.
 3. **Streamed Progress & Cancellation**: Hints and probe replies stream NDJSON deltas through `src/core/stream-lines.ts`; aborting releases the session assistant claim without corrupting saved drafts.
+4. **Scoped Secrets, Connection Self-Check & Strictness Probes**: User-entered API keys live in `data/llm-secrets.json` (mode `0600`) bound to `(providerId, normalizedBaseUrl)`, never returned in `/api/settings` or `/api/export` backups, and never logged. `POST /api/settings/test` validates reachability, auth status, and latency while enforcing HTTPS/opt-in/policy boundaries. `src/application/examiner.ts` drives probe rounds from session strictness (`gentle=2`, `standard=3`, `pressure=4`) and honors examiner `suggestedAction` (including `[[READY_FOR_CHECKLIST]]` early convergence) without emitting dangling follow-up questions when debrief or checklist opens.
 
 ## 4. Verified Usage Example
 

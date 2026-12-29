@@ -13,7 +13,9 @@ import {
   Send,
 } from "lucide-react";
 import { formatStageLabel } from "@/components/lib/ui-types";
-import { DifficultyBadge } from "@/components/ui/Badges";
+import { targetProbesForStrictness } from "@/core/session/fsm";
+import { AssistantStatusBadge, DifficultyBadge } from "@/components/ui/Badges";
+import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { DebriefPanel } from "@/components/coding/DebriefPanel";
 
@@ -25,6 +27,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
     completing, submit: handleSubmitAnswer, handleHint, handlePauseResume,
     handleEvaluate, handleComplete,
   } = usePracticeSession(sessionId);
+  const { assistantStatus } = usePrivacyPolicy();
   const answer = draft.draftAnswer;
   const handleGiveUp = () => command("give-up");
   const [showDebrief, setShowDebrief] = useState(false);
@@ -59,6 +62,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const isCompleted = session.stage === "COMPLETED";
   const isPaused = session.stage === "PAUSED";
   const userTurnCount = data.messages.filter((m) => m.role === "user").length;
+  const targetProbes = targetProbesForStrictness(session.strictness);
 
   return (
     <div className="mx-auto w-full max-w-4xl px-6 py-6 space-y-5">
@@ -81,8 +85,9 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
                 {session.mode}
               </span>
               <span className="font-mono text-[10px] text-fg-muted">
-                {formatStageLabel(session.stage)} · {userTurnCount} turn{userTurnCount === 1 ? "" : "s"}
+                {formatStageLabel(session.stage)} · {userTurnCount}/{targetProbes} probes
               </span>
+              <AssistantStatusBadge status={assistantStatus} compact />
             </div>
             <h1 className="text-lg font-semibold text-fg-primary truncate">
               {snapshot.payload.title}
@@ -169,7 +174,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
                 void handleSubmitAnswer();
               }
             }}
-            placeholder="Write your explanation in plain text. Reference answers stay withheld until grilling finishes (2–4 probes)."
+            placeholder={`Write your explanation in plain text. Reference answers stay withheld until grilling finishes (up to ${targetProbes} probes for ${session.strictness}).`}
             className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none disabled:opacity-50"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">

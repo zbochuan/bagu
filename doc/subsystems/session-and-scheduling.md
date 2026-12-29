@@ -103,7 +103,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 
 ## 3. Lifecycle, Scheduling, and Backup Rules
 
-1. **Optimistic Concurrency & Async Freshness**: Every session mutation increments `sessions.version`. Out-of-transaction runner and assistant calls pin `(pending_operation_id, version)` and discard stale replies.
+1. **Optimistic Concurrency & Async Freshness**: Every session mutation increments `sessions.version`. Out-of-transaction runner and assistant calls pin `(pending_operation_id, version)` and discard stale replies. `resolveTransitionAfterSubmit` accepts strictness-derived `targetProbes` (`targetProbesForStrictness`) and optional examiner `suggestedAction` for early convergence.
 2. **Idempotent Single-Shot Completion**: `completeSession` runs inside `UnitOfWorkPort.runInTransaction`. `uq_fsrs_review_logs_session_item` guarantees at most one FSRS update per `(session_id, review_item_id)`. Learning Mode and solution-exposed attempts guard recall upgrades via `evaluateRatingPolicy` in `src/core/scheduling/policy.ts`.
 3. **Atomic Full-Workspace Backup**: Export emits `bagu-workspace` v1 JSON including card snapshots; import validates referential integrity, resets active cloud assistant connections to `local_only`, and swaps all tables in one SQLite transaction.
 4. **Ungraded Scratchpad Isolation**: `POST /api/sessions/[id]/scratchpad` verifies the session exists and delegates custom Python snippets to the supervised `RunnerPort` without advancing session stages, inserting observations, or mutating FSRS state.

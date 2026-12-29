@@ -412,6 +412,7 @@ export class OutboundLlmClient {
           reason: `LLM endpoint returned HTTP ${response.status}.`,
           manualFallback: true,
           destination,
+          httpStatus: response.status,
         };
       }
 

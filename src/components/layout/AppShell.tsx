@@ -13,18 +13,33 @@ import {
   Terminal,
 } from "lucide-react";
 import type { PrivacyPolicy } from "@/core/contracts";
+import type { AssistantStatus, SettingsApiResponse } from "@/core/assistant-status";
 import { apiGet } from "@/components/lib/api-client";
-import { PrivacyBadge } from "@/components/ui/Badges";
+import { AssistantStatusBadge, PrivacyBadge } from "@/components/ui/Badges";
+
+const DEFAULT_OFFLINE_STATUS: AssistantStatus = {
+  mode: "offline",
+  activeProviderId: null,
+  providerName: null,
+  kind: null,
+  model: null,
+  privacyPolicy: "local_only",
+  reason: "No model configured. Using offline hints and manual debrief.",
+};
 
 interface PrivacyContextValue {
   privacyPolicy: PrivacyPolicy;
   setPrivacyPolicy: (policy: PrivacyPolicy) => void;
+  assistantStatus: AssistantStatus;
+  setAssistantStatus: (status: AssistantStatus) => void;
   refreshPrivacyPolicy: () => Promise<void>;
 }
 
 const PrivacyContext = createContext<PrivacyContextValue>({
   privacyPolicy: "local_only",
   setPrivacyPolicy: () => {},
+  assistantStatus: DEFAULT_OFFLINE_STATUS,
+  setAssistantStatus: () => {},
   refreshPrivacyPolicy: async () => {},
 });
 
@@ -45,16 +60,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [privacyPolicy, setPrivacyPolicy] = useState<PrivacyPolicy>("local_only");
+  const [assistantStatus, setAssistantStatus] = useState<AssistantStatus>(DEFAULT_OFFLINE_STATUS);
   const gPressedRef = useRef<number | null>(null);
 
   const refreshPrivacyPolicy = useCallback(async () => {
     try {
-      const settings = await apiGet<{ privacyPolicy?: PrivacyPolicy }>("/api/settings");
+      const settings = await apiGet<Partial<SettingsApiResponse>>("/api/settings");
       if (settings?.privacyPolicy) {
         setPrivacyPolicy(settings.privacyPolicy);
       }
+      if (settings?.assistantStatus) {
+        setAssistantStatus(settings.assistantStatus);
+      }
     } catch {
-      // Keep fail-safe default "local_only"
+      // Keep fail-safe default "local_only" & offline status
     }
   }, []);
 
@@ -104,7 +123,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <PrivacyContext.Provider
-      value={{ privacyPolicy, setPrivacyPolicy, refreshPrivacyPolicy }}
+      value={{
+        privacyPolicy,
+        setPrivacyPolicy,
+        assistantStatus,
+        setAssistantStatus,
+        refreshPrivacyPolicy,
+      }}
     >
       <div className="flex min-h-screen flex-col bg-canvas text-fg-primary">
         <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-border-subtle bg-surface/95 px-4 backdrop-blur">
@@ -155,8 +180,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="kbd">c</span>
               <span>coding</span>
             </span>
+            <Link href="/settings" title="Configure assistant model & connection">
+              <AssistantStatusBadge status={assistantStatus} />
+            </Link>
             <Link href="/settings" title="Configure privacy policy & models">
-              <PrivacyBadge policy={privacyPolicy} />
+              <PrivacyBadge policy={privacyPolicy} compact />
             </Link>
           </div>
         </header>

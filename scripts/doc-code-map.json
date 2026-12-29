@@ -112,6 +112,7 @@
         "src/application/evaluation.ts"
       ],
       "codeGlobs": [
+        "src/core/assistant-status.ts",
         "src/core/contracts/llm.ts",
         "src/core/assessment/**",
         "src/core/stream-lines.ts",
