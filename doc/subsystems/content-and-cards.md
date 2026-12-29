@@ -7,9 +7,9 @@ The **content-and-cards** subsystem parses Git-authored Markdown/YAML cards and 
 ## 1. Owned Source Scope
 
 - **Contracts & Metadata**: `src/core/contracts/card.ts`, `src/core/hot100.ts`
-- **Pure Parsing & Diff Planning**: `src/core/content/index.ts`, `src/core/content/parser.ts`, `src/core/content/validation.ts`, `src/core/content/hash.ts`, `src/core/content/planner.ts`
-- **Filesystem Scanner & Transactional Sync**: `src/infrastructure/content/sync.ts`, `src/infrastructure/content/scanner.ts`, `src/infrastructure/content/cheatsheets.ts`, `src/infrastructure/content/cli.ts`
-- **BFF Endpoints**: `src/app/api/cards/route.ts`, `src/app/api/cheatsheets/route.ts`, `src/app/api/sync/route.ts`
+- **Pure Parsing & Diff Planning**: `src/core/content/index.ts`, `src/core/content/parser.ts`, `src/core/content/validation.ts`, `src/core/content/hash.ts`, `src/core/content/planner.ts`, `src/core/content/intake-types.ts`, `src/core/content/intake.ts`, `src/core/content/mastery.ts`
+- **Filesystem Scanner & Transactional Sync**: `src/infrastructure/content/sync.ts`, `src/infrastructure/content/scanner.ts`, `src/infrastructure/content/cheatsheets.ts`, `src/infrastructure/content/intake-writer.ts`, `src/infrastructure/content/card-mastery.ts`, `src/infrastructure/content/cli.ts`
+- **BFF Endpoints**: `src/app/api/cards/route.ts`, `src/app/api/cards/intake/route.ts`, `src/app/api/cheatsheets/route.ts`, `src/app/api/sync/route.ts`
 
 ## 2. Authoritative Contracts
 

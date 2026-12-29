@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/content-and-cards.md"
   zh: "doc/subsystems/content-and-cards.zh.md"
 document:
-  en_sha256: "5b6e60618ac5959bcae5ee4e4562bda9b5751bac64adadd43f609a5b22887dca"
-  zh_sha256: "8593bbe99d6bbd5dfd6c9f61ec288d19039ba440afa1d399257dc78dd5450adb"
+  en_sha256: "a1e290690a8fe20d4c24dcf94bc7d5147d624a535aef48e352a76906ae5c8572"
+  zh_sha256: "51cf16d6f9aee390e091435ca2e0c5b796f99b2bb986cb73248dbbf70318962e"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "bf810c35938c8be417cf23d7f2a5ba3cfa37946ef6cd9596fbddabb3e2154062"
-    zh_sha256: "71c27817ca1f26e866d53acae72e83f54efc2ef0e53ec69427ad8529fdc25a36"
+    en_sha256: "a80df2db343f2bec6f1909dca4fdda21b75208fa9647aa52ff208df43b165ca3"
+    zh_sha256: "c3ee8aff2909da9c5707024712bb6ff75b956e70f04f13818731bf1bf77a5ff8"
   - index: 2
     level: 2
     en_heading: "2. Authoritative Contracts"

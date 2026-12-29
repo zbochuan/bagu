@@ -38,7 +38,8 @@
 <!-- catalog:api-routes -->
 | 接口路径 | 方法 | 用途 |
 | :--- | :--- | :--- |
-| `/api/cards` | `GET` | 按题型、领域、能力、归档状态或关键字查询已索引题卡 |
+| `/api/cards` | `GET` | 按题型、领域、能力、归档状态或关键字查询已索引题卡及掌握度状态 |
+| `/api/cards/intake` | `GET, POST` | 查询 AI 提炼可用状态、从面经中提取候选八股卡，或校验并保存 Markdown 题卡至 `content/bagu/` |
 | `/api/chatgpt` | `GET, POST` | 查询或发起本机 Codex CLI 登录以连接 ChatGPT 订阅面试助手 |
 | `/api/cheatsheets` | `GET` | 获取从 `content/cheatsheets/` 同步的参考速查表列表 |
 | `/api/claude` | `GET, POST` | 查询或发起本机 Claude Code 登录以连接 Claude 订阅面试助手 |

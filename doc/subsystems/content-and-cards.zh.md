@@ -7,9 +7,9 @@
 ## 1. 归属源码范围
 
 - **契约与热题元数据**：`src/core/contracts/card.ts`、`src/core/hot100.ts`
-- **纯函数解析与差异规划**：`src/core/content/index.ts`、`src/core/content/parser.ts`、`src/core/content/validation.ts`、`src/core/content/hash.ts`、`src/core/content/planner.ts`
-- **文件系统扫描与事务同步**：`src/infrastructure/content/sync.ts`、`src/infrastructure/content/scanner.ts`、`src/infrastructure/content/cheatsheets.ts`、`src/infrastructure/content/cli.ts`
-- **BFF 接口路由**：`src/app/api/cards/route.ts`、`src/app/api/cheatsheets/route.ts`、`src/app/api/sync/route.ts`
+- **纯函数解析与差异规划**：`src/core/content/index.ts`、`src/core/content/parser.ts`、`src/core/content/validation.ts`、`src/core/content/hash.ts`、`src/core/content/planner.ts`、`src/core/content/intake-types.ts`、`src/core/content/intake.ts`、`src/core/content/mastery.ts`
+- **文件系统扫描与事务同步**：`src/infrastructure/content/sync.ts`、`src/infrastructure/content/scanner.ts`、`src/infrastructure/content/cheatsheets.ts`、`src/infrastructure/content/intake-writer.ts`、`src/infrastructure/content/card-mastery.ts`、`src/infrastructure/content/cli.ts`
+- **BFF 接口路由**：`src/app/api/cards/route.ts`、`src/app/api/cards/intake/route.ts`、`src/app/api/cheatsheets/route.ts`、`src/app/api/sync/route.ts`
 
 ## 2. 权威类型契约
 
