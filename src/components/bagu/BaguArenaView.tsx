@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   EyeOff,
   Loader2,
@@ -48,6 +50,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const answer = draft.draftAnswer;
   const handleGiveUp = () => command("give-up");
   const [showDebrief, setShowDebrief] = useState(false);
+  const [learningOutlineOpen, setLearningOutlineOpen] = useState(false);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const { starting, startError, startBlindPractice, startRedoSession } =
@@ -116,13 +119,16 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const isPractice = session.mode === "practice";
   const isLearning = session.mode === "learning";
   const hasExaminerOpening = data.messages.some((m) => isOpeningPromptMessage(m));
-  const { openingPrompt } = extractBaguPromptParts(snapshot.payload.prompt_markdown);
+  const { openingPrompt, outlineMarkdown } = extractBaguPromptParts(snapshot.payload.prompt_markdown);
   const showPromptCard = !isPractice || isChecklistUnlocked || !hasExaminerOpening;
-  const promptCardMarkdown = isPractice && !isChecklistUnlocked
-    ? openingPrompt || snapshot.payload.prompt_markdown
-    : snapshot.payload.prompt_markdown;
+  const useFoldedLearningOutline = isLearning && Boolean(outlineMarkdown);
+  const promptCardMarkdown =
+    (isPractice && !isChecklistUnlocked) || useFoldedLearningOutline
+      ? openingPrompt || snapshot.payload.prompt_markdown
+      : snapshot.payload.prompt_markdown;
   const userMessages = data.messages.filter((m) => m.role === "user");
   const userTurnCount = userMessages.length;
+  const isLearningOutlineVisible = learningOutlineOpen || userTurnCount > 0 || isCompleted;
   const targetProbes = targetProbesForStrictness(session.strictness);
   const turnKey = resolveBaguTurnKey(session.id, data.messages);
   const expressionAnalysis = analyzeExpressionStructure(
@@ -258,6 +264,35 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               {isPractice && !isChecklistUnlocked ? "Prompt" : isChecklistUnlocked && isPractice ? "Full Prompt & Outline" : "Prompt"}
             </div>
             <MarkdownView content={promptCardMarkdown} />
+            {useFoldedLearningOutline ? (
+              <div className="mt-3 border-t border-border-subtle pt-3">
+                <button
+                  type="button"
+                  aria-expanded={isLearningOutlineVisible}
+                  onClick={() => setLearningOutlineOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary transition-colors"
+                >
+                  {isLearningOutlineVisible ? (
+                    <ChevronDown className="h-3.5 w-3.5 text-accent-cyan" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-fg-muted" />
+                  )}
+                  {isLearningOutlineVisible
+                    ? "Hide Key Concepts Outline"
+                    : "Show Key Concepts Outline"}
+                  {!isLearningOutlineVisible ? (
+                    <span className="text-fg-muted font-normal">
+                      (collapsed until first attempt to avoid spoiling the opening probe)
+                    </span>
+                  ) : null}
+                </button>
+                {isLearningOutlineVisible ? (
+                  <div className="mt-2 rounded-lg border border-border-subtle bg-elevated/40 p-3">
+                    <MarkdownView content={outlineMarkdown} />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
