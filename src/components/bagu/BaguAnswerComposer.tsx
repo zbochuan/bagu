@@ -230,7 +230,7 @@ export function BaguAnswerComposer({
             type="button"
             disabled={isPaused}
             onClick={() => handleModeSwitch("freeform")}
-            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
               composerMode === "freeform"
                 ? "bg-accent/20 text-accent-hover"
                 : "text-fg-muted hover:text-fg-primary"
@@ -243,7 +243,7 @@ export function BaguAnswerComposer({
             type="button"
             disabled={isPaused}
             onClick={() => handleModeSwitch("schema")}
-            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
               composerMode === "schema"
                 ? "bg-accent-cyan/20 text-accent-cyan"
                 : "text-fg-muted hover:text-fg-primary"
@@ -252,7 +252,7 @@ export function BaguAnswerComposer({
             <ListChecks className="h-3 w-3" />
             Bullet Schema
             {composerMode === "schema" ? (
-              <span className="font-mono text-[10px] opacity-80">{filledCount}/3</span>
+              <span className="font-mono text-xs opacity-80">{filledCount}/3</span>
             ) : null}
           </button>
         </div>
@@ -263,11 +263,11 @@ export function BaguAnswerComposer({
             type="button"
             onClick={() => setShowCountUp((v) => !v)}
             title="Click to toggle countdown / count-up view. Resets on each new turn and pauses automatically."
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors ${pacingTone}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs transition-colors ${pacingTone}`}
           >
             <Clock className="h-3 w-3" />
             <span>{showCountUp ? pacing.countUpText : pacing.countdownText}</span>
-            <span className="hidden sm:inline text-[10px] uppercase tracking-wide opacity-85">
+            <span className="hidden sm:inline text-xs uppercase tracking-wide opacity-85">
               · {pacing.statusLabel}
             </span>
           </button>
@@ -279,7 +279,7 @@ export function BaguAnswerComposer({
               disabled={isPaused || voice.speechSupported === false || voice.isListening}
               onClick={voice.toggleLanguage}
               title="Toggle voice dictation language (EN / 中文)"
-              className="rounded px-1.5 py-0.5 font-mono text-[10px] text-fg-muted hover:text-fg-primary disabled:opacity-40"
+              className="rounded px-1.5 py-0.5 font-mono text-xs text-fg-muted hover:text-fg-primary disabled:opacity-40"
             >
               {voice.speechLang === "zh-CN" ? "中文" : "EN"}
             </button>
@@ -293,7 +293,7 @@ export function BaguAnswerComposer({
                   ? "Web Speech API not supported in this browser"
                   : "Hold to speak or tap to toggle local voice dictation"
               }
-              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                 voice.isListening
                   ? "bg-fail/20 text-fail"
                   : "text-fg-secondary hover:bg-hover hover:text-fg-primary"
@@ -332,15 +332,15 @@ export function BaguAnswerComposer({
             placeholder ??
             "Write your explanation in plain text or switch to Bullet Schema / Voice. Reference answers stay withheld until grilling finishes (2–4 probes)."
           }
-          className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none disabled:opacity-50"
+          className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none disabled:opacity-50"
         />
       ) : (
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
             <span>
               Outline skeleton mode — short phrases &amp; formulas welcome. Serializes cleanly to Markdown on submit.
             </span>
-            <span className="font-mono text-[10px] text-accent-cyan">
+            <span className="font-mono text-xs text-accent-cyan">
               Mic target: {BULLET_SCHEMA_SLOTS.find((s) => s.key === activeSlot)?.badge}
             </span>
           </div>
@@ -356,11 +356,11 @@ export function BaguAnswerComposer({
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                  <span className="text-[11px] font-medium text-fg-primary">
+                  <span className="text-xs font-medium text-fg-primary">
                     <span className="mr-1 font-mono text-accent-cyan">{slot.badge}</span>
                     {slot.label}
                   </span>
-                  <span className="text-[10px] text-fg-muted">{slot.zhLabel}</span>
+                  <span className="text-xs text-fg-muted">{slot.zhLabel}</span>
                 </div>
                 <textarea
                   rows={slot.key === "mechanism" ? 3 : 2}
@@ -381,7 +381,7 @@ export function BaguAnswerComposer({
       {/* Voice Live Transcript & Local-First Notice */}
       {voice.isListening && voice.interimText ? (
         <div className="rounded-md border border-fail/30 bg-fail/5 px-2.5 py-1.5 text-xs text-fg-secondary">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-fail mr-2">
+          <span className="font-mono text-xs uppercase tracking-wider text-fail mr-2">
             Live
           </span>
           {voice.interimText}
@@ -390,7 +390,7 @@ export function BaguAnswerComposer({
 
       {voice.voiceMessage ? (
         <div
-          className={`rounded-md border px-2.5 py-1.5 text-[11px] ${
+          className={`rounded-md border px-2.5 py-1.5 text-xs ${
             voice.voiceStatus === "error"
               ? "border-warn/35 bg-warn/10 text-warn"
               : "border-border-subtle bg-canvas/70 text-fg-muted"
@@ -400,7 +400,7 @@ export function BaguAnswerComposer({
         </div>
       ) : null}
 
-      <div className="flex items-start gap-1.5 text-[10px] text-fg-muted">
+      <div className="flex items-start gap-1.5 text-xs text-fg-muted">
         <ShieldCheck className="h-3 w-3 mt-0.5 shrink-0 text-pass/80" />
         <span>{LOCAL_FIRST_VOICE_NOTICE}</span>
       </div>
@@ -415,7 +415,7 @@ export function BaguAnswerComposer({
               type="button"
               disabled={hintLoading !== null || isPaused}
               onClick={() => onHint(tier)}
-              className="rounded border border-border-subtle bg-elevated px-2 py-1 text-[11px] text-fg-secondary hover:text-warn disabled:opacity-50"
+              className="rounded border border-border-subtle bg-elevated px-2 py-1 text-xs text-fg-secondary hover:text-warn disabled:opacity-50"
             >
               {label}
             </button>
@@ -424,7 +424,7 @@ export function BaguAnswerComposer({
             type="button"
             disabled={isPaused}
             onClick={onGiveUp}
-            className="inline-flex items-center gap-1 rounded border border-border-subtle bg-elevated px-2 py-1 text-[11px] text-fg-muted hover:text-warn"
+            className="inline-flex items-center gap-1 rounded border border-border-subtle bg-elevated px-2 py-1 text-xs text-fg-muted hover:text-warn"
           >
             <Flag className="h-3 w-3" />
             End &amp; Reveal Checklist
@@ -433,7 +433,7 @@ export function BaguAnswerComposer({
         <button
           type="submit"
           disabled={sending || isPaused || (!answer.trim() && !voice.isListening) || (!voice.isListening && Boolean(voice.interimText))}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50"
         >
           {sending || submitAfterDictation ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
           {voice.isListening ? "Finish & Submit" : submitAfterDictation ? "Finalizing…" : "Submit Answer"}

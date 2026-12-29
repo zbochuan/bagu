@@ -45,7 +45,8 @@ Hints and follow-ups appear as text arrives. **Cancel** keeps the saved draft. *
 | Stage | Product scope |
 | :--- | :--- |
 | v0.1 alpha | 6 AI coding cards, 100 algorithms, 6 theory questions and 4 syntax drills. Includes a daily queue, local testing, draft recovery, manual review and FSRS. |
-| v0.2 | Automatic Syntax Drill suggestions, cross-card skill profiles, Mock Interview Mode and daily plans based on time, target role and interview date. |
+| v0.1.x | Four-item navigation (Today, Library, Review and Settings), a daily plan sized to the minutes available without an interview date, and interface baseline fixes. See [ADR-0010](doc/ADR/0010-desktop-english-first-and-goal-oriented-navigation.md). |
+| v0.2 | Automatic Syntax Drill suggestions, cross-card skill profiles and Mock Interview Mode. |
 | v0.3 | AI-assisted Intake with review before publication, skill radar, activity heatmap and workload forecasts. |
 
 Project interviews will need a separate decision on source permissions and evaluation. See [delivery scope and acceptance criteria](doc/ADR/0005-session-lifecycle-and-recovery.md).

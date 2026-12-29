@@ -50,7 +50,7 @@ export function EditorOnboardingBanner({
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1.5">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
             Keymap
           </span>
           <div className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
@@ -58,7 +58,7 @@ export function EditorOnboardingBanner({
               type="button"
               aria-pressed={!selectedVim}
               onClick={() => setSelectedVim(false)}
-              className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+              className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
                 !selectedVim
                   ? "bg-accent text-white"
                   : "text-fg-muted hover:text-fg-primary"
@@ -70,7 +70,7 @@ export function EditorOnboardingBanner({
               type="button"
               aria-pressed={selectedVim}
               onClick={() => setSelectedVim(true)}
-              className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+              className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
                 selectedVim
                   ? "bg-accent text-white"
                   : "text-fg-muted hover:text-fg-primary"
@@ -82,7 +82,7 @@ export function EditorOnboardingBanner({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
+          <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
             Default Assist
           </span>
           <div className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
@@ -96,7 +96,7 @@ export function EditorOnboardingBanner({
                   aria-pressed={active}
                   onClick={() => setSelectedAssist(lvl)}
                   title={meta.description}
-                  className={`rounded px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                  className={`rounded px-2 py-0.5 font-mono text-xs font-medium transition-colors ${
                     active
                       ? "bg-elevated text-fg-primary border border-border-strong"
                       : "text-fg-muted hover:text-fg-primary border border-transparent"
@@ -114,7 +114,7 @@ export function EditorOnboardingBanner({
           onClick={() =>
             onApply({ vimEnabled: selectedVim, defaultAssistLevel: selectedAssist })
           }
-          className="ml-auto rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-accent-hover transition-colors"
+          className="ml-auto rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
         >
           Save Preference
         </button>

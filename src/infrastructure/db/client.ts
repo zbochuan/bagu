@@ -245,7 +245,7 @@ const SCHEMA_STATEMENTS: string[] = [
     retention_days INTEGER NOT NULL DEFAULT 180,
     active_provider_id TEXT,
     providers_json TEXT NOT NULL DEFAULT '[]',
-    vim_enabled INTEGER NOT NULL DEFAULT 1,
+    vim_enabled INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
   )`,
 

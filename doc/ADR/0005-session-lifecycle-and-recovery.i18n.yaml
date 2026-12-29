@@ -6,15 +6,15 @@ pair:
   en: "doc/ADR/0005-session-lifecycle-and-recovery.md"
   zh: "doc/ADR/0005-session-lifecycle-and-recovery.zh.md"
 document:
-  en_sha256: "4de458dc46496816272d739025b6e043ded16bea47122d894d9c2a855bd066ea"
-  zh_sha256: "ac52f1806b40eb0b551aa3d2d40afc587aef7203b584033a9e205771332e2457"
+  en_sha256: "b0c98da14186bca74eb11a4ec44e4647aa8fcafcabb41d1aa625e1e359b9f46a"
+  zh_sha256: "a8f9bb54a18f0c1230a3342f7c2b58ded15479a8beae53ae2e70f8da15045ecd"
 sections:
   - index: 0
     level: 1
     en_heading: "ADR-0005: Session lifecycle, guided review and recovery"
     zh_heading: "ADR-0005：训练会话生命周期、引导式复盘与恢复"
-    en_sha256: "889a4d7fa2832084c403a3f92588149ae91a6c57b4a11ec23d32740fa4d48303"
-    zh_sha256: "ae0adb65a51520bafcca9d3d610a774a2bd380057a7df86fab7f1b2b2b4e326c"
+    en_sha256: "32e2c9683add4dcc09a547d14e1690102c407c176694d5009da15a371ae0feeb"
+    zh_sha256: "e5aff838d9ddfe528e36553254769244339520c783f03a2cae4cb0d797f9537f"
   - index: 1
     level: 2
     en_heading: "1. Training intent"

@@ -75,7 +75,7 @@ export function CodingToolbar({
           </h1>
           <DifficultyBadge difficulty={difficulty} />
           <span
-            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
+            className={`rounded border px-1.5 py-0.5 font-mono text-xs uppercase ${
               isLearning
                 ? "border-info/35 bg-info/10 text-info"
                 : "border-accent/35 bg-accent/10 text-accent-hover"
@@ -84,11 +84,11 @@ export function CodingToolbar({
             {session.mode}
           </span>
           {session.parentSessionId ? (
-            <span className="rounded border border-accent-cyan/35 bg-accent-cyan/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-cyan">
+            <span className="rounded border border-accent-cyan/35 bg-accent-cyan/10 px-1.5 py-0.5 font-mono text-xs uppercase text-accent-cyan">
               Retry
             </span>
           ) : null}
-          <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary">
+          <span className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-xs text-fg-secondary">
             {formatStageLabel(session.stage)}
           </span>
         </div>
@@ -110,7 +110,7 @@ export function CodingToolbar({
                   type="button"
                   onClick={() => onAssistChange(lvl)}
                   title={meta.description}
-                  className={`rounded px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                  className={`rounded px-2 py-0.5 font-mono text-xs font-medium transition-colors ${
                     active
                       ? lvl === "L1"
                         ? "bg-pass/20 text-pass"
@@ -137,7 +137,7 @@ export function CodingToolbar({
         <button
           type="button"
           onClick={onToggleVim}
-          className={`rounded border px-2 py-0.5 font-mono text-[11px] transition-colors ${
+          className={`rounded border px-2 py-0.5 font-mono text-xs transition-colors ${
             vimEnabled
               ? "border-accent/40 bg-accent/15 text-accent-hover"
               : "border-border-subtle bg-canvas text-fg-muted hover:text-fg-primary"
@@ -149,7 +149,7 @@ export function CodingToolbar({
 
         {/* Timer */}
         <span
-          className={`inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-[11px] ${
+          className={`inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs ${
             isDrill && remainingSeconds < 30 ? "text-fail" : "text-fg-secondary"
           }`}
           title={isDrill ? "3-minute drill countdown" : "Elapsed session time"}
@@ -159,7 +159,7 @@ export function CodingToolbar({
         </span>
 
         {/* Save status */}
-        <span className="hidden xl:inline font-mono text-[10px] text-fg-muted">
+        <span className="hidden xl:inline font-mono text-xs text-fg-muted">
           {savingDraft ? "Saving..." : lastSavedAt ? `Saved ${lastSavedAt}` : `v${session.version}`}
         </span>
 
