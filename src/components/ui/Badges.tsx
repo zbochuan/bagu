@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Shield, ShieldAlert, ShieldCheck, Wifi, WifiOff } from "lucide-react";
+import type { AssistantStatus } from "@/core/assistant-status";
 import type {
   AssessmentVerdict,
   AssistLevel,
@@ -40,6 +41,44 @@ export function PrivacyBadge({
     >
       <Icon className="h-3 w-3 shrink-0" />
       {compact ? formatPrivacyLabel(policy).split(" ")[0] : formatPrivacyLabel(policy)}
+    </span>
+  );
+}
+
+export function AssistantStatusBadge({
+  status,
+  compact = false,
+}: {
+  status: AssistantStatus;
+  compact?: boolean;
+}) {
+  const online = status.mode === "online";
+  const label = online
+    ? compact
+      ? status.model || "Online"
+      : `AI: ${status.model || status.providerName || "Online"}`
+    : compact
+      ? "Offline"
+      : "Offline · Manual";
+  const title = online
+    ? `Active model: ${status.providerName ?? status.kind ?? "Provider"} (${status.model ?? "default"})`
+    : status.reason ?? "No usable model configured. Using offline hints and manual debrief.";
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap max-w-[180px] ${
+        online
+          ? "border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan"
+          : "border-border-strong bg-elevated text-fg-muted"
+      }`}
+      title={title}
+    >
+      {online ? (
+        <Wifi className="h-3 w-3 shrink-0" />
+      ) : (
+        <WifiOff className="h-3 w-3 shrink-0" />
+      )}
+      <span className="truncate">{label}</span>
     </span>
   );
 }

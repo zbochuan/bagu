@@ -9,7 +9,7 @@
 - **Next.js 页面与配置**：`src/app/layout.tsx`、`src/app/page.tsx`、`src/app/coding/page.tsx`、`src/app/coding/[sessionId]/page.tsx`、`src/app/bagu/page.tsx`、`src/app/bagu/[sessionId]/page.tsx`、`src/app/drills/page.tsx`、`src/app/drills/[sessionId]/page.tsx`、`src/app/history/page.tsx`、`src/app/settings/page.tsx`、`next.config.ts`
 - **客户端通信与会话状态**：`src/components/lib/api-client.ts`、`src/components/lib/usePracticeSession.ts`、`src/components/lib/ui-types.ts`、`src/components/lib/AssistantProgress.tsx`
 - **CodeMirror 6 编辑器**：`src/components/editor/CodeEditor.tsx`、`src/components/editor/python-completions.ts`
-- **各工作台与设置视图**：`src/components/command-center/CommandCenterView.tsx`、`src/components/coding/CodingArenaView.tsx`、`src/components/coding/CodingToolbar.tsx`、`src/components/coding/ExaminerPane.tsx`、`src/components/coding/EditorOnboardingBanner.tsx`、`src/components/coding/PreCodingAlignmentStrip.tsx`、`src/components/coding/ProblemPanel.tsx`、`src/components/coding/TestCaseViews.tsx`、`src/components/coding/ScratchpadPanel.tsx`、`src/components/coding/editor-preferences.ts`、`src/components/coding/test-case-metadata.ts`、`src/components/coding/scratchpad-runner.ts`、`src/components/coding/scratchpad-snippet.ts`、`src/components/coding/ArenaCardPicker.tsx`、`src/components/bagu/BaguArenaView.tsx`、`src/components/history/HistoryView.tsx`、`src/components/settings/SettingsView.tsx`、`src/components/settings/SubscriptionConnection.tsx`、`src/components/settings/BackupPanel.tsx`
+- **各工作台与设置视图**：`src/components/command-center/CommandCenterView.tsx`、`src/components/coding/CodingArenaView.tsx`、`src/components/coding/CodingToolbar.tsx`、`src/components/coding/ExaminerPane.tsx`、`src/components/coding/EditorOnboardingBanner.tsx`、`src/components/coding/PreCodingAlignmentStrip.tsx`、`src/components/coding/ProblemPanel.tsx`、`src/components/coding/TestCaseViews.tsx`、`src/components/coding/ScratchpadPanel.tsx`、`src/components/coding/editor-preferences.ts`、`src/components/coding/test-case-metadata.ts`、`src/components/coding/scratchpad-runner.ts`、`src/components/coding/scratchpad-snippet.ts`、`src/components/coding/ArenaCardPicker.tsx`、`src/components/bagu/BaguArenaView.tsx`、`src/components/history/HistoryView.tsx`、`src/components/settings/SettingsView.tsx`、`src/components/settings/CustomProvidersPanel.tsx`、`src/components/settings/SubscriptionConnection.tsx`、`src/components/settings/BackupPanel.tsx`
 
 ## 2. 权威类型契约
 
@@ -39,6 +39,7 @@ type HintRequestPayload = {
 2. **自动 CSRF 握手与过期重放**：`api-client.ts` 按需拉取并复用 `/api/csrf` 令牌，为所有 `POST` 请求附加 `x-bagu-csrf`，并在令牌过期返回 `403` 时自动刷新重试一次。
 3. **防抖检查点与流式取消**：`usePracticeSession.ts` 携带乐观并发 `expectedVersion` 防抖保存草稿，在触发状态流转动作前强制刷盘，并支持随时中止进行中的面试助手流而不丢失本地输入。
 4. **首次键位引导与透明测试面板**：首次进入 `CodingArenaView.tsx` 时默认启用 Standard 键位并展示非侵入式 `EditorOnboardingBanner`，供用户选择 `Standard (VS Code)` 或 `Vim` 以及默认辅助轮档位（`L1/L2/L3`）。`ProblemPanel.tsx` 在首次运行前即展示公开测例的张量维度与判定标准（隐藏测例单独标记为 `Hidden Edge Cases`），对失败用例结构化高亮 `Expected vs. Actual` 差异，并提供可选折叠的 `PreCodingAlignmentStrip` 与基于 `/api/sessions/[id]/scratchpad` 的不计分本机受信任 Python 试跑面板 `ScratchpadPanel`。
+5. **全局透明在线/离线状态**：`AppShell.tsx` 通过来自 `/api/settings` 的 `AssistantStatusBadge` 展示当前在线模型或离线手动复盘状态；`CustomProvidersPanel.tsx` 提供 API Key 输入、显式外发授权及 `POST /api/settings/test` 连通性测试；`DebriefPanel.tsx` 在离线时禁用并明确标注 `Evaluate (AI)` 并提供跳转 `/settings` 的快捷链接。
 
 ## 4. 可编译调用示例
 

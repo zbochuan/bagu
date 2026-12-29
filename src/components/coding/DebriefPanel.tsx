@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -8,6 +9,8 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
+import type { AssistantStatus } from "@/core/assistant-status";
+import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import type {
   AssessmentRecord,
   AssessmentVerdict,
@@ -38,6 +41,7 @@ export interface DebriefPanelProps {
   userFinalRating: FsrsRating | null;
   evaluating: boolean;
   completing: boolean;
+  assistantStatus?: AssistantStatus;
   onEvaluate: (preferManual: boolean) => void;
   onComplete: (rating: FsrsRating | null, manualAssessments?: ManualAssessmentDraft[]) => void;
 }
@@ -53,9 +57,13 @@ export function DebriefPanel({
   userFinalRating,
   evaluating,
   completing,
+  assistantStatus: assistantStatusProp,
   onEvaluate,
   onComplete,
 }: DebriefPanelProps) {
+  const { assistantStatus: contextAssistantStatus } = usePrivacyPolicy();
+  const assistantStatus = assistantStatusProp ?? contextAssistantStatus;
+  const aiOnline = assistantStatus.mode === "online";
   const [selectedRating, setSelectedRating] = useState<FsrsRating | null>(
     userFinalRating ?? suggestedRating,
   );
@@ -145,20 +153,33 @@ export function DebriefPanel({
           </div>
         </div>
         {!isCompleted ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={evaluating}
+              disabled={evaluating || !aiOnline}
+              title={
+                aiOnline
+                  ? `Evaluate with ${assistantStatus.model ?? assistantStatus.providerName ?? "AI"}`
+                  : assistantStatus.reason ?? "No usable model configured"
+              }
               onClick={() => onEvaluate(false)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {evaluating ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              Evaluate (AI)
+              {aiOnline ? "Evaluate (AI)" : "Evaluate (AI) · Offline"}
             </button>
+            {!aiOnline ? (
+              <Link
+                href="/settings"
+                className="text-[11px] font-medium text-accent-cyan hover:underline whitespace-nowrap"
+              >
+                Configure model →
+              </Link>
+            ) : null}
             <button
               type="button"
               disabled={evaluating}

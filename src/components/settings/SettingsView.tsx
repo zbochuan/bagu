@@ -2,45 +2,71 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  CheckCircle2,
   Loader2,
-  Plus,
+  PlugZap,
   RefreshCw,
   Save,
   Settings as SettingsIcon,
-  Trash2,
+  XCircle,
 } from "lucide-react";
 import type {
   AppSettingsRecord,
   ProviderConfig,
 } from "@/core/contracts";
+import {
+  resolveAssistantStatus,
+  type ProviderAuthInfo,
+  type SettingsApiResponse,
+} from "@/core/assistant-status";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { SubscriptionConnection } from "./SubscriptionConnection";
 import { subscriptions, isSubscription } from "@/core/subscriptions";
 import { BackupPanel } from "./BackupPanel";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
+import {
+  CustomProvidersPanel,
+  type ConnectionTestResultView,
+} from "./CustomProvidersPanel";
 
 export function SettingsView() {
-  const { setPrivacyPolicy } = usePrivacyPolicy();
+  const { setPrivacyPolicy, setAssistantStatus } = usePrivacyPolicy();
   const [settings, setSettings] = useState<AppSettingsRecord | null>(null);
+  const [providerAuth, setProviderAuth] = useState<Record<string, ProviderAuthInfo>>({});
+  const [apiKeyDrafts, setApiKeyDrafts] = useState<Record<string, string>>({});
+  const [clearedKeys, setClearedKeys] = useState<Record<string, boolean>>({});
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, ConnectionTestResultView>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
+  const applySettingsResponse = useCallback(
+    (res: SettingsApiResponse) => {
+      setSettings(res);
+      setProviderAuth(res.providerAuth ?? {});
+      setPrivacyPolicy(res.privacyPolicy);
+      setAssistantStatus(res.assistantStatus ?? resolveAssistantStatus(res));
+    },
+    [setAssistantStatus, setPrivacyPolicy],
+  );
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiGet<AppSettingsRecord>("/api/settings");
-      setSettings(res);
-      setPrivacyPolicy(res.privacyPolicy);
+      const res = await apiGet<SettingsApiResponse>("/api/settings");
+      applySettingsResponse(res);
+      setApiKeyDrafts({});
+      setClearedKeys({});
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load settings");
     } finally {
       setLoading(false);
     }
-  }, [setPrivacyPolicy]);
+  }, [applySettingsResponse]);
 
   useEffect(() => {
     void load();
@@ -56,7 +82,14 @@ export function SettingsView() {
       if (selected && isSubscription(selected.kind) && (await apiGet<{ status: string }>("/api/" + selected.kind)).status !== "connected") {
         throw new Error(`Sign in with ${subscriptions[selected.kind].name} before saving, or choose Offline.`);
       }
-      const updated = await apiPost<AppSettingsRecord>("/api/settings", {
+      const providerApiKeys: Record<string, string | null> = {};
+      for (const [id, cleared] of Object.entries(clearedKeys)) {
+        if (cleared) providerApiKeys[id] = null;
+      }
+      for (const [id, key] of Object.entries(apiKeyDrafts)) {
+        if (key.trim()) providerApiKeys[id] = key.trim();
+      }
+      const updated = await apiPost<SettingsApiResponse>("/api/settings", {
         privacyPolicy: settings.privacyPolicy,
         defaultMode: settings.defaultMode,
         defaultStrictness: settings.defaultStrictness,
@@ -64,18 +97,52 @@ export function SettingsView() {
         retentionDays: settings.retentionDays,
         activeProviderId: settings.activeProviderId,
         providers: settings.providers.map(p => ({
-          ...p, optedIn: p.providerId === selected?.providerId,
+          ...p,
+          optedIn: p.providerId === selected?.providerId,
           optedInAt: p.providerId === selected?.providerId ? new Date().toISOString() : null,
         })),
+        ...(Object.keys(providerApiKeys).length > 0 ? { providerApiKeys } : {}),
         vimEnabled: settings.vimEnabled,
       });
-      setSettings(updated);
-      setPrivacyPolicy(updated.privacyPolicy);
+      applySettingsResponse(updated);
+      setApiKeyDrafts({});
+      setClearedKeys({});
       setMessage("Settings saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestConnection = async (provider: ProviderConfig) => {
+    if (!settings) return;
+    setTestingId(provider.providerId);
+    setError(null);
+    try {
+      const draftKey = apiKeyDrafts[provider.providerId]?.trim();
+      const result = await apiPost<ConnectionTestResultView>("/api/settings/test", {
+        provider,
+        privacyPolicy: settings.privacyPolicy,
+        ...(draftKey ? { apiKey: draftKey } : {}),
+      });
+      setTestResults((prev) => ({ ...prev, [provider.providerId]: result }));
+    } catch (err) {
+      setTestResults((prev) => ({
+        ...prev,
+        [provider.providerId]: {
+          ok: false,
+          reachable: false,
+          authStatus: "unknown",
+          latencyMs: 0,
+          model: provider.model,
+          destination: provider.baseUrl,
+          apiKeySource: "none",
+          message: err instanceof Error ? err.message : "Connection test failed",
+        },
+      }));
+    } finally {
+      setTestingId(null);
     }
   };
 
@@ -150,11 +217,9 @@ export function SettingsView() {
       ...settings,
       providers,
       privacyPolicy: settings.activeProviderId === id ? "local_only" : settings.privacyPolicy,
-      activeProviderId:
-        settings.activeProviderId === id
-          ? null
-          : settings.activeProviderId,
+      activeProviderId: settings.activeProviderId === id ? null : settings.activeProviderId,
     });
+    setClearedKeys((prev) => ({ ...prev, [id]: true }));
   };
 
   if (!settings) {
@@ -171,12 +236,16 @@ export function SettingsView() {
     setMessage(null);
     setError(null);
     setSettings({
-      ...settings, activeProviderId: provider?.providerId ?? null,
+      ...settings,
+      activeProviderId: provider?.providerId ?? null,
       privacyPolicy: !provider || provider.kind === "local_ollama" ? "local_only" : "cloud_minimal",
       providers: provider && !settings.providers.includes(provider)
         ? [...settings.providers, provider] : settings.providers,
     });
   };
+
+  const activeSubTest = active && isSubscription(active.kind) ? testResults[active.providerId] : null;
+
   return (
     <div className="mx-auto w-full max-w-4xl px-6 py-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
@@ -239,8 +308,31 @@ export function SettingsView() {
           })}
         </div>
         {active && isSubscription(active.kind) && (
-          <SubscriptionConnection key={active.kind} kind={active.kind} model={active.model}
-            onModel={model => updateProvider(active.providerId, { model })} />
+          <div className="space-y-2">
+            <SubscriptionConnection key={active.kind} kind={active.kind} model={active.model}
+              onModel={model => updateProvider(active.providerId, { model })} />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={testingId === active.providerId}
+                onClick={() => void handleTestConnection(active)}
+                className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50"
+              >
+                {testingId === active.providerId ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <PlugZap className="h-3 w-3 text-accent-cyan" />
+                )}
+                Test Connection
+              </button>
+              {activeSubTest ? (
+                <span className={`inline-flex items-center gap-1.5 text-xs ${activeSubTest.ok ? "text-pass" : "text-fail"}`}>
+                  {activeSubTest.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                  {activeSubTest.message} ({activeSubTest.latencyMs}ms)
+                </span>
+              ) : null}
+            </div>
+          </div>
         )}
         {active && active.kind !== "local_ollama" && (
           <fieldset className="space-y-2 text-xs">
@@ -260,97 +352,29 @@ export function SettingsView() {
             </p>
           </fieldset>
         )}
-        <details className="space-y-3" open={!!active && !isSubscription(active.kind)}>
-          <summary className="cursor-pointer text-xs text-fg-secondary">Advanced · Ollama and custom providers</summary>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-fg-primary">
-              Custom providers
-            </h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleAddProvider("local_ollama")}
-                className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs text-fg-primary hover:bg-hover"
-              >
-                <Plus className="h-3 w-3" /> Local Ollama
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAddProvider("openai_compatible")}
-                className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs text-fg-primary hover:bg-hover"
-              >
-                <Plus className="h-3 w-3" /> Cloud Endpoint
-              </button>
-            </div>
-          </div>
-
-          {!settings.providers.some(p => !isSubscription(p.kind)) ? (
-            <p className="text-xs text-fg-muted rounded-lg border border-border-subtle bg-canvas p-4">
-              Ollama runs locally. Cloud providers use HTTPS and may bill separately. Set BAGU_LLM_BASE_URL and BAGU_LLM_API_KEY on the server for authenticated requests.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {settings.providers.filter(p => !isSubscription(p.kind)).map((p) => (
-                <div
-                  key={p.providerId}
-                  className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-fg-primary">
-                      <input
-                        type="radio"
-                        name="activeProvider"
-                        checked={settings.activeProviderId === p.providerId}
-                        onChange={() =>
-                          selectProvider(p)
-                        }
-                      />
-                      {p.displayName}
-                      <span className="font-mono text-[10px] text-fg-muted">({p.kind})</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => removeProvider(p.providerId)}
-                      className="text-fg-muted hover:text-fail"
-                      title="Remove provider"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-mono text-[10px] text-fg-muted mb-1">
-                        Base URL
-                      </label>
-                      <input
-                        type="text"
-                        value={p.baseUrl}
-                        onChange={(e) =>
-                          updateProvider(p.providerId, { baseUrl: e.target.value })
-                        }
-                        className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] text-fg-muted mb-1">
-                        Model ID
-                      </label>
-                      <input
-                        type="text"
-                        value={p.model}
-                        onChange={(e) =>
-                          updateProvider(p.providerId, { model: e.target.value })
-                        }
-                        className="w-full rounded border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-fg-primary focus:border-accent focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </details>
+        <CustomProvidersPanel
+          providers={settings.providers}
+          activeProviderId={settings.activeProviderId}
+          privacyPolicy={settings.privacyPolicy}
+          providerAuth={providerAuth}
+          apiKeyDrafts={apiKeyDrafts}
+          clearedKeys={clearedKeys}
+          testingId={testingId}
+          testResults={testResults}
+          onAdd={handleAddProvider}
+          onSelect={selectProvider}
+          onUpdate={updateProvider}
+          onRemove={removeProvider}
+          onApiKeyDraft={(id, value) => {
+            setApiKeyDrafts((prev) => ({ ...prev, [id]: value }));
+            if (value.trim()) setClearedKeys((prev) => ({ ...prev, [id]: false }));
+          }}
+          onClearStoredKey={(id) => {
+            setClearedKeys((prev) => ({ ...prev, [id]: true }));
+            setApiKeyDrafts((prev) => ({ ...prev, [id]: "" }));
+          }}
+          onTest={(provider) => void handleTestConnection(provider)}
+        />
       </section>
 
       {/* Workspace Defaults & Retention */}

@@ -16,6 +16,7 @@ import {
   type PayloadSection,
   type RedactionOptions,
 } from "@/core/privacy";
+import { targetProbesForStrictness } from "@/core/session";
 import { OutboundLlmClient } from "./outbound-client";
 
 export const EXAMINER_PROMPT_VERSION = "examiner-v0.1.0";
@@ -64,8 +65,10 @@ function buildExaminerSystemPrompt(request: ExaminerTurnRequest): string {
       `Post-AC FOLLOW_UP: ask 1 concise follow-up probe (total budget: 1–2 probes; asked so far: ${request.probeCountSoFar}). Target complexity, numerical stability, scaling, or edge cases.`,
     );
   } else if (request.stage === "PROMPT" || request.stage === "DRILL_DOWN") {
+    const maxProbes = targetProbesForStrictness(request.strictness);
     rules.push(
-      `Bagu grilling: ask 1 incisive probe at a time (total budget: 2–4 probes; asked so far: ${request.probeCountSoFar}). Focus on mechanisms, trade-offs, and failure modes.`,
+      `Bagu grilling: ask 1 incisive probe at a time (target budget for ${request.strictness}: ${maxProbes} probes; answered so far: ${request.probeCountSoFar}). Focus on mechanisms, trade-offs, and failure modes.`,
+      "If the learner has already thoroughly covered all core rubric criteria, give a brief 1-sentence acknowledgment with NO follow-up question and end with [[READY_FOR_CHECKLIST]].",
     );
   } else if (request.stage === "GUIDED_REVIEW") {
     rules.push(
@@ -140,13 +143,34 @@ function computeSuggestedAction(
   if (request.stage === "FOLLOW_UP" && request.probeCountSoFar >= 2) {
     return "ready_for_debrief";
   }
-  if (request.stage === "DRILL_DOWN" && request.probeCountSoFar >= 4) {
+  const maxProbes = targetProbesForStrictness(request.strictness);
+  if (request.stage === "DRILL_DOWN" && request.probeCountSoFar >= maxProbes) {
     return "ready_for_checklist";
   }
   if (request.stage === "CHECKLIST_DIFF") {
     return "ready_for_debrief";
   }
   return "continue";
+}
+
+const CONVERGENCE_MARKER_RE = /\s*\[\[(READY_FOR_CHECKLIST|READY_FOR_DEBRIEF)\]\]\s*$/i;
+
+function parseExaminerConvergence(
+  rawContent: string,
+  fallbackAction: ExaminerTurnResponse["suggestedAction"],
+): { message: string; suggestedAction: ExaminerTurnResponse["suggestedAction"] } {
+  const match = CONVERGENCE_MARKER_RE.exec(rawContent.trim());
+  if (!match) {
+    return { message: rawContent.trim(), suggestedAction: fallbackAction };
+  }
+  const stripped = rawContent.trim().replace(CONVERGENCE_MARKER_RE, "").trim();
+  const directive = match[1]?.toUpperCase();
+  const suggestedAction: ExaminerTurnResponse["suggestedAction"] =
+    directive === "READY_FOR_DEBRIEF" ? "ready_for_debrief" : "ready_for_checklist";
+  return {
+    message: stripped || "Core criteria covered. Moving to checklist review.",
+    suggestedAction,
+  };
 }
 
 function getFallbackHintMessage(
@@ -239,7 +263,7 @@ export function buildFallbackExaminerResponse(
   }
 
   if (request.stage === "PROMPT" || request.stage === "DRILL_DOWN") {
-    const maxProbes = request.strictness === "pressure" ? 4 : request.strictness === "standard" ? 3 : 2;
+    const maxProbes = targetProbesForStrictness(request.strictness);
     const nextProbeNumber = request.probeCountSoFar + 1;
 
     if (request.probeCountSoFar >= maxProbes) {
@@ -363,10 +387,14 @@ export class ExaminerAdapter implements LlmExaminerPort {
       return buildFallbackExaminerResponse(request, result.reason);
     }
 
+    const parsed = request.requestedHintTier
+      ? { message: result.content.trim(), suggestedAction: "continue" as const }
+      : parseExaminerConvergence(result.content, computeSuggestedAction(request));
+
     return ExaminerTurnResponseSchema.parse({
-      message: result.content.trim(),
+      message: parsed.message,
       hintTier: request.requestedHintTier ?? null,
-      suggestedAction: computeSuggestedAction(request),
+      suggestedAction: parsed.suggestedAction,
       model: result.model,
       promptVersion: EXAMINER_PROMPT_VERSION,
       isFallback: false,

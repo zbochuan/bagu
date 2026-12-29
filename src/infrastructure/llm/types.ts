@@ -60,4 +60,5 @@ export type OutboundCallResult =
       reason: string;
       manualFallback: true;
       destination: string;
+      httpStatus?: number;
     };

@@ -103,7 +103,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 
 ## 3. 生命周期、排期与备份规则
 
-1. **乐观并发与异步结果保鲜**：每次写入会话状态均递增 `sessions.version`；事务外运行的评测器与模型调用绑定 `(pending_operation_id, version)`，过期响应自动丢弃。
+1. **乐观并发与异步结果保鲜**：每次写入会话状态均递增 `sessions.version`；事务外运行的评测器与模型调用绑定 `(pending_operation_id, version)`，过期响应自动丢弃。`resolveTransitionAfterSubmit` 接受按严苛度计算的 `targetProbes`（`targetProbesForStrictness`）以及可选的考官 `suggestedAction` 以支持提前收敛。
 2. **幂等单次结算**：`completeSession` 在 `UnitOfWorkPort.runInTransaction` 单事务中提交；唯一索引 `uq_fsrs_review_logs_session_item` 保证同一 `(session_id, review_item_id)` 最多只写入一次 FSRS 排期，且 `src/core/scheduling/policy.ts` 禁止学习模式或已查看答案的会话冒充无辅助回忆成功。
 3. **原子整库备份与恢复**：导出生成包含题卡快照的 `bagu-workspace` v1 JSON；导入在单事务替换前校验引用完整性，并将云端面试助手重置回 `local_only`。
 4. **不计分试跑隔离**：`POST /api/sessions/[id]/scratchpad` 仅校验会话存在性并将自定义 Python 片段交由受控 `RunnerPort` 执行，不会推进会话阶段、写入观测记录或影响 FSRS 排期。

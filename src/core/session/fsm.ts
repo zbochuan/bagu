@@ -5,7 +5,23 @@ import type {
   SessionMode,
   SessionRecord,
   SessionStage,
+  Strictness,
 } from "../contracts";
+
+export const STRICTNESS_TARGET_PROBES: Record<Strictness, number> = {
+  gentle: 2,
+  standard: 3,
+  pressure: 4,
+};
+
+export function targetProbesForStrictness(strictness: Strictness): number {
+  return STRICTNESS_TARGET_PROBES[strictness];
+}
+
+export type ExaminerSuggestedAction =
+  | "continue"
+  | "ready_for_checklist"
+  | "ready_for_debrief";
 
 export type SessionErrorCode =
   | "INVALID_TRANSITION"
@@ -272,10 +288,13 @@ export function resolveTransitionAfterSubmit(
   currentStage: SessionStage,
   probeCount: number,
   targetProbes = 2,
+  suggestedAction?: ExaminerSuggestedAction,
 ): SessionStage {
   if (cardType === "bagu") {
-    if (currentStage === "PROMPT") return "DRILL_DOWN";
-    if (currentStage === "DRILL_DOWN") {
+    if (currentStage === "PROMPT" || currentStage === "DRILL_DOWN") {
+      if (suggestedAction === "ready_for_debrief") return "DEBRIEF";
+      if (suggestedAction === "ready_for_checklist") return "CHECKLIST_DIFF";
+      if (currentStage === "PROMPT") return "DRILL_DOWN";
       return probeCount >= targetProbes ? "CHECKLIST_DIFF" : "DRILL_DOWN";
     }
     if (currentStage === "CHECKLIST_DIFF") return "DEBRIEF";
@@ -283,10 +302,11 @@ export function resolveTransitionAfterSubmit(
   }
   // Coding / syntax drill explicit submission
   if (currentStage === "CODING") {
+    if (suggestedAction === "ready_for_debrief") return "DEBRIEF";
     return shouldOfferFollowUp(cardType) ? "FOLLOW_UP" : "DEBRIEF";
   }
   if (currentStage === "FOLLOW_UP") {
-    return "DEBRIEF";
+    return suggestedAction === "continue" ? "FOLLOW_UP" : "DEBRIEF";
   }
   return currentStage;
 }

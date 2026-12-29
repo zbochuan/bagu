@@ -9,6 +9,7 @@ import {
   assertTransition,
   isOperationReplyFresh,
   resolveTransitionAfterSubmit,
+  targetProbesForStrictness,
   validateCommandGuard,
 } from "@/core/session";
 import { ApplicationError } from "./errors";
@@ -240,10 +241,15 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
         let isFallback = false;
         let model = "offline";
         let promptVersion = "v1";
+        let suggestedAction: "continue" | "ready_for_checklist" | "ready_for_debrief" | undefined;
 
-        let awaitingFollowUp = false;
+        const targetProbes = targetProbesForStrictness(session.strictness);
         const lastCodingReply = session.stage === "FOLLOW_UP" && probeCount >= 2;
-        if (!input.skipRemainingProbes && !lastCodingReply) {
+        const lastBaguReply =
+          snapshot.payload.type === "bagu" &&
+          (session.stage === "CHECKLIST_DIFF" ||
+            (session.stage === "DRILL_DOWN" && probeCount >= targetProbes));
+        if (!input.skipRemainingProbes && !lastCodingReply && !lastBaguReply) {
           const nextFollowUp =
             snapshot.payload.follow_up_prompts[probeCount] ??
             snapshot.payload.follow_up_prompts[probeCount - 1];
@@ -280,10 +286,11 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
               sessionId: session.id,
             },
           );
-          awaitingFollowUp = session.stage === "FOLLOW_UP" &&
-            !reply.isFallback && reply.suggestedAction === "continue";
+          if (!reply.isFallback) {
+            suggestedAction = reply.suggestedAction;
+          }
           examinerReplyText =
-            reply.isFallback && nextFollowUp && probeCount < 3
+            reply.isFallback && nextFollowUp && probeCount < targetProbes
               ? nextFollowUp
               : reply.message;
           isFallback = reply.isFallback;
@@ -345,15 +352,24 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           };
           await txRepos.observations.insert(obs);
 
-          const nextStage = awaitingFollowUp
-            ? "FOLLOW_UP"
-            : input.skipRemainingProbes
-              ? "DEBRIEF"
-              : resolveTransitionAfterSubmit(snapshot.payload.type, latest.stage, probeCount, 2);
+          const nextStage = input.skipRemainingProbes
+            ? "DEBRIEF"
+            : resolveTransitionAfterSubmit(
+                snapshot.payload.type,
+                latest.stage,
+                probeCount,
+                targetProbes,
+                suggestedAction,
+              );
           assertTransition(latest.stage, nextStage);
 
+          const shouldSuppressExaminerMessage =
+            nextStage === "DEBRIEF" ||
+            (nextStage === "CHECKLIST_DIFF" &&
+              (isFallback || !suggestedAction || suggestedAction === "continue"));
+
           let examinerMsg: ExaminerMessageRecord | null = null;
-          if (examinerReplyText) {
+          if (examinerReplyText && !shouldSuppressExaminerMessage) {
             examinerMsg = {
               id: ids.nextId("msg"),
               sessionId: latest.id,
