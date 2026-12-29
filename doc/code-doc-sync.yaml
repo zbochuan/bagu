@@ -130,7 +130,7 @@ subsystems:
       src/infrastructure/security/request-guard.ts: 0e767031e0764d19fc93e9f87fb0226f8d7a3affa5e82154137f833243889bc7
   examiner-and-assistant:
     doc_aggregate_sha256: 482c38fe180c1c531152c096c72b773354f66026fa40d4166c5dd5988776ec12
-    code_aggregate_sha256: 5b9dfa077b5c0bb565d910319765d55b3741a760575dffbb531500113135ed97
+    code_aggregate_sha256: 5235f288c6224bfdacddfedccc857f21570c2a67d32ca39865c3373c10c0c521
     docs:
       doc/subsystems/examiner-and-assistant.md: ea0a856f517f50ab8f2a13ddd86f30f5538154677e05b819b409bb81542eee22
       doc/subsystems/examiner-and-assistant.zh.md: e89ee1dd6012d872199645f6a9a85141482169f36b1d33e56c813daad2cebb37
@@ -146,7 +146,7 @@ subsystems:
       src/application/examiner.ts: 863c94b5316aba05a6ccee5ae702de6b5a0efc673651dec81686214c5e8c0507
       src/core/assessment/expression.ts: 4af7fbb07553422aeac2a9dd57130f84904ddbbd593c8062d52770439c462e56
       src/core/assessment/index.ts: f938d3a756ae71f0bcdaab918b29709e1a4cc3d4cbf76cfd79a102297da8f729
-      src/core/assessment/prefill.ts: 61c6d50753df334ada285e9be34168957eade2fab1bd87489ef6fc1b92e6b12a
+      src/core/assessment/prefill.ts: 84c2fefdddad955c4255bec9e5a92236fea192b47186e21d709c004a656531a1
       src/core/assessment/rubric.ts: 2687203a81875e27626f17fe79998c7f2dd82a59c044d663e2a86a6a74bb9794
       src/core/assessment/weakness.ts: 88d82e79e49897a370735333c5c6c746f791474cccbadbf8ba95d1d42c8413ba
       src/core/assistant-status.ts: 95b57f42a7854790fcc676b7841172929c523808b794b4c7c121773c058465ea
@@ -171,7 +171,7 @@ subsystems:
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
     doc_aggregate_sha256: efcdddab01330a22166420beca9e16618e7be93272c184915fb5a46da868663b
-    code_aggregate_sha256: d6bf113cb10573ab35d119d33df4efb6b554ac9902846040ad6d2117fb43ac0d
+    code_aggregate_sha256: 9b2805054e2939de9add0d95de39b8f0a68b36e067da47dcf053795d7caed98c
     docs:
       doc/subsystems/web-arenas.md: fa9a1d4772cdf88f014581dcd75282b62bbc9875fd463b61e432a4c17bfc32cd
       doc/subsystems/web-arenas.zh.md: fa418de4b2e094a83d8be5f9768e0d7aad56fbef26883b96d6eb321a32afc536
@@ -202,9 +202,9 @@ subsystems:
       src/components/coding/CodingToolbar.tsx: 86aa5f89c7148f5611611139c14df86bb606a9b909474f14516713a684a3746a
       src/components/coding/CompletedWeaknessSection.tsx: deb241e9fd330fdee4281c51de471315f3fee7f765ec830087562ce3a186e4b5
       src/components/coding/CompletionCard.tsx: 692dfc6531696bdea44d65e2afc64a8c27876e39b452ff9afbc29551b8f37f87
-      src/components/coding/DebriefChecklist.tsx: a81cdfd70aeb6b88f77722dd78905f2ccadea44e4d0ed6e398b343a03b216700
+      src/components/coding/DebriefChecklist.tsx: 0b73b62856b283637de5bf57e1de6eec295d2941370494116ab7b1c3239b7f52
       src/components/coding/DebriefFeedbackGrid.tsx: 0b6b2de61d6eec571e49e661f6aebff262fdb357ffde285d27b07b1ff020b3e6
-      src/components/coding/DebriefPanel.tsx: 4f79437ff9608472e1550d23d53473ad0206e6e9af6a0ce2917e0b20b596c05f
+      src/components/coding/DebriefPanel.tsx: 091955ebfcf4e5d8ab44a63d81d75ea81a66df31ffa8c39a74fdbb45a58b4411
       src/components/coding/EditorOnboardingBanner.tsx: c094876aa62f9ae03c9e9e59ff90341380b536baf7413917b304cb0f13d4b8a0
       src/components/coding/EvidencePill.tsx: 681e235837c417a9dd2d5f5c632cf5780d290a39854b1c86e5f577742802a7a9
       src/components/coding/ExaminerPane.tsx: 7335bd3c331e505211cb0d97b1f8468bd4035b8eeebe4f4af22918568982135e

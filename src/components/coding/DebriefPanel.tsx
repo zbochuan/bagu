@@ -27,6 +27,7 @@ import type {
 } from "@/core/contracts";
 import {
   computeDeterministicPrefills,
+  extractAssistanceTags,
   type ExpressionAnalysis,
 } from "@/core/assessment";
 import { useLocale } from "@/components/lib/i18n";
@@ -85,26 +86,6 @@ export interface DebriefPanelProps {
   redoing?: boolean;
   onRedo?: () => void;
   onJumpToEvidence?: (target: EvidenceTarget) => void;
-}
-
-function extractAssistanceTags(observations: ObservationRecord[]): string[] {
-  const tags = new Set<string>();
-  for (const obs of observations) {
-    if (obs.deletedAt !== null) continue;
-    if (obs.eventType === "hint_request") {
-      try {
-        const parsed = JSON.parse(obs.payloadJson) as { tier?: string };
-        tags.add(parsed.tier ? `hint:${parsed.tier}` : "hint");
-      } catch {
-        tags.add("hint");
-      }
-    } else if (obs.eventType === "syntax_lookup") {
-      tags.add("syntax_lookup");
-    } else if (obs.eventType === "solution_reveal") {
-      tags.add("solution_reveal");
-    }
-  }
-  return [...tags];
 }
 
 export function DebriefPanel({

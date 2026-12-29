@@ -12,9 +12,9 @@ import { useLocale } from "@/components/lib/i18n";
 import { AssessmentVerdictBadge } from "@/components/ui/Badges";
 import type { ManualAssessmentDraft } from "./DebriefPanel";
 import {
+  buildEvidenceMap,
   formatSkillLabel,
   resolveEvidenceTarget,
-  type EvidenceEntry,
   type EvidenceTarget,
 } from "./evidence-labels";
 import { EvidencePill } from "./EvidencePill";
@@ -25,7 +25,7 @@ export interface DebriefChecklistProps {
   manualDrafts: Map<string, ManualAssessmentDraft>;
   prefills: Record<string, DeterministicPrefill>;
   editedIds: ReadonlySet<string>;
-  evidenceMap: Map<string, EvidenceEntry>;
+  evidenceMap: ReturnType<typeof buildEvidenceMap>;
   showManualOverrides: boolean;
   isCompleted: boolean;
   onToggleManualOverrides: () => void;
