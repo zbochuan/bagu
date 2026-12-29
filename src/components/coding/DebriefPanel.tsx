@@ -20,6 +20,7 @@ import type {
   RubricCriterion,
   SessionMode,
 } from "@/core/contracts";
+import type { ExpressionAnalysis } from "@/core/assessment";
 import { AssessmentVerdictBadge } from "@/components/ui/Badges";
 
 import { RatingPanel, RATING_OPTIONS } from "./RatingPanel";
@@ -45,6 +46,7 @@ export interface DebriefPanelProps {
   assistantStatus?: AssistantStatus;
   onEvaluate: (preferManual: boolean) => void;
   onComplete: (rating: FsrsRating | null, manualAssessments?: ManualAssessmentDraft[]) => void;
+  expressionAnalysis?: ExpressionAnalysis | null;
   showRedo?: boolean;
   redoing?: boolean;
   onRedo?: () => void;
@@ -64,6 +66,7 @@ export function DebriefPanel({
   assistantStatus: assistantStatusProp,
   onEvaluate,
   onComplete,
+  expressionAnalysis = null,
   showRedo = false,
   redoing = false,
   onRedo,
@@ -250,7 +253,42 @@ export function DebriefPanel({
               <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted mb-0.5">
                 {label}
               </div>
-              <div className="text-xs text-fg-secondary leading-relaxed">{text}</div>
+              {label === "Expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
+                <div className="mb-1.5 flex flex-wrap items-center gap-1">
+                  <span
+                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                      expressionAnalysis.conclusionFirst
+                        ? "border-pass/35 bg-pass/10 text-pass"
+                        : "border-warn/35 bg-warn/10 text-warn"
+                    }`}
+                  >
+                    {expressionAnalysis.conclusionFirst ? "Conclusion-first" : "Lead w/ conclusion"}
+                  </span>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                      expressionAnalysis.hasClearHierarchy
+                        ? "border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan"
+                        : "border-warn/35 bg-warn/10 text-warn"
+                    }`}
+                  >
+                    {expressionAnalysis.hasClearHierarchy ? "Clear hierarchy" : "Add structure"}
+                  </span>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                      expressionAnalysis.concisenessStatus === "balanced"
+                        ? "border-pass/35 bg-pass/10 text-pass"
+                        : expressionAnalysis.concisenessStatus === "rambling"
+                          ? "border-fail/35 bg-fail/10 text-fail"
+                          : "border-border-subtle bg-elevated text-fg-muted"
+                    }`}
+                  >
+                    {expressionAnalysis.concisenessStatus === "balanced"
+                      ? "~90s pacing"
+                      : expressionAnalysis.concisenessStatus}
+                  </span>
+                </div>
+              ) : null}
+              <div className="text-xs text-fg-secondary leading-relaxed whitespace-pre-line">{text}</div>
             </div>
           ))}
         </div>

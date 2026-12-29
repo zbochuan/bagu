@@ -7,15 +7,13 @@ import {
   BookOpen,
   ClipboardCheck,
   EyeOff,
-  Flag,
-  Lightbulb,
   Loader2,
   Lock,
   Pause,
   Play,
   RotateCcw,
-  Send,
 } from "lucide-react";
+import { analyzeExpressionStructure } from "@/core/assessment";
 import {
   canExpandBaguChecklist,
   extractBaguPromptParts,
@@ -30,6 +28,8 @@ import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { CheatsheetDrawer } from "@/components/coding/CheatsheetDrawer";
 import { DebriefPanel } from "@/components/coding/DebriefPanel";
+import { BaguAnswerComposer } from "@/components/bagu/BaguAnswerComposer";
+import { resolveBaguTurnKey } from "@/components/bagu/composer-helpers";
 import { ReferenceAnswerPanel } from "@/components/bagu/ReferenceAnswerPanel";
 
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
@@ -107,8 +107,17 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   const promptCardMarkdown = isPractice && !isChecklistUnlocked
     ? openingPrompt || snapshot.payload.prompt_markdown
     : snapshot.payload.prompt_markdown;
-  const userTurnCount = data.messages.filter((m) => m.role === "user").length;
+  const userMessages = data.messages.filter((m) => m.role === "user");
+  const userTurnCount = userMessages.length;
   const targetProbes = targetProbesForStrictness(session.strictness);
+  const turnKey = resolveBaguTurnKey(session.id, data.messages);
+  const expressionAnalysis = analyzeExpressionStructure(
+    userMessages.length > 0
+      ? userMessages.map((m) => m.content)
+      : answer.trim()
+        ? [answer]
+        : [],
+  );
   const effectiveAssessments = isCompleted
     ? data.assessments
     : data.debrief?.assessments ?? data.assessments;
@@ -261,64 +270,21 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
 
       <AssistantProgress {...progress} />
 
-      {/* Answer Input */}
+      {/* Answer Input: Freeform / Bullet Schema + Push-to-Talk + 90s Golden Window */}
       {!isCompleted ? (
-        <form inert={busy}
+        <BaguAnswerComposer
+          answer={answer}
+          turnKey={turnKey}
+          isPaused={isPaused}
+          busy={busy}
+          sending={sending}
+          hintLoading={hintLoading}
+          onChange={(nextAnswer) => edit({ draftAnswer: nextAnswer })}
           onSubmit={(e) => void handleSubmitAnswer(e)}
-          className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3"
-        >
-          <textarea
-            rows={4}
-            value={answer}
-            disabled={isPaused}
-            onChange={(e) => edit({ draftAnswer: e.target.value })}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                e.preventDefault();
-                void handleSubmitAnswer();
-              }
-            }}
-            placeholder={`Write your explanation in plain text. Reference answers stay withheld until grilling finishes (up to ${targetProbes} probes for ${session.strictness}).`}
-            className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 text-sm text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none disabled:opacity-50"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Lightbulb className="h-3.5 w-3.5 text-warn" />
-              {([
-                { tier: "outline", label: "Outline Hint" },
-                { tier: "intuition", label: "Hint: Intuition" },
-                { tier: "key_api", label: "Hint: Key Concepts" },
-              ] as const).map(({ tier, label }) => (
-                <button
-                  key={tier}
-                  type="button"
-                  disabled={hintLoading !== null || isPaused}
-                  onClick={() => void handleHint(tier)}
-                  className="rounded border border-border-subtle bg-elevated px-2 py-1 text-[11px] text-fg-secondary hover:text-warn disabled:opacity-50"
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                type="button"
-                disabled={isPaused}
-                onClick={() => void handleGiveUp()}
-                className="inline-flex items-center gap-1 rounded border border-border-subtle bg-elevated px-2 py-1 text-[11px] text-fg-muted hover:text-warn"
-              >
-                <Flag className="h-3 w-3" />
-                End &amp; Reveal Checklist
-              </button>
-            </div>
-            <button
-              type="submit"
-              disabled={sending || !answer.trim() || isPaused}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
-            >
-              {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-              Submit Answer
-            </button>
-          </div>
-        </form>
+          onHint={(tier) => void handleHint(tier)}
+          onGiveUp={() => void handleGiveUp()}
+          placeholder={`Write your explanation in plain text or switch to Bullet Schema / Voice. Reference answers stay withheld until grilling finishes (up to ${targetProbes} probes for ${session.strictness}).`}
+        />
       ) : null}
 
       {/* Reference Model Answer (always visible in Learning mode; unlocked after reveal/debrief in Practice mode) */}
@@ -366,6 +332,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
             completing={completing}
             onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
             onComplete={(rating, manual) => void handleComplete(rating, manual)}
+            expressionAnalysis={expressionAnalysis}
             showRedo={canRedo}
             redoing={starting}
             onRedo={() => void startRedoSession()}

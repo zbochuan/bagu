@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/web-arenas.md"
   zh: "doc/subsystems/web-arenas.zh.md"
 document:
-  en_sha256: "7190c073b07306bb248268cc2b522c3c8af515e465ff89bab6cf1ce32b29474e"
-  zh_sha256: "f1a27fab0644c07afd5920af55fd4de836b4a4fb1d297e0a8a93c777d555ceb8"
+  en_sha256: "5dbdba30fd01719ee95bbd9d0606542a579bcf851a3ea6f6d67f5dbc17ce0a1e"
+  zh_sha256: "a9d32b1212a6211aabb076c5095987689c909385eb1204a37ef23b297f46f470"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "eead95fbf7e18e0ca76ab8e8da591899313fbf61e25e03392e539cafbd322008"
-    zh_sha256: "69b49394794ecb57c594d3f4a1b9bf818e8b28bafdc96cf9c2d2728aa8acc049"
+    en_sha256: "ff11a473a474c9bffc84412269655ff57ec3b9aa025eb15a21c6c56c1f614311"
+    zh_sha256: "fbe29e93b1cd8a3221177f90a5fcc1d370dc367a95592d9fdf60f0937c551139"
   - index: 2
     level: 2
     en_heading: "2. Authoritative Contracts"
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Client and Editor Invariants"
     zh_heading: "3. 前端与编辑器核心不变量"
-    en_sha256: "53f39a77fc218ff92c0f055460a6f71e48f30d5674d9ec14c3b871ad85fc14a6"
-    zh_sha256: "fbb5296f24c1299e32723fd7c183418dcbfb5125456475bb2e741a0aa76eb690"
+    en_sha256: "f007970ab87e511a117448941bb073642a98f05d077d3e0ead2c25b90863ce15"
+    zh_sha256: "054a52b9c33eddd90a65fd59e5081f98d0db93cc43788efd192269127ac81f0a"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"

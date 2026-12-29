@@ -7,7 +7,7 @@ The **examiner-and-assistant** subsystem separates Socratic questioning from rub
 ## 1. Owned Source Scope
 
 - **Contracts & Subscription Registry**: `src/core/contracts/llm.ts`, `src/core/assistant-status.ts`, `src/core/subscriptions.ts`, `src/core/stream-lines.ts`
-- **Rubric & Weakness Engines**: `src/core/assessment/rubric.ts`, `src/core/assessment/weakness.ts`
+- **Rubric & Weakness Engines**: `src/core/assessment/expression.ts`, `src/core/assessment/rubric.ts`, `src/core/assessment/weakness.ts`
 - **Application Orchestration**: `src/application/examiner.ts`, `src/application/evaluation.ts`, `src/application/assistant.ts`
 - **Provider & CLI Adapters**: `src/infrastructure/llm/outbound-client.ts`, `src/infrastructure/llm/configured-client.ts`, `src/infrastructure/llm/api-key-store.ts`, `src/infrastructure/llm/connection-test.ts`, `src/infrastructure/llm/codex.ts`, `src/infrastructure/llm/codex-stream.ts`, `src/infrastructure/llm/claude.ts`, `src/infrastructure/llm/cli.ts`, `src/infrastructure/llm/subscription-login.ts`, `src/infrastructure/llm/examiner.ts`, `src/infrastructure/llm/evaluator.ts`, `src/infrastructure/llm/eval-check.ts`
 - **BFF Endpoints**: `src/app/api/chatgpt/route.ts`, `src/app/api/claude/route.ts`, `src/app/api/settings/route.ts`, `src/app/api/settings/test/route.ts`, `src/app/api/_lib/assistant.ts`, `src/app/api/_lib/subscription.ts`
@@ -80,6 +80,7 @@ type Connection = {
 3. **Streamed Progress & Cancellation**: Hints and probe replies stream NDJSON deltas through `src/core/stream-lines.ts`; aborting releases the session assistant claim without corrupting saved drafts.
 4. **Scoped Secrets, Connection Self-Check & Strictness Probes**: User-entered API keys live in `data/llm-secrets.json` (mode `0600`) bound to `(providerId, normalizedBaseUrl)`, never returned in `/api/settings` or `/api/export` backups, and never logged. `POST /api/settings/test` validates reachability, auth status, and latency while enforcing HTTPS/opt-in/policy boundaries. `src/application/examiner.ts` drives probe rounds from session strictness (`gentle=2`, `standard=3`, `pressure=4`) and honors examiner `suggestedAction` (including `[[READY_FOR_CHECKLIST]]` early convergence) without emitting dangling follow-up questions when debrief or checklist opens.
 5. **Framing-Only Bagu Outline Hints**: Requesting `tier: "outline"` on a `bagu` card serves the curated topic-label-only `outline` hint (or a neutral framing fallback) without invoking an LLM or leaking answers/formulas, records a `hint_request` observation, and counts as assisted recall in `deriveConservativeSuggestedRating`. After a `card_prompt` opening, offline drill-down asks `follow_up_prompts[0]` and keeps the session in `DRILL_DOWN` until the strictness probe count is reached without emitting an unanswered follow-up on transition.
+6. **Deterministic Expression Structure Feedback**: `src/core/assessment/expression.ts` (`analyzeExpressionStructure`, `formatExpressionFeedback`, `mergeExpressionFeedback`) evaluates bilingual learner answers for conclusion-first framing, structural hierarchy, and 90s verbosity/rambling checks. Both `buildStaticRubricDebrief` and `EvaluatorAdapter` (system prompt, manual fallback, and validated LLM output merge) populate `interview_feedback.expression` with concrete structure guidance.
 
 ## 4. Verified Usage Example
 

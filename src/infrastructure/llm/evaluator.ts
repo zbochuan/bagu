@@ -20,6 +20,7 @@ import {
   type PayloadSection,
   type RedactionOptions,
 } from "@/core/privacy";
+import { analyzeExpressionStructure, formatExpressionFeedback, mergeExpressionFeedback } from "@/core/assessment";
 import { OutboundLlmClient } from "./outbound-client";
 
 export const EVALUATOR_PROMPT_VERSION = "evaluator-v0.1.1";
@@ -117,7 +118,8 @@ function buildEvaluatorSystemPrompt(): string {
     "1. Every `pass`, `partial`, or `fail` verdict MUST cite one or more exact IDs from `valid_evidence_ids`.",
     "2. Never invent or modify evidence IDs. If a probe was skipped or lacks valid evidence, use verdict `unassessed` with `evidence_ids: []`.",
     "3. Never override deterministic test results (e.g., if coding tests returned AC, keep coding AC intact even if a follow-up explanation probe is `unassessed`).",
-    "4. Return only JSON. Use one assessment per criterion. Use again, hard, good, easy or null for suggested_rating.",
+    "4. In `interview_feedback.expression`, evaluate conclusion-first framing, structural hierarchy, and conciseness vs. a 90s spoken window (flag rambling).",
+    "5. Return only JSON. Use one assessment per criterion. Use again, hard, good, easy or null for suggested_rating.",
     JSON.stringify({
       assessments: [{ criterion_id: "id", skill_id: "skill", verdict: "unassessed",
         evidence_ids: [], rationale: "reason", assistance_used: [], confidence: null }],
@@ -198,6 +200,12 @@ function extractJsonString(raw: string): string {
   return trimmed;
 }
 
+function expressionFromRequest(isolated: EvaluatorRequest) {
+  const answers = isolated.transcript.filter((m) => m.role === "user").map((m) => m.content);
+  if (answers.length === 0 && isolated.draftAnswer?.trim()) answers.push(isolated.draftAnswer);
+  return analyzeExpressionStructure(answers);
+}
+
 function detectDeterministicAc(summary: string | undefined): boolean {
   if (!summary) return false;
   return /\bAC\b/.test(summary) && !/\b(?:WA|TLE|RE|SYNTAX_ERROR|RUNNER_ERROR)\b/.test(summary);
@@ -248,7 +256,7 @@ export function buildManualFallbackEvaluation(
       correctness,
       independence,
       reasoning: `Automated evaluation unavailable (${reason}). Review your answer against each rubric criterion manually.`,
-      expression: "Review clarity and precision manually during debrief.",
+      expression: formatExpressionFeedback(expressionFromRequest(isolated)),
     },
     suggested_rating: null,
     suggested_rating_reason: null,
@@ -391,6 +399,7 @@ export function validateAndNormalizeEvaluatorOutput(
     interview_feedback: {
       ...parsed.data.interview_feedback,
       correctness,
+      expression: mergeExpressionFeedback(parsed.data.interview_feedback.expression, expressionFromRequest(isolated)),
     },
     suggested_rating: parsed.data.suggested_rating,
     suggested_rating_reason: parsed.data.suggested_rating_reason,
