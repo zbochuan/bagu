@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import type { AssistLevel } from "@/core/contracts";
+import type { AssistLevel, RunnerResult } from "@/core/contracts";
 import { shouldOfferRedoSession } from "@/core/session";
 import { apiPost } from "@/components/lib/api-client";
 import { usePracticeSession } from "@/components/lib/usePracticeSession";
+import { useStartRelatedSession } from "@/components/lib/useStartRelatedSession";
 import { CodeEditor } from "@/components/editor/CodeEditor";
 import { CheatsheetDrawer } from "@/components/coding/CheatsheetDrawer";
 import { CodingToolbar } from "./CodingToolbar";
@@ -14,7 +15,7 @@ import { ExaminerPane } from "./ExaminerPane";
 import { EditorOnboardingBanner } from "./EditorOnboardingBanner";
 import { PreCodingAlignmentStrip } from "./PreCodingAlignmentStrip";
 import { GiveUpModal } from "@/components/coding/GiveUpModal";
-import { useStartRelatedSession } from "@/components/lib/useStartRelatedSession";
+import type { EvidenceTarget } from "@/components/coding/evidence-labels";
 import { ProblemPanel, type ProblemTab } from "./ProblemPanel";
 import { type ScratchpadState } from "./ScratchpadPanel";
 import { buildDefaultScratchpadSnippet } from "./scratchpad-snippet";
@@ -52,6 +53,9 @@ export function CodingArenaView({
   const [leftTab, setLeftTab] = useState<ProblemTab>("problem");
   const [rightTab, setRightTab] = useState<"examiner" | "debrief">("examiner");
   const [giveUpModalOpen, setGiveUpModalOpen] = useState(false);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [inspectedRun, setInspectedRun] = useState<{ runNumber: number; result: RunnerResult } | null>(null);
+  const [highlightRun, setHighlightRun] = useState(false);
   const scratchpadInitializedForRef = useRef<string | null>(null);
   const [scratchpad, setScratchpad] = useState<ScratchpadState>({
     open: false,
@@ -133,7 +137,29 @@ export function CodingArenaView({
     setVimEnabled((v) => !v);
   }
 
+  const handleJumpToEvidence = useCallback((target: EvidenceTarget) => {
+    if (target.kind === "message") {
+      setRightTab("examiner");
+      setHighlightedMsgId(target.id);
+      window.setTimeout(() => {
+        document.querySelector(`[data-message-id="${CSS.escape(target.id)}"]`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+      window.setTimeout(() => setHighlightedMsgId((cur) => (cur === target.id ? null : cur)), 2400);
+    } else if (target.kind === "run") {
+      setLeftTab("tests");
+      setInspectedRun(target.runnerResult ? { runNumber: target.runNumber, result: target.runnerResult } : null);
+      setHighlightRun(true);
+      window.setTimeout(() => {
+        document.querySelector('[data-evidence-run="true"]')
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+      window.setTimeout(() => setHighlightRun(false), 2400);
+    }
+  }, []);
+
   async function handleRun() {
+    setInspectedRun(null);
     setLeftTab("tests");
     const result = await command("run", { code });
     if (result?.session.stage === "FOLLOW_UP") setRightTab("examiner");
@@ -259,6 +285,9 @@ export function CodingArenaView({
             onReveal={() =>
               isLearning ? void handleGiveUp() : setGiveUpModalOpen(true)
             }
+            inspectedRun={inspectedRun}
+            onClearInspectedRun={() => setInspectedRun(null)}
+            highlightRun={highlightRun}
           />
         </div>
 
@@ -308,6 +337,8 @@ export function CodingArenaView({
           showRedo={canRedo}
           redoing={redoing}
           onRedo={() => void startRedoSession()}
+          highlightedMsgId={highlightedMsgId}
+          onJumpToEvidence={handleJumpToEvidence}
         />
 
         <CheatsheetDrawer

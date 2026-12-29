@@ -23,6 +23,8 @@ import { apiGet, apiPost } from "@/components/lib/api-client";
 import { SubscriptionConnection } from "./SubscriptionConnection";
 import { subscriptions, isSubscription } from "@/core/subscriptions";
 import { BackupPanel } from "./BackupPanel";
+import { DataMaintenancePanel } from "./DataMaintenancePanel";
+import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
   CustomProvidersPanel,
@@ -31,6 +33,7 @@ import {
 
 export function SettingsView() {
   const { setPrivacyPolicy, setAssistantStatus } = usePrivacyPolicy();
+  const { t } = useLocale();
   const [settings, setSettings] = useState<AppSettingsRecord | null>(null);
   const [providerAuth, setProviderAuth] = useState<Record<string, ProviderAuthInfo>>({});
   const [apiKeyDrafts, setApiKeyDrafts] = useState<Record<string, string>>({});
@@ -252,10 +255,10 @@ export function SettingsView() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-fg-primary">
             <SettingsIcon className="h-5 w-5 text-accent-hover" />
-            Settings &amp; Privacy
+            {t("settings.title")}
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">
-            Choose how to practice and back up your records.
+            {t("settings.subtitle")}
           </p>
         </div>
         <button
@@ -265,7 +268,7 @@ export function SettingsView() {
           className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-          Save Settings
+          {t("settings.save")}
         </button>
       </div>
 
@@ -282,6 +285,7 @@ export function SettingsView() {
       ) : null}
 
       <BackupPanel onRestore={async () => { setMessage(null); await load(); }} />
+      <DataMaintenancePanel />
 
       <section className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
         <h2 className="text-sm font-semibold">Interview assistant</h2>
@@ -454,11 +458,11 @@ export function SettingsView() {
 
       <div className="flex items-center justify-between gap-4 text-xs text-fg-secondary">
         <button type="button" disabled={syncing} onClick={handleSync} className="inline-flex items-center gap-2 hover:text-fg-primary">
-          <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> Sync Content
+          <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> {t("settings.syncContent")}
         </button>
         <button type="button" onClick={handleSave} disabled={saving}
           className="rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
-          Save changes
+          {t("settings.saveChanges")}
         </button>
       </div>
     </div>

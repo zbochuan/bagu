@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -16,13 +16,23 @@ import type {
   AssessmentRecord,
   AssessmentVerdict,
   DebriefSummary,
+  ExaminerMessageRecord,
   FsrsRating,
+  ObservationRecord,
   RubricCriterion,
   SessionMode,
 } from "@/core/contracts";
 import type { ExpressionAnalysis } from "@/core/assessment";
 import { AssessmentVerdictBadge } from "@/components/ui/Badges";
+import { useLocale } from "@/components/lib/i18n";
 
+import {
+  buildEvidenceMap,
+  formatSkillLabel,
+  resolveEvidenceTarget,
+  type EvidenceTarget,
+} from "./evidence-labels";
+import { EvidencePill } from "./EvidencePill";
 import { RatingPanel, RATING_OPTIONS } from "./RatingPanel";
 
 export interface ManualAssessmentDraft {
@@ -37,6 +47,8 @@ export interface DebriefPanelProps {
   rubric: RubricCriterion[];
   debrief: DebriefSummary | null;
   assessments: AssessmentRecord[];
+  observations?: ObservationRecord[];
+  messages?: ExaminerMessageRecord[];
   fsrsPreview: Record<FsrsRating, { scheduledDays: number; elapsedDays: number }> | null;
   suggestedRating: FsrsRating | null;
   isCompleted: boolean;
@@ -50,6 +62,7 @@ export interface DebriefPanelProps {
   showRedo?: boolean;
   redoing?: boolean;
   onRedo?: () => void;
+  onJumpToEvidence?: (target: EvidenceTarget) => void;
 }
 
 export function DebriefPanel({
@@ -57,6 +70,8 @@ export function DebriefPanel({
   rubric,
   debrief,
   assessments,
+  observations = [],
+  messages = [],
   fsrsPreview,
   suggestedRating,
   isCompleted,
@@ -70,10 +85,12 @@ export function DebriefPanel({
   showRedo = false,
   redoing = false,
   onRedo,
+  onJumpToEvidence,
 }: DebriefPanelProps) {
   const { assistantStatus: contextAssistantStatus } = usePrivacyPolicy();
   const assistantStatus = assistantStatusProp ?? contextAssistantStatus;
   const aiOnline = assistantStatus.mode === "online";
+  const { locale, t } = useLocale();
   const [selectedRating, setSelectedRating] = useState<FsrsRating | null>(
     userFinalRating ?? suggestedRating,
   );
@@ -81,6 +98,10 @@ export function DebriefPanel({
   const [edits, setEdits] = useState<Record<string, ManualAssessmentDraft>>({});
   const [showManualOverrides, setShowManualOverrides] = useState(debrief?.evaluatorType !== "llm");
   const effectiveAssessments = isCompleted ? assessments : debrief?.assessments ?? assessments;
+  const evidenceMap = useMemo(
+    () => buildEvidenceMap(observations, messages, locale),
+    [observations, messages, locale],
+  );
   const manualDrafts = new Map(rubric.map(({ id }) => {
     const found = effectiveAssessments.find(a => a.criterionId === id);
     const original: ManualAssessmentDraft = {
@@ -147,18 +168,17 @@ export function DebriefPanel({
 
   return (
     <div className="space-y-4">
-      {/* Header / Evaluation trigger */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-elevated/50 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-4 w-4 text-accent-hover" />
           <div>
             <div className="text-xs font-semibold text-fg-primary">
-              Rubric Debrief &amp; FSRS Confirmation
+              {t("debrief.title")}
             </div>
             <div className="text-[11px] text-fg-muted">
               {debrief
-                ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} against frozen rubric v${debrief.rubricRevision}`
-                : "Run AI evaluation or complete manually against the static rubric."}
+                ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} checklist`
+                : t("debrief.emptySubtitle")}
             </div>
           </div>
         </div>
@@ -180,7 +200,7 @@ export function DebriefPanel({
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              {aiOnline ? "Evaluate (AI)" : "Evaluate (AI) · Offline"}
+              {aiOnline ? t("debrief.evaluateAi") : `${t("debrief.evaluateAi")} · Offline`}
             </button>
             {!aiOnline ? (
               <Link
@@ -199,18 +219,17 @@ export function DebriefPanel({
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
             >
-              Offline / Static Rubric
+              {t("debrief.staticRubric")}
             </button>
           </div>
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-pass/35 bg-pass/10 px-2.5 py-0.5 font-mono text-[11px] text-pass">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            Completed
+            {t("debrief.completed")}
           </span>
         )}
       </div>
 
-      {/* Warnings */}
       {debrief && debrief.warnings.length > 0 ? (
         <div className="rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs text-warn space-y-1">
           {debrief.warnings.map((w, idx) => (
@@ -226,34 +245,33 @@ export function DebriefPanel({
         <div className="flex items-start gap-2 rounded-lg border border-warn/30 bg-warn/5 px-3 py-2 text-xs text-fg-secondary">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 text-warn shrink-0" />
           <span>
-            Incomplete coverage:{" "}
-            <span className="font-mono text-warn">
+            {t("debrief.incompleteLead")}{" "}
+            <span className="font-medium text-warn">
               {requiredUnassessed.map((c) => c.title).join(", ")}
             </span>{" "}
-            still <span className="font-mono">unassessed</span>. Never fabricated as pass/fail.
+            {t("debrief.incompleteTail")}
           </span>
         </div>
       ) : null}
 
-      {/* Interview Feedback Summary */}
       {debrief ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {(
             [
-              ["Correctness", debrief.interviewFeedback.correctness],
-              ["Independence", debrief.interviewFeedback.independence],
-              ["Reasoning", debrief.interviewFeedback.reasoning],
-              ["Expression", debrief.interviewFeedback.expression],
+              ["correctness", t("debrief.correctness"), debrief.interviewFeedback.correctness],
+              ["independence", t("debrief.independence"), debrief.interviewFeedback.independence],
+              ["reasoning", t("debrief.reasoning"), debrief.interviewFeedback.reasoning],
+              ["expression", t("debrief.expression"), debrief.interviewFeedback.expression],
             ] as const
-          ).map(([label, text]) => (
+          ).map(([key, label, text]) => (
             <div
-              key={label}
+              key={key}
               className="rounded-lg border border-border-subtle bg-canvas/70 px-3 py-2"
             >
               <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted mb-0.5">
                 {label}
               </div>
-              {label === "Expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
+              {key === "expression" && expressionAnalysis && expressionAnalysis.evaluatedTurns > 0 ? (
                 <div className="mb-1.5 flex flex-wrap items-center gap-1">
                   <span
                     className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
@@ -294,11 +312,10 @@ export function DebriefPanel({
         </div>
       ) : null}
 
-      {/* Checklist Diff */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h4 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
-            Checklist Diff ({rubric.length} criteria)
+            {t("debrief.checklistHeader")} ({rubric.length})
           </h4>
           {!isCompleted ? (
             <button
@@ -306,7 +323,7 @@ export function DebriefPanel({
               onClick={() => setShowManualOverrides((v) => !v)}
               className="text-[11px] text-accent-hover hover:underline"
             >
-              {showManualOverrides ? "Hide manual grading" : "Edit manual grades"}
+              {showManualOverrides ? t("debrief.hideManual") : t("debrief.editManual")}
             </button>
           ) : null}
         </div>
@@ -329,17 +346,11 @@ export function DebriefPanel({
                         <span className="text-xs font-medium text-fg-primary">
                           {crit.title}
                         </span>
-                        {crit.required ? (
-                          <span className="rounded bg-elevated px-1 py-0.2 font-mono text-[9px] text-fg-muted border border-border-subtle">
-                            REQ
-                          </span>
-                        ) : (
-                          <span className="rounded bg-elevated px-1 py-0.2 font-mono text-[9px] text-fg-muted">
-                            OPT
-                          </span>
-                        )}
-                        <span className="font-mono text-[10px] text-accent-cyan">
-                          {crit.skill_id}
+                        <span className="rounded bg-elevated px-1 py-0.2 font-mono text-[9px] text-fg-muted border border-border-subtle">
+                          {crit.required ? "REQ" : "OPT"}
+                        </span>
+                        <span className="text-[10px] text-accent-cyan">
+                          {formatSkillLabel(crit.skill_id)}
                         </span>
                       </div>
                       {crit.criteria.length > 0 ? (
@@ -360,22 +371,21 @@ export function DebriefPanel({
                   ) : null}
 
                   {found?.evidenceIds && found.evidenceIds.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="font-mono text-[10px] text-fg-muted">evidence:</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] text-fg-muted">{t("debrief.sources")}</span>
                       {found.evidenceIds.map((eid) => (
-                        <span
+                        <EvidencePill
                           key={eid}
-                          className="rounded border border-border-subtle bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary"
-                        >
-                          {eid.slice(0, 12)}
-                        </span>
+                          target={resolveEvidenceTarget(eid, evidenceMap, locale)}
+                          onJump={onJumpToEvidence}
+                        />
                       ))}
                     </div>
                   ) : null}
 
                   {found?.evidenceInvalidated ? (
-                    <p className="font-mono text-[10px] text-warn">
-                      ⚠ Raw evidence was deleted; verdict preserved as unverifiable.
+                    <p className="text-[10px] text-warn">
+                      ⚠ {t("debrief.evidenceCleared")}
                     </p>
                   ) : null}
 
@@ -411,7 +421,7 @@ export function DebriefPanel({
                             [crit.id]: { ...draft, rationale: e.target.value },
                           }))
                         }
-                        placeholder="Optional note / justification..."
+                        placeholder={t("debrief.notePlaceholder")}
                         className="flex-1 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent focus:outline-none"
                       />
                     </div>
@@ -423,11 +433,10 @@ export function DebriefPanel({
         </div>
       </div>
 
-      {/* Proposed Weaknesses */}
       {debrief && debrief.proposedWeaknesses.length > 0 ? (
         <div className="rounded-lg border border-warn/25 bg-warn/5 p-3 space-y-1.5">
           <div className="font-mono text-[10px] uppercase tracking-wider text-warn">
-            Proposed Follow-Up Tasks (not auto-graded with whole-card FSRS)
+            {t("debrief.proposedTasks")}
           </div>
           {debrief.proposedWeaknesses.map((pw) => (
             <div
@@ -436,7 +445,7 @@ export function DebriefPanel({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-fg-primary">{pw.title}</span>
-                <span className="font-mono text-[10px] text-accent-cyan">{pw.skillId}</span>
+                <span className="text-[10px] text-accent-cyan">{formatSkillLabel(pw.skillId)}</span>
               </div>
               <p className="text-[11px] text-fg-muted mt-0.5">{pw.prompt}</p>
             </div>

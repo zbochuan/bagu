@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, Clock, Loader2, Pause, Play } from "lucide-react";
 import type { AssistLevel, SessionRecord } from "@/core/contracts";
 import { formatDuration, formatStageLabel } from "@/components/lib/ui-types";
+import { useLocale } from "@/components/lib/i18n";
 import { AssistLevelMeta, DifficultyBadge } from "@/components/ui/Badges";
 
 export interface CodingToolbarProps {
@@ -54,6 +55,7 @@ export function CodingToolbar({
   onToggleCheatsheet,
   onRun,
 }: CodingToolbarProps) {
+  const { t } = useLocale();
   return (
     <div
       inert={busy}
@@ -161,7 +163,7 @@ export function CodingToolbar({
             className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-elevated px-2 py-1 text-xs text-fg-secondary hover:bg-hover hover:text-fg-primary"
           >
             {isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-            <span className="hidden sm:inline">{isPaused ? "Resume" : "Pause"}</span>
+            <span className="hidden sm:inline">{isPaused ? t("arena.resume") : t("arena.pause")}</span>
           </button>
         ) : null}
 
@@ -176,7 +178,7 @@ export function CodingToolbar({
           }`}
         >
           <BookOpen className="h-3 w-3" />
-          <span className="hidden md:inline">Cheatsheet</span>
+          <span className="hidden md:inline">{t("arena.cheatsheet")}</span>
         </button>
 
         {/* Run Code button (EXPLICIT user action only) */}
@@ -191,7 +193,7 @@ export function CodingToolbar({
           ) : (
             <Play className="h-3.5 w-3.5" />
           )}
-          Run Code
+          {t("arena.runCode")}
         </button>
       </div>
     </div>

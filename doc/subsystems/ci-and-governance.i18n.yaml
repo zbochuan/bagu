@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/ci-and-governance.md"
   zh: "doc/subsystems/ci-and-governance.zh.md"
 document:
-  en_sha256: "109c93ee3825454a407dbcf8c2e2288e1251299b967c4b772e4f056167a9a650"
-  zh_sha256: "f83a4fab3d116bc972babff37c132c583b2be86aacb2af5c3ffe1b6c563860b7"
+  en_sha256: "c57145c278b753479092dd57a2c95123ecaa210b6ea47b11761ce76534ce2284"
+  zh_sha256: "c7bf58214771a1f97b558c2eb62cc30083d6bff0f4756f44e51d6c0797efe05d"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "ccab3faf90326e3d578003c7473e748a56d32ebf981238a7360d03b4625018c2"
-    zh_sha256: "7b42d9d09c02d60b2c4675d59fbdd96e859ed300152507132f0dbbad17546ee9"
+    en_sha256: "a1c3af3398406bdf33692d332698d29a05ffbd5cd2fc7cadcf52a01f72c0e879"
+    zh_sha256: "d1efae76fa21ba27233f5bcef9929548438276ebc0634a69ce9d263961119304"
   - index: 2
     level: 2
     en_heading: "2. Gate Execution Matrix"

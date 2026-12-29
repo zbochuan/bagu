@@ -26,12 +26,14 @@ import {
   type CommandCenterData,
 } from "@/components/lib/ui-types";
 import { CardTypeBadge, DifficultyBadge } from "@/components/ui/Badges";
+import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 
 import { PracticeHistory } from "./PracticeHistory";
 export function CommandCenterView() {
   const router = useRouter();
   const { setPrivacyPolicy } = usePrivacyPolicy();
+  const { locale, t } = useLocale();
   const [data, setData] = useState<CommandCenterData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -122,10 +124,10 @@ export function CommandCenterView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="font-mono text-[11px] uppercase tracking-widest text-accent-cyan mb-1">
-            Daily Mission Control
+            {t("cc.eyebrow")}
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-fg-primary">
-            Command Center
+            {t("cc.title")}
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -136,13 +138,13 @@ export function CommandCenterView() {
             className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-            Sync Content
+            {t("cc.syncContent")}
           </button>
           <Link
             href="/coding"
             className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover transition-colors"
           >
-            LeetCode Hot 100
+            {t("cc.hot100")}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -167,7 +169,7 @@ export function CommandCenterView() {
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-accent-cyan animate-pulse" />
               <span className="font-mono text-[11px] uppercase tracking-wider text-accent-cyan">
-                Active Session Draft
+                {t("cc.activeDraft")}
               </span>
               <span className="rounded border border-border-strong bg-surface/80 px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary">
                 {formatStageLabel(data.activeSession.session.stage)}
@@ -192,7 +194,7 @@ export function CommandCenterView() {
             className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors"
           >
             <Play className="h-3.5 w-3.5" />
-            Resume Draft
+            {t("cc.resumeDraft")}
           </Link>
         </div>
       ) : null}
@@ -201,20 +203,22 @@ export function CommandCenterView() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border-subtle bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>Reviews due now</span>
+            <span>{t("cc.reviewsDue")}</span>
             <Clock className="h-3.5 w-3.5 text-accent-cyan" />
           </div>
           <div className="font-mono text-2xl font-semibold text-fg-primary">
             {data?.stats.dueCount ?? 0}
           </div>
           <div className="mt-1 font-mono text-[10px] text-fg-muted">
-            of {data?.stats.totalCards ?? 0} indexed cards
+            {locale === "zh"
+              ? `共 ${data?.stats.totalCards ?? 0} 张练习卡`
+              : `of ${data?.stats.totalCards ?? 0} practice cards`}
           </div>
         </div>
 
         <Link href="/coding" className="rounded-xl border border-border-subtle bg-surface p-4 hover:border-accent">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>LeetCode Hot 100</span>
+            <span>{t("cc.hot100")}</span>
             <Target className="h-3.5 w-3.5 text-pass" />
           </div>
           <div className="font-mono text-2xl font-semibold text-fg-primary">
@@ -226,27 +230,27 @@ export function CommandCenterView() {
 
         <div className="rounded-xl border border-border-subtle bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>Active Weaknesses</span>
+            <span>{t("cc.activeWeaknesses")}</span>
             <AlertTriangle className="h-3.5 w-3.5 text-warn" />
           </div>
           <div className="font-mono text-2xl font-semibold text-fg-primary">
             {data?.stats.activeWeaknesses ?? 0}
           </div>
           <div className="mt-1 font-mono text-[10px] text-fg-muted">
-            confirmed or proposed
+            {t("cc.needsAttention")}
           </div>
         </div>
 
         <div className="rounded-xl border border-border-subtle bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>Completed Runs</span>
+            <span>{t("cc.completedRuns")}</span>
             <Activity className="h-3.5 w-3.5 text-accent-hover" />
           </div>
           <div className="font-mono text-2xl font-semibold text-fg-primary">
             {data?.stats.totalCompletedSessions ?? 0}
           </div>
           <div className="mt-1 font-mono text-[10px] text-fg-muted">
-            practice and learning
+            {t("cc.practiceAndLearning")}
           </div>
         </div>
       </div>
@@ -258,10 +262,10 @@ export function CommandCenterView() {
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-fg-primary">
               <Layers className="h-4 w-4 text-accent-hover" />
-              Due Review Queue
+              {t("cc.dueQueue")}
             </h2>
             <span className="font-mono text-[11px] text-fg-muted">
-              Earliest due first
+              {t("cc.earliestFirst")}
             </span>
           </div>
 
@@ -271,7 +275,7 @@ export function CommandCenterView() {
                 <Sparkles className="h-5 w-5 text-accent-cyan shrink-0 mt-0.5" />
                 <div>
                   <h3 className="text-sm font-semibold text-fg-primary">
-                    No reviews due
+                    {t("cc.noReviewsDue")}
                   </h3>
                   <p className="mt-1 text-xs text-fg-secondary leading-relaxed">
                     {data?.starterCard
@@ -326,7 +330,7 @@ export function CommandCenterView() {
                       ) : (
                         <Play className="h-3.5 w-3.5" />
                       )}
-                      Launch Starter
+                      {t("cc.launchStarter")}
                     </button>
                   </div>
                 </div>

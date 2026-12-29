@@ -15,6 +15,7 @@ import type {
   RunnerResult,
 } from "@/core/contracts";
 import { RunVerdictBadge } from "@/components/ui/Badges";
+import { useLocale } from "@/components/lib/i18n";
 import {
   describeFixtureValue,
   describePassCriteria,
@@ -195,11 +196,23 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
   );
 }
 
-function CaseResultCard({ tc }: { tc: RunnerCaseResult }) {
+function CaseResultCard({
+  tc,
+  highlighted = false,
+}: {
+  tc: RunnerCaseResult;
+  highlighted?: boolean;
+}) {
   const diffs = extractMismatchDiffs(tc);
 
   return (
-    <div className="rounded-lg border border-border-subtle bg-canvas/70 p-2.5 space-y-1.5">
+    <div
+      className={`rounded-lg border p-2.5 space-y-1.5 transition-all ${
+        highlighted && !tc.passed
+          ? "border-warn/60 bg-warn/10 ring-1 ring-warn/40"
+          : "border-border-subtle bg-canvas/70"
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           {tc.passed ? (
@@ -241,21 +254,39 @@ function CaseResultCard({ tc }: { tc: RunnerCaseResult }) {
 export function TestRunPanel({
   fixtures,
   latestRun,
+  inspectedRun,
+  onClearInspectedRun,
+  highlightRun = false,
 }: {
   fixtures: CardFixture[];
   latestRun: RunnerResult | null;
+  inspectedRun?: { runNumber: number; result: RunnerResult } | null;
+  onClearInspectedRun?: () => void;
+  highlightRun?: boolean;
 }) {
+  const { locale, t } = useLocale();
   const [showSpecs, setShowSpecs] = useState(false);
+  const activeRun = inspectedRun?.result ?? latestRun;
 
-  if (!latestRun) {
+  if (!activeRun) {
     return (
       <div className="space-y-3">
         <div className="rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 flex items-center gap-2.5">
           <Terminal className="h-4 w-4 text-fg-muted shrink-0" />
           <p className="text-[11px] text-fg-secondary">
-            Previewing test cases before first run. Click{" "}
-            <span className="font-semibold text-pass">Run Code</span> or press{" "}
-            <span className="kbd">⌘↵</span> to grade all {fixtures.length} fixture(s).
+            {locale === "zh" ? (
+              <>
+                首次运行前可预览公开测试用例。点击{" "}
+                <span className="font-semibold text-pass">{t("arena.runCode")}</span> 或按{" "}
+                <span className="kbd">⌘↵</span> 运行全部 {fixtures.length} 个测试。
+              </>
+            ) : (
+              <>
+                Previewing test cases before first run. Click{" "}
+                <span className="font-semibold text-pass">Run Code</span> or press{" "}
+                <span className="kbd">⌘↵</span> to grade all {fixtures.length} test case(s).
+              </>
+            )}
           </p>
         </div>
         <PublicFixtureList fixtures={fixtures} />
@@ -265,21 +296,47 @@ export function TestRunPanel({
 
   const { publicCases, hiddenSummary, topLevelError } = partitionRunResults(
     fixtures,
-    latestRun,
+    activeRun,
   );
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-canvas px-3 py-2">
+      {inspectedRun ? (
+        <div className="flex items-center justify-between rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-[11px] text-accent-hover">
+          <span>
+            {locale === "zh"
+              ? `正在查看第 ${inspectedRun.runNumber} 次运行记录`
+              : `Viewing evidence from Run #${inspectedRun.runNumber}`}
+          </span>
+          {onClearInspectedRun ? (
+            <button
+              type="button"
+              onClick={onClearInspectedRun}
+              className="hover:underline"
+            >
+              {locale === "zh" ? "返回最新" : "Back to latest"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div
+        data-evidence-run="true"
+        className={`flex items-center justify-between rounded-lg border px-3 py-2 transition-all ${
+          highlightRun
+            ? "border-accent bg-accent/10 ring-2 ring-accent/50"
+            : "border-border-subtle bg-canvas"
+        }`}
+      >
         <div className="flex items-center gap-2">
-          <RunVerdictBadge verdict={latestRun.verdict} />
+          <RunVerdictBadge verdict={activeRun.verdict} />
           <span className="font-mono text-[11px] text-fg-secondary">
-            {latestRun.cases.filter((c) => c.passed).length}/
-            {latestRun.cases.length} passed
+            {activeRun.cases.filter((c) => c.passed).length}/
+            {activeRun.cases.length} passed
           </span>
         </div>
         <span className="font-mono text-[10px] text-fg-muted">
-          exec {Math.round(latestRun.execution_ms)}ms
+          exec {Math.round(activeRun.execution_ms)}ms
         </span>
       </div>
 
@@ -291,7 +348,7 @@ export function TestRunPanel({
 
       <div className="space-y-2">
         {publicCases.map((tc) => (
-          <CaseResultCard key={tc.id} tc={tc} />
+          <CaseResultCard key={tc.id} tc={tc} highlighted={highlightRun} />
         ))}
       </div>
 
@@ -317,24 +374,24 @@ export function TestRunPanel({
         </div>
       ) : null}
 
-      {latestRun.stdout ? (
+      {activeRun.stdout ? (
         <div className="space-y-1">
           <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
-            stdout {latestRun.stdout_truncated ? "(truncated)" : ""}
+            stdout {activeRun.stdout_truncated ? "(truncated)" : ""}
           </div>
           <pre className="overflow-x-auto rounded-lg border border-border-subtle bg-[#0d0d10] p-2.5 font-mono text-[11px] text-fg-secondary whitespace-pre-wrap">
-            {latestRun.stdout}
+            {activeRun.stdout}
           </pre>
         </div>
       ) : null}
 
-      {latestRun.stderr ? (
+      {activeRun.stderr ? (
         <div className="space-y-1">
           <div className="font-mono text-[10px] uppercase tracking-wider text-fail">
-            stderr {latestRun.stderr_truncated ? "(truncated)" : ""}
+            stderr {activeRun.stderr_truncated ? "(truncated)" : ""}
           </div>
           <pre className="overflow-x-auto rounded-lg border border-fail/30 bg-[#0d0d10] p-2.5 font-mono text-[11px] text-fail/90 whitespace-pre-wrap">
-            {latestRun.stderr}
+            {activeRun.stderr}
           </pre>
         </div>
       ) : null}

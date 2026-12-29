@@ -160,11 +160,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 1eb04d8bcac251ebc51e9122f3261dbee24f122ee8e4383b5436056202c5b204
-    code_aggregate_sha256: 218a25b939ae864dc70e65a80e52bb89bb41e992654c22f37b3220e5da2209b1
+    doc_aggregate_sha256: da7dcef4954e8fec6406b8f633e0a3c407384bb0d199f43211c9874bad5d3beb
+    code_aggregate_sha256: f0733bd57731f89e9870d1b32e02dbc480421d1a401ba6992bc327d654addad8
     docs:
-      doc/subsystems/web-arenas.md: ad076d47427eb19fa5601e070b4b64f938362d8be5757ccb981f8cc0b1a206ab
-      doc/subsystems/web-arenas.zh.md: 6a33594195d250d84a53225b1a5fcdb6733c9b0b4487a9b2a4784d6ab559a167
+      doc/subsystems/web-arenas.md: dd016770af8507cac7609a61d7f3ba4d8764217f4c80c59d7cd97484c2053e13
+      doc/subsystems/web-arenas.zh.md: 6920c1ec4362e0c8c55fe89ff8e4f0e7ad14cf0a11afaf543af09901784337a8
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -173,62 +173,67 @@ subsystems:
       src/app/coding/page.tsx: 212a8ee606a5333a5bad6e39c07594f00155947c1316c4bae4c84f89b1c1eb5b
       src/app/drills/[sessionId]/page.tsx: fab374cae756933b520fb62e42458dcdbd57cb8d1f821ad465bbf5e61cc9263d
       src/app/drills/page.tsx: 4bb342edb4939220c7b9bd76b57af55ee252d2c729001ab3a34242aed90b2926
-      src/app/globals.css: f49016f302d32b3803e63533d5d7b1bc1750f063ca5b88c5b6a5d9980561071e
+      src/app/globals.css: 495d0a2b3aa70bb3cc6241ae8247f76ce0dc05e8c358487c620ac900292ca816
       src/app/history/page.tsx: 00adfb9e3b7959090a27f5e84b099e7f6720896e8a33a6a5608c8cec5e6e7bb1
-      src/app/layout.tsx: a7bc1ebf700cf24c3792862e53be768be5ccc55d233d6cc18fadf3cdec8dcbd6
+      src/app/layout.tsx: bc7b2ed6771d1ba8ead5ba2473bb351cd7ec16d77019c4f2da2f1cfb807cf945
       src/app/page.tsx: 1d85fe290f1233142be5868506f9d776d2ea3dc655fc909e3856938576a7c3f6
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
       src/components/bagu/BaguAnswerComposer.tsx: de6cdf180000f9a6c23c9186cd5bca26f4bc26787400ca95b1b441cd941bace1
-      src/components/bagu/BaguArenaView.tsx: f186515f5c1003ab1a1902f93470c66c5f4dc37ab5727da9e31150171afc1383
+      src/components/bagu/BaguArenaView.tsx: d98971870cac5be0cf4911ee8edfd0a2629efd8e9c8e58fbf22ed5c934581033
       src/components/bagu/ReferenceAnswerPanel.tsx: f4b51a41debb5980db639aa405f5aef6f61ab05471528909250a7be4fd02951c
       src/components/bagu/composer-helpers.ts: 6cef0dd75b3771509c872f5346e8b465efad78ab66e05aa70ee52bd07545de2e
       src/components/bagu/speech-helpers.ts: d888f34b27799689f28e5ee666c2d6ef1ba0b79db3bfbe55d9f6791eccbb54b6
       src/components/bagu/useVoiceDictation.ts: 70d5d30d24739e5e166e8d6b63e55ec5f995fad41a6568674e32c1c8043a1915
-      src/components/coding/ArenaCardPicker.tsx: a8fc082c941924b036f8671c197f6b73c738e56c85a948ae4da696fc55a12fad
-      src/components/coding/CheatsheetDrawer.tsx: c9bd8bcf48b22628bd232acfea35ed3f585f15e5a03af998424ca58c46732d69
-      src/components/coding/CodingArenaView.tsx: 8a6ec069bfe8c09b62adb84b3c965b67673f522275b4514c49b68a0cec3f4fba
-      src/components/coding/CodingToolbar.tsx: 5ec5dea2e081a138c6e3e55b88ba4c4772cc3e487e57d81c92a79522683bea70
-      src/components/coding/DebriefPanel.tsx: ac022da1a9ce7e6c3fdc76286b95e6e1a125488ac017447a9b7dfbc11af94aab
+      src/components/coding/ArenaCardPicker.tsx: 005cd31a09273705575df5b648951b10fede984a091ac1e7effd5d45cd30bdce
+      src/components/coding/CheatsheetDrawer.tsx: 3fad30c0849d720436c3f114571b86f05f614bdc7f664fd4684251f4436d6b80
+      src/components/coding/CodingArenaView.tsx: 205450b045b610c123bfc2be411fc20295a1d53bcfa067ec4a9002395a6a1a0b
+      src/components/coding/CodingToolbar.tsx: 86aa5f89c7148f5611611139c14df86bb606a9b909474f14516713a684a3746a
+      src/components/coding/DebriefPanel.tsx: 2306468c52bd9d816449abb38254d447fd1dc1c55a5c36c3f3c543883782a1c9
       src/components/coding/EditorOnboardingBanner.tsx: c094876aa62f9ae03c9e9e59ff90341380b536baf7413917b304cb0f13d4b8a0
-      src/components/coding/ExaminerPane.tsx: 99fdfea6716ae5e27f8d2e7b7e6fba03836ac76d8dc1e19b14d9e0f98e8983f5
-      src/components/coding/GiveUpModal.tsx: 89a7d22cb08e97f789d994df1aa30119be43393b95472095f037a4b7a784bb4f
+      src/components/coding/EvidencePill.tsx: 681e235837c417a9dd2d5f5c632cf5780d290a39854b1c86e5f577742802a7a9
+      src/components/coding/ExaminerPane.tsx: d6e0f86e5cb91380681c8a050910c0215b6db1c7045572130b7f7ff254bce9c9
+      src/components/coding/GiveUpModal.tsx: 058a4d7f8816e1b19b25e313d75998843edaa34194be955d083841f802dcd542
       src/components/coding/PreCodingAlignmentStrip.tsx: 9b7f3b27b53d02d29cf3ed800496dc93ea47a298e4993def93edc7030f3828a8
-      src/components/coding/ProblemPanel.tsx: 20dcbb0dec90b8c175fc373b9a1dd77405b85d5840a6fe3c36549b03aa4a8ec5
+      src/components/coding/ProblemPanel.tsx: 0a86a444daa1a9d09f5ed99852d11ad8c973e66ef8fab74bf9de0f001e1d9a3a
       src/components/coding/RatingPanel.tsx: 7c3177bb614a63e1f3ad1517256edea8cadd09534bb770f2823f978d255ee71a
       src/components/coding/ScratchpadPanel.tsx: 65e4af61127f3c6fa7555cb70df66d4688b5a2166001160a235b5920b6e62696
-      src/components/coding/TestCaseViews.tsx: 51b958025847c12f843b9b178c99018b0f7b60413951b17dbaf9a8c147ca9f97
+      src/components/coding/TestCaseViews.tsx: 8a3c3a6e7ef285be5a6206da83dfe227eff73e6a1ce31fd14d1532d10501314e
       src/components/coding/editor-preferences.ts: 1773dea0f662d91d99a00e1887b6300526cd9a919067edf7b9b382a248843a6e
+      src/components/coding/evidence-labels.ts: 8cf05cb73962ecb414fb7862a2a5f19cdae23de6f658f21487e597b0826f8791
       src/components/coding/scratchpad-runner.ts: e4f8bec5b425d07fb661d84046d1e6a76470af7f638e972ea98717b5a2ec8bd9
       src/components/coding/scratchpad-snippet.ts: c2d87afad8b73a95c33de30d91c0506657edc2b284564fc69f0ed8ad81678910
       src/components/coding/test-case-metadata.ts: 2158acb2b8957d6059c4f709e67312e0d0291d3f0f10ec335090eeb840a4d83c
-      src/components/command-center/CommandCenterView.tsx: 77d1c555361fc889f569a1664487e0098bee3d127de20cdb643d7a0807677da9
-      src/components/command-center/PracticeHistory.tsx: ec8e5dc5b412f34b919f33a80be02c60f19b4e0478e8b8c862c3e02fce9b0a60
+      src/components/command-center/CommandCenterView.tsx: b52670cd69d2926378455019387c176d7eacdd0e34b0206610904cdfe789ba6e
+      src/components/command-center/PracticeHistory.tsx: 86552f4f59167c562e9c6cba1ec8e4fa38bf2c41cf886e965e8c6cba3a240840
       src/components/editor/CodeEditor.tsx: 21d15e39c415c75acfdb0f442d5ebc4056046649eb7c30ef54e98ccb0bd728d0
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
-      src/components/history/HistoryView.tsx: 262cda7372a3886a1a8a5a54274cce72caaa6a400a0ab34d0448f5026f148367
-      src/components/layout/AppShell.tsx: 97047cd68035230903448cf0dc2c1902208e10fdce7b6ccdf1727ab0adc368ce
+      src/components/history/HistoryView.tsx: 4fa8fc83fbc284b021ceda2e8af78cea6255d4b8e559251c0bafb0936d58db8d
+      src/components/layout/AppShell.tsx: 39c0cd7c0c66bac0d61f703118007fcb84bb9372104c55b929a38e30ab2900a1
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 36f9ef6c6c4f8109e67c1ab429cb6bf2c823d20b0f536f50d0c61af602831fab
+      src/components/lib/i18n.tsx: 408df68d7efd005a99ecc665a9f31c327c49e52fbfb42e4cf6e22b6e1c68169a
       src/components/lib/ui-types.ts: 49aaa0f4e8c5e522f603be43f1f96b81a193d54028e916a6521454f7c8d2cd21
       src/components/lib/usePracticeSession.ts: 09fa7083bbffb9dee6ae17024d8374899a4923e61c4388f4fcc890ecec9e0566
       src/components/lib/useStartRelatedSession.ts: 6fdce329378dbbca7a71219919b4b3e14450d6c34de4f8439b8543e54f397488
       src/components/settings/BackupPanel.tsx: 3b16a2bacb83f5b6cbea3bf617c26617463eb1ba422966257ae57667b99c05fa
       src/components/settings/CustomProvidersPanel.tsx: 57c51bd209248239c64a575a23b4aae2a6065ad19500b59c9a563ba721a27e16
-      src/components/settings/SettingsView.tsx: 628ae41066147756ad1e482d91b13c7fe63ba368610a1cccbe98afbdf325c623
+      src/components/settings/DataMaintenancePanel.tsx: d839a20d472452212598730a471ead91d57dfa866e41ca0b4943651eea4deaf8
+      src/components/settings/SettingsView.tsx: 6421b7cffb04c0f14b88043243fed3aadd069aea5a079fb0464b03c7bc0642b8
       src/components/settings/SubscriptionConnection.tsx: d089aacd3d382a3871e38c435452f192b4611100f315d9bf0395fe5aded928b7
-      src/components/ui/Badges.tsx: efc691578814aa27e9b2ea6854fd0de2cec2218a0f5b0b5b78239199a4b7fef3
-      src/components/ui/MarkdownView.tsx: 036bcdbe66aa43326074073fb316d5434f196ffcd8949eca9b7caecb24d51577
+      src/components/ui/Badges.tsx: cc7a4887206c285a8a977e2a0674b1a733ecb040e7a37c740661cb0c96444074
+      src/components/ui/MarkdownView.tsx: 4a9731abbb3be9620ceaaaa17f504f2d37cd2d5a50ef585774bd19ee1af03906
+      src/components/ui/markdown-math.ts: 8c08c0114470ca6b6344c824515fa13efa988d744560d041d6ffc3b80a26e1d4
   ci-and-governance:
-    doc_aggregate_sha256: f0f1910ed8bd03e107b54750e1dc4321d07738618fe7973e5037d99fa5ebfbf3
-    code_aggregate_sha256: 818568a9ee52971e5da7a26ba04582fc565289db5ea7f9a6a070d3e7ae2d2276
+    doc_aggregate_sha256: fe0e8b15f77a810d1c91e93134f653ff5adfa5061c62056e3ffe49cc44ad55a1
+    code_aggregate_sha256: 8be4af6a4a421652a39ce006ccc40d4c1a530a37b06066892377d2da15d7fd7b
     docs:
-      doc/subsystems/ci-and-governance.md: a431e8815f9af94d0edf408a6ed7941e8e0ef2b76d90496ffba8a0ecda08d145
-      doc/subsystems/ci-and-governance.zh.md: 1e320f731db3ceb1fdf5eeda69588d1595e89e8bdadce0e7dd7882b949a6dae3
+      doc/subsystems/ci-and-governance.md: f6b66d9ca07612de62203cb1a8d4c3dc38e760676607c826702c66b5a791fa57
+      doc/subsystems/ci-and-governance.zh.md: 821831ca9ec1dff3114c268bb1b1f7b363d2a5d8779462e031a1ebfcac534c73
     code:
       .github/workflows/ci.yml: c247d75f8b1998ed00c31689f86333a6b13581aaf2469daebf3a0f00971cafbb
       .github/workflows/doc-code-sync.yml: ffe17b3a0b02544ade460919c025a48c1d8ed41aec3db2b8ca2503a772005a4b
       .github/workflows/docs-i18n.yml: de295046a4453e45bb20da0b38cbcce8c8081a84ed53122a3acd843537365506
-      package.json: 61fea7241e035658b65a5372acaeb758d45985fbee2a92128d8882e51eecb25b
+      package.json: ba182e7566a3f233dd561e63c40eceb7f1d322b13e8141af71efb4d78e4934ba
       scripts/check-file-lines.mjs: 58147e1c4eae6d752ddf8767ddc9b1d6bed7c0a9dbde500a318cd2020690f3ab
       scripts/doc-code-map.json: 283f19e5d8137ef7eaa7065cb05b85bd9cb0bde70d2e9e21798efbe2cae3c61a
       scripts/doc-sync-shared.mjs: bdaf32a3597446bb31f491894190c7606c85f9b1956d8f091f7873fd28ec574a

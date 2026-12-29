@@ -10,9 +10,11 @@ import {
 } from "lucide-react";
 import type { FsrsRating, HintTier } from "@/core/contracts";
 import type { SessionDetailData } from "@/components/lib/ui-types";
+import { useLocale } from "@/components/lib/i18n";
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { DebriefPanel, type ManualAssessmentDraft } from "@/components/coding/DebriefPanel";
+import type { EvidenceTarget } from "@/components/coding/evidence-labels";
 
 export interface ExaminerPaneProps {
   data: SessionDetailData;
@@ -36,6 +38,8 @@ export interface ExaminerPaneProps {
   showRedo?: boolean;
   redoing?: boolean;
   onRedo?: () => void;
+  highlightedMsgId?: string | null;
+  onJumpToEvidence?: (target: EvidenceTarget) => void;
 }
 
 export function ExaminerPane({
@@ -60,12 +64,17 @@ export function ExaminerPane({
   showRedo = false,
   redoing = false,
   onRedo,
+  highlightedMsgId = null,
+  onJumpToEvidence,
 }: ExaminerPaneProps) {
+  const { t } = useLocale();
   const thread = useRef<HTMLDivElement>(null);
   const lastMessage = data.messages.at(-1)?.id;
   useEffect(() => {
-    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
-  }, [lastMessage, rightTab]);
+    if (thread.current && !highlightedMsgId) {
+      thread.current.scrollTop = thread.current.scrollHeight;
+    }
+  }, [lastMessage, rightTab, highlightedMsgId]);
 
   const { session, snapshot } = data;
 
@@ -86,7 +95,7 @@ export function ExaminerPane({
             }`}
           >
             <MessageSquare className="h-3 w-3" />
-            Examiner
+            {t("arena.examiner")}
           </button>
           <button
             type="button"
@@ -98,7 +107,7 @@ export function ExaminerPane({
             }`}
           >
             <ClipboardCheck className="h-3 w-3" />
-            Debrief
+            {t("arena.debrief")}
           </button>
         </div>
       </div>
@@ -147,11 +156,12 @@ export function ExaminerPane({
               data.messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`rounded-lg border px-3 py-2.5 text-xs ${
+                  data-message-id={msg.id}
+                  className={`rounded-lg border px-3 py-2.5 text-xs transition-all ${
                     msg.role === "user"
                       ? "ml-4 border-accent/35 bg-accent/10 text-fg-primary"
                       : "mr-2 border-border-subtle bg-canvas text-fg-secondary"
-                  }`}
+                  } ${highlightedMsgId === msg.id ? "ring-2 ring-accent-cyan border-accent-cyan" : ""}`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1 font-mono text-[10px] uppercase tracking-wider text-fg-muted">
                     <span>{msg.role === "user" ? "You" : "Examiner"}</span>
@@ -191,7 +201,7 @@ export function ExaminerPane({
                   onClick={() => setRightTab("debrief")}
                   className="text-[11px] text-accent-hover hover:underline"
                 >
-                  Go to Debrief →
+                  {t("arena.goToDebrief")}
                 </button>
                 <button
                   type="submit"
@@ -203,7 +213,7 @@ export function ExaminerPane({
                   ) : (
                     <Send className="h-3 w-3" />
                   )}
-                  Reply
+                  {t("arena.reply")}
                 </button>
               </div>
             </form>
@@ -216,6 +226,8 @@ export function ExaminerPane({
             rubric={snapshot.payload.rubric}
             debrief={data.debrief}
             assessments={data.assessments}
+            observations={data.observations}
+            messages={data.messages}
             fsrsPreview={data.fsrsPreview}
             suggestedRating={data.debrief?.suggestedRating ?? session.aiSuggestedRating}
             isCompleted={isCompleted}
@@ -227,6 +239,7 @@ export function ExaminerPane({
             showRedo={showRedo}
             redoing={redoing}
             onRedo={onRedo}
+            onJumpToEvidence={onJumpToEvidence}
           />
         </div>
       )}

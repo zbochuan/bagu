@@ -8,7 +8,7 @@ The **ci-and-governance** subsystem enforces the 500-line file ceiling, bilingua
 
 - **Gate Runner & Shared Scanners**: `scripts/run-doc-gates.mjs`, `scripts/doc-sync-shared.mjs`, `scripts/ts-source-scan.mjs`, `scripts/translation-markdown.mjs`
 - **Verification Gates**: `scripts/check-file-lines.mjs`, `scripts/verify-translation-pairing.mjs`, `scripts/verify-doc-links.mjs`, `scripts/verify-doc-catalog.mjs`, `scripts/verify-type-equiv.mjs`, `scripts/verify-doc-typecheck.mjs`, `scripts/verify-doc-code-coupling.mjs`
-- **Ownership & Contract Manifests**: `scripts/doc-code-map.json`, `scripts/type-equiv.manifest.json`, `package.json`
+- **Ownership & Contract Manifests**: `scripts/doc-code-map.json`, `scripts/type-equiv.manifest.json`, `package.json` (includes `katex` for client-side math typesetting)
 - **GitHub Actions Workflows**: `.github/workflows/ci.yml`, `.github/workflows/doc-code-sync.yml`, `.github/workflows/docs-i18n.yml`
 
 ## 2. Gate Execution Matrix

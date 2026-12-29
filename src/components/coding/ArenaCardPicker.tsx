@@ -13,6 +13,7 @@ import type {
 } from "@/core/contracts";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { hot100 } from "@/core/hot100";
+import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import { cardTypeRoute } from "@/components/lib/ui-types";
 import { CardTypeBadge, DifficultyBadge } from "@/components/ui/Badges";
 
@@ -327,17 +328,17 @@ export function ArenaCardPicker({
                     <h3 className="text-sm font-semibold text-fg-primary group-hover:text-accent-hover transition-colors">
                       {problem && <span className="font-mono text-accent-cyan">#{problem.number} </span>}{card.title}
                     </h3>
-                    <p className="mt-0.5 font-mono text-[11px] text-fg-muted">
-                      {problem ? problem.title : card.id} · {card.timeBudgetMin}m
+                    <p className="mt-0.5 text-[11px] text-fg-muted">
+                      {problem ? problem.title : card.domain} · {card.timeBudgetMin}m
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {(problem ? [problem.topic] : card.skillIds.slice(0, 3)).map((sid) => (
                       <span
                         key={sid}
-                        className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 font-mono text-[10px] text-fg-secondary"
+                        className="rounded bg-elevated border border-border-subtle px-1.5 py-0.5 text-[10px] text-fg-secondary"
                       >
-                        {sid}
+                        {problem ? sid : formatSkillLabel(sid)}
                       </span>
                     ))}
                   </div>

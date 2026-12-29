@@ -11,6 +11,8 @@ import {
   History as HistoryIcon,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/components/lib/api-client";
+import { useLocale } from "@/components/lib/i18n";
+import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import {
   cardTypeRoute,
   formatShortDate,
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/Badges";
 
 export function HistoryView() {
+  const { locale, t } = useLocale();
   const [data, setData] = useState<HistoryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -108,21 +111,12 @@ export function HistoryView() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-fg-primary">
             <HistoryIcon className="h-5 w-5 text-accent-hover" />
-            History &amp; Weaknesses
+            {t("history.title")}
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">
-            Audit past sessions, rubric assessments, weakness status, and raw evidence retention.
+            {t("history.subtitle")}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setConfirmDeleteId("__ALL__")}
-          disabled={busyId === "all-evidence"}
-          className="inline-flex items-center gap-1.5 rounded-md border border-fail/35 bg-fail/10 px-3 py-1.5 text-xs font-medium text-fail hover:bg-fail/20 disabled:opacity-50"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          Delete All Raw Evidence
-        </button>
       </div>
 
       {statusMsg ? (
@@ -140,12 +134,12 @@ export function HistoryView() {
       {/* Weakness Management */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-fg-primary">
-          Weakness Profile ({data?.weaknesses.length ?? 0})
+          {t("history.weaknessProfile")} ({data?.weaknesses.length ?? 0})
         </h2>
         <div className="rounded-xl border border-border-subtle bg-surface divide-y divide-border-subtle overflow-hidden">
           {!data || data.weaknesses.length === 0 ? (
             <div className="p-6 text-center text-xs text-fg-muted">
-              No weakness items recorded yet.
+              {t("history.noWeaknesses")}
             </div>
           ) : (
             data.weaknesses.map((w) => (
@@ -157,16 +151,17 @@ export function HistoryView() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-fg-primary">{w.title}</span>
                     <WeaknessStatusBadge status={w.status} />
-                    <span className="font-mono text-[10px] text-accent-cyan">
-                      {w.skillId}
+                    <span className="text-[10px] text-accent-cyan">
+                      {formatSkillLabel(w.skillId)}
                     </span>
                   </div>
                   {w.description ? (
                     <p className="text-xs text-fg-secondary">{w.description}</p>
                   ) : null}
-                  <div className="font-mono text-[10px] text-fg-muted">
-                    evidence: {w.evidenceCount} · attempts: {w.distinctAttemptCount} ·
-                    last seen: {formatShortDate(w.lastSeenAt)}
+                  <div className="text-[11px] text-fg-muted">
+                    {locale === "zh"
+                      ? `${w.evidenceCount} 条依据 · ${w.distinctAttemptCount} 次练习 · 更新于 ${formatShortDate(w.lastSeenAt)}`
+                      : `${w.evidenceCount} supporting record${w.evidenceCount === 1 ? "" : "s"} · ${w.distinctAttemptCount} attempt${w.distinctAttemptCount === 1 ? "" : "s"} · updated ${formatShortDate(w.lastSeenAt)}`}
                   </div>
                 </div>
 
@@ -180,7 +175,7 @@ export function HistoryView() {
                         className="inline-flex items-center gap-1 rounded-md border border-pass/40 bg-pass/10 px-2.5 py-1 text-xs font-medium text-pass hover:bg-pass/20 disabled:opacity-50"
                       >
                         <Check className="h-3 w-3" />
-                        Confirm
+                        {t("history.confirm")}
                       </button>
                     ) : null}
                     <button
@@ -190,7 +185,7 @@ export function HistoryView() {
                       className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary disabled:opacity-50"
                     >
                       <X className="h-3 w-3" />
-                      Dismiss
+                      {t("history.dismiss")}
                     </button>
                   </div>
                 ) : null}
@@ -204,20 +199,20 @@ export function HistoryView() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-fg-primary">
-            Past Sessions ({data?.sessions.length ?? 0})
+            {t("history.pastSessions")} ({data?.sessions.length ?? 0})
           </h2>
           <span className="font-mono text-[11px] text-fg-muted">
-            Transfer:{" "}
+            {t("history.transfer")}:{" "}
             {data && data.transferMetric.assessedCount > 0 && data.transferMetric.passRate !== null
               ? `${Math.round(data.transferMetric.passRate * 100)}% (${data.transferMetric.passedCount}/${data.transferMetric.assessedCount})`
-              : "Insufficient data"}
+              : t("history.insufficientData")}
           </span>
         </div>
 
         <div className="space-y-3">
           {!data || data.sessions.length === 0 ? (
             <div className="rounded-xl border border-border-subtle bg-surface p-8 text-center text-xs text-fg-muted">
-              No sessions yet. Start one from Command Center or any arena.
+              {t("history.noSessions")}
             </div>
           ) : (
             data.sessions.map(({ session, card, assessments, reviewLog }) => (
@@ -258,7 +253,7 @@ export function HistoryView() {
                       title="Delete raw evidence for this session (preserves FSRS history)"
                     >
                       <Trash2 className="h-3 w-3" />
-                      Evidence
+                      {t("history.evidence")}
                     </button>
                   </div>
                 </div>
@@ -271,11 +266,11 @@ export function HistoryView() {
                         className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2 py-1 text-[11px]"
                         title={a.rationale}
                       >
-                        <span className="font-mono text-fg-secondary">{a.criterionId}</span>
+                        <span className="text-fg-secondary">{formatSkillLabel(a.criterionId)}</span>
                         <AssessmentVerdictBadge verdict={a.verdict} />
                         {a.evidenceInvalidated ? (
                           <span className="font-mono text-[9px] text-warn" title="Raw evidence deleted">
-                            UNVERIFIABLE
+                            {locale === "zh" ? "待复核" : "UNVERIFIED"}
                           </span>
                         ) : null}
                       </div>
