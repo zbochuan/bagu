@@ -29,7 +29,11 @@ import {
   extractLatestRunVerdict,
   safeParseDebrief,
 } from "./context";
-import { ensureTargetedReviewItemInTxn } from "./weakness-enrollment";
+import {
+  assertSkillExistsInTxn,
+  ensureTargetedReviewItemInTxn,
+  scopeSnapshotForReviewItem,
+} from "./weakness-enrollment";
 
 async function updateWeaknessesFromSessionInTxn(params: {
   repos: RepositoryBundle;
@@ -175,10 +179,16 @@ async function updateWeaknessesFromSessionInTxn(params: {
     for (const req of enrollWeaknesses) {
       if (seen.has(req.skillId)) continue;
       seen.add(req.skillId);
+      await assertSkillExistsInTxn(repos, req.skillId);
 
       let weakness = await repos.weaknesses.findBySkillId(req.skillId);
       let createdFresh = false;
-      if (weakness?.status === "dismissed") continue;
+      if (weakness?.status === "dismissed") {
+        throw new ApplicationError(
+          "CONFLICT",
+          `Skill "${req.skillId}" was dismissed in History and cannot be enrolled automatically.`,
+        );
+      }
 
       if (!weakness) {
         createdFresh = true;
@@ -307,9 +317,34 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             );
           }
 
+          if (current.mode === "learning" && input.enrollWeaknesses?.length) {
+            throw new ApplicationError(
+              "MODE_FORBIDDEN",
+              "Learning mode cannot enroll FSRS-scheduled review items during completion. Finish the session first, then queue targeted drills separately.",
+            );
+          }
+
+          let reviewItem: ReviewItem | null = null;
+          if (current.reviewItemId) {
+            reviewItem = await txRepos.reviewItems.findById(current.reviewItemId);
+            if (
+              input.expectedReviewItemVersion !== undefined &&
+              reviewItem &&
+              reviewItem.version !== input.expectedReviewItemVersion
+            ) {
+              throw new ApplicationError(
+                "VERSION_CONFLICT",
+                `ReviewItem version conflict: expected ${input.expectedReviewItemVersion}, current ${reviewItem.version}.`,
+              );
+            }
+          }
+
           const now = clock.now();
           const nowIso = now.toISOString();
-          const snapshot = await requireSnapshot(current.snapshotDigest, txRepos);
+          const snapshot = scopeSnapshotForReviewItem(
+            await requireSnapshot(current.snapshotDigest, txRepos),
+            reviewItem,
+          );
           const observations = await txRepos.observations.listBySessionId(current.id);
           const messages = await txRepos.messages.listBySessionId(current.id);
           const validEvidenceIds = new Set([
@@ -342,21 +377,6 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           const assessmentsToSave = existingAssessments.length ? [] : debrief.assessments;
           if (assessmentsToSave.length) {
             await txRepos.assessments.insertMany(assessmentsToSave);
-          }
-
-          let reviewItem: ReviewItem | null = null;
-          if (current.reviewItemId) {
-            reviewItem = await txRepos.reviewItems.findById(current.reviewItemId);
-            if (
-              input.expectedReviewItemVersion !== undefined &&
-              reviewItem &&
-              reviewItem.version !== input.expectedReviewItemVersion
-            ) {
-              throw new ApplicationError(
-                "VERSION_CONFLICT",
-                `ReviewItem version conflict: expected ${input.expectedReviewItemVersion}, current ${reviewItem.version}.`,
-              );
-            }
           }
 
           // FSRS single-write update (NEVER called in Learning mode)

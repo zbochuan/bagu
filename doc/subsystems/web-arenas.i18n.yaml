@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/web-arenas.md"
   zh: "doc/subsystems/web-arenas.zh.md"
 document:
-  en_sha256: "af9a37d294a641611fc7112bd6c46b3940257368e6bae6b111ab46f928d351b6"
-  zh_sha256: "e73a75ffa748098681d50fe06179c59a1837e992e6449e24095e1f3afc99ba9f"
+  en_sha256: "6e655edc767be071d90c8543973244968ff9abf0238e4fe5d3ae759cf8913e74"
+  zh_sha256: "cb9618e206c279e414a5b1f3a6bb8fff0446921b47db97877aed11aa34f80899"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "189dc1d87acadf766058af6943f9cfc727ecad30b253dacd17cf67e73aa8f80d"
-    zh_sha256: "2d4217399abde9ff49060ce5bf54f4f2d059bc82724a511f4f130b2ba58e54d3"
+    en_sha256: "c69b5e6bd7ce9ca4a8fed9825ba4935bb20b7dc12f8f879631d7f60bc22dc363"
+    zh_sha256: "89b6940f5aa323843a403707e5cdef54cdadfcc911905a93a3e9d5b103219d4e"
   - index: 2
     level: 2
     en_heading: "2. Authoritative Contracts"

@@ -13,6 +13,16 @@ export interface EnrollWeaknessResponse {
   createdReviewItem: ReviewItem | null;
 }
 
+export interface EnrollProposalInput {
+  skillId: string;
+  title: string;
+  prompt?: string;
+  successCondition?: string;
+  targetCardId?: string;
+  sessionId?: string;
+  taskKey?: string | null;
+}
+
 /**
  * Idempotently creates or links a targeted 3-minute `skill_task` ReviewItem
  * for the given weakness and adds it to the active review queue.
@@ -27,19 +37,21 @@ export async function enrollWeaknessInQueue(
 }
 
 /**
- * Ensures a targeted `skill_task` ReviewItem exists for the weakness, launches
- * a short independent Practice verification session bound to that ReviewItem,
- * and returns the arena route to navigate to.
+ * Enrolls an examiner-proposed skill directly into the targeted review queue
+ * (creating the weakness row if none exists yet).
  */
-export async function launchTargetedWeaknessCheck(
-  weaknessId: string,
+export async function enrollSkillProposalInQueue(
+  input: EnrollProposalInput,
+): Promise<EnrollWeaknessResponse> {
+  return apiPost<EnrollWeaknessResponse>("/api/weaknesses/enroll", input);
+}
+
+async function startTargetedSession(
+  reviewItem: ReviewItem | null,
 ): Promise<string> {
-  const enrolled = await enrollWeaknessInQueue(weaknessId);
-  const reviewItem = enrolled.createdReviewItem;
   if (!reviewItem) {
     throw new Error("Could not create a targeted review item for this weakness.");
   }
-
   const started = await apiPost<{
     session: { id: string };
     card: { type: CardType };
@@ -49,6 +61,28 @@ export async function launchTargetedWeaknessCheck(
     mode: "practice",
     assistLevel: "L2",
   });
-
   return cardTypeRoute(started.card.type, started.session.id);
+}
+
+/**
+ * Ensures a targeted `skill_task` ReviewItem exists for the weakness, launches
+ * a short independent Practice verification session bound to that ReviewItem,
+ * and returns the arena route to navigate to.
+ */
+export async function launchTargetedWeaknessCheck(
+  weaknessId: string,
+): Promise<string> {
+  const enrolled = await enrollWeaknessInQueue(weaknessId);
+  return startTargetedSession(enrolled.createdReviewItem);
+}
+
+/**
+ * Enrolls an examiner-proposed skill and immediately launches a short
+ * independent Practice verification session bound to its ReviewItem.
+ */
+export async function launchTargetedProposalCheck(
+  input: EnrollProposalInput,
+): Promise<string> {
+  const enrolled = await enrollSkillProposalInQueue(input);
+  return startTargetedSession(enrolled.createdReviewItem);
 }

@@ -76,6 +76,7 @@ export interface SessionDetailData {
   latestRun: RunnerResult | null;
   weaknesses: WeaknessItemRecord[];
   drillMatches: Record<string, { cardId: string; title: string; type: CardType }>;
+  knownSkillIds: string[];
   privacyPolicy: PrivacyPolicy;
   vimEnabled: boolean;
   cheatsheets: Cheatsheet[];

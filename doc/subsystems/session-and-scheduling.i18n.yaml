@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/session-and-scheduling.md"
   zh: "doc/subsystems/session-and-scheduling.zh.md"
 document:
-  en_sha256: "eff54f379066c181b7ef3bcb2a225b5566cd4b06249a335a6a0c0ca8e90d3a62"
-  zh_sha256: "2231cbaab08cae8f540b50b14eb2c2cf31fd6969cfa4eeec4ca4050d04b4140a"
+  en_sha256: "c961d082ec3a499ba3b0334b2d54490d071477c57bc4e8993578bcc83544e0f2"
+  zh_sha256: "cd74e0e2ef93bea3ebb9a58be1c79e2b694c764f8bc292066d13de3ac91e38ca"
 sections:
   - index: 0
     level: 1
@@ -19,8 +19,8 @@ sections:
     level: 2
     en_heading: "1. Owned Source Scope"
     zh_heading: "1. 归属源码范围"
-    en_sha256: "d362ec1cd4860d9f3ac01d5969f0b644281192feb4d293d3e96e86089203966c"
-    zh_sha256: "7e728ae29df77d99e9418fb392ecb9943554a2fe94b82df93b271feac613196e"
+    en_sha256: "e1a6c4a29b3587179907e63e80765ea7105edc984043c10a226689fd8e7cf91c"
+    zh_sha256: "34172185eca687d582b060b98ff795390c339d933384ffe58cae29131f83cee8"
   - index: 2
     level: 2
     en_heading: "2. Authoritative Contracts"

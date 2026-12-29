@@ -242,6 +242,7 @@ export function ExaminerPane({
             completing={completing}
             weaknesses={data.weaknesses}
             drillMatches={data.drillMatches}
+            knownSkillIds={data.knownSkillIds}
             onWeaknessUpdated={onWeaknessUpdated}
             onEvaluate={onEvaluate}
             onComplete={onComplete}

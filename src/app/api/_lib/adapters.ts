@@ -172,6 +172,7 @@ export function adaptSessionDetail(
     latestRun: extractLatestRun(data.observations),
     weaknesses: data.weaknesses,
     drillMatches: data.drillMatches,
+    knownSkillIds: data.knownSkillIds,
     privacyPolicy: opts.privacyPolicy,
     vimEnabled: opts.vimEnabled,
     cheatsheets: opts.cheatsheets,

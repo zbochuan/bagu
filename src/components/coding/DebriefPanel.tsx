@@ -27,7 +27,7 @@ import type { ExpressionAnalysis } from "@/core/assessment";
 import { AssessmentVerdictBadge } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
 import {
-  buildEnrollableWeaknessItems,
+  classifyWeaknessCandidates,
   type DrillMatchInfo,
 } from "@/components/lib/weakness-helpers";
 
@@ -65,6 +65,7 @@ export interface DebriefPanelProps {
   assistantStatus?: AssistantStatus;
   weaknesses?: WeaknessItemRecord[];
   drillMatches?: Record<string, DrillMatchInfo>;
+  knownSkillIds?: string[];
   onWeaknessUpdated?: () => void;
   onEvaluate: (preferManual: boolean) => void;
   onComplete: (
@@ -95,6 +96,7 @@ export function DebriefPanel({
   assistantStatus: assistantStatusProp,
   weaknesses = [],
   drillMatches = {},
+  knownSkillIds,
   onWeaknessUpdated,
   onEvaluate,
   onComplete,
@@ -132,11 +134,17 @@ export function DebriefPanel({
     };
     return [id, isCompleted ? original : edits[id] ?? original];
   }));
-  const enrollableItems = buildEnrollableWeaknessItems({
+  const {
+    items: enrollableItems,
+    dismissedSkillIds,
+    unknownSkillIds,
+  } = classifyWeaknessCandidates({
     rubric,
     debrief,
     verdictByCriterionId: manualDrafts,
     drillMatches,
+    existingWeaknesses: weaknesses,
+    knownSkillIds,
   });
 
   useEffect(() => {
@@ -199,15 +207,18 @@ export function DebriefPanel({
     const manualList = Object.keys(edits).length
       ? Array.from(manualDrafts.values())
       : undefined;
-    const enrollList: WeaknessEnrollment[] = enrollableItems
-      .filter((item) => selectedEnrollSkills.has(item.skillId))
-      .map(({ skillId, title, prompt, successCondition, targetCardId }) => ({
-        skillId,
-        title,
-        prompt,
-        successCondition,
-        targetCardId,
-      }));
+    const enrollList: WeaknessEnrollment[] =
+      mode === "learning"
+        ? []
+        : enrollableItems
+            .filter((item) => selectedEnrollSkills.has(item.skillId))
+            .map(({ skillId, title, prompt, successCondition, targetCardId }) => ({
+              skillId,
+              title,
+              prompt,
+              successCondition,
+              targetCardId,
+            }));
     onComplete(ratingToSave, manualList, enrollList.length ? enrollList : undefined);
   };
 
@@ -429,10 +440,15 @@ export function DebriefPanel({
 
       {/* Atomic Weak Sub-Point Enrollment & Progression Feedback */}
       <WeaknessFollowUpSection
+        mode={mode}
         isCompleted={isCompleted}
         debrief={debrief}
         weaknesses={weaknesses}
+        drillMatches={drillMatches}
+        knownSkillIds={knownSkillIds}
         enrollableItems={enrollableItems}
+        dismissedSkillIds={dismissedSkillIds}
+        unknownSkillIds={unknownSkillIds}
         selectedSkillIds={selectedEnrollSkills}
         onToggleSkill={toggleEnrollSkill}
         onWeaknessUpdated={onWeaknessUpdated}

@@ -7,16 +7,20 @@ import type {
   BaguApplication,
   DeleteRawEvidenceInput,
   DeleteRawEvidenceResult,
+  EnrollSkillWeaknessInput,
   ManageWeaknessInput,
   ManageWeaknessResult,
   UpdateSettingsInput,
   WorkspaceExportData,
 } from "./types";
 import { type ApplicationContext, mapDomainError } from "./context";
-import { ensureTargetedReviewItemInTxn } from "./weakness-enrollment";
+import {
+  assertSkillExistsInTxn,
+  ensureTargetedReviewItemInTxn,
+} from "./weakness-enrollment";
 
 export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplication,
-  "manageWeakness" | "deleteRawEvidence" | "listEvidenceSessionIds" | "exportWorkspaceData" | "restoreWorkspaceData" | "updateSettings"
+  "manageWeakness" | "enrollSkillWeakness" | "deleteRawEvidence" | "listEvidenceSessionIds" | "exportWorkspaceData" | "restoreWorkspaceData" | "updateSettings"
 > {
   const { repos, unitOfWork, fsrs, clock, ids, requireSession } = deps;
 
@@ -61,6 +65,67 @@ export function workspaceCommands(deps: ApplicationContext): Pick<BaguApplicatio
             weakness: existing,
             fsrs,
             now: clock.now(),
+            nowIso,
+            nextId: (p) => ids.nextId(p),
+            prompt: input.prompt,
+            successCondition: input.successCondition,
+            targetCardId: input.targetCardId,
+          });
+          return {
+            weakness: enrolled.weakness,
+            createdReviewItem: enrolled.reviewItem,
+          };
+        });
+      } catch (err) {
+        mapDomainError(err);
+      }
+    },
+
+    async enrollSkillWeakness(
+      input: EnrollSkillWeaknessInput,
+    ): Promise<ManageWeaknessResult> {
+      try {
+        return await unitOfWork.runInTransaction(async (txRepos) => {
+          await assertSkillExistsInTxn(txRepos, input.skillId);
+          const now = clock.now();
+          const nowIso = clock.nowIso();
+
+          let existing = await txRepos.weaknesses.findBySkillId(input.skillId);
+          if (existing?.status === "dismissed") {
+            throw new ApplicationError(
+              "CONFLICT",
+              `Skill "${input.skillId}" was dismissed in History and cannot be enrolled automatically.`,
+            );
+          }
+
+          if (!existing) {
+            existing = {
+              id: ids.nextId("weak"),
+              skillId: input.skillId,
+              taskKey: input.taskKey ?? null,
+              title: input.title,
+              description:
+                input.prompt?.trim() ||
+                `Targeted practice item for skill "${input.skillId}".`,
+              status: "proposed",
+              evidenceCount: 1,
+              distinctAttemptCount: 1,
+              severityScore: 0.5,
+              latestSessionId: input.sessionId ?? null,
+              supportingAssessmentIds: [],
+              proposedReviewItemId: null,
+              firstSeenAt: nowIso,
+              lastSeenAt: nowIso,
+              updatedAt: nowIso,
+            };
+            await txRepos.weaknesses.upsert(existing);
+          }
+
+          const enrolled = await ensureTargetedReviewItemInTxn({
+            txRepos,
+            weakness: existing,
+            fsrs,
+            now,
             nowIso,
             nextId: (p) => ids.nextId(p),
             prompt: input.prompt,

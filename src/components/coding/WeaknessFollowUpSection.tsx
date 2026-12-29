@@ -2,107 +2,50 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Loader2,
-  Plus,
-  Sparkles,
-  Target,
-} from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type {
   DebriefSummary,
+  SessionMode,
   WeaknessItemRecord,
-  WeaknessStatus,
 } from "@/core/contracts";
-import { WeaknessStatusBadge } from "@/components/ui/Badges";
-import {
-  WEAKNESS_PROGRESSION_STEPS,
-  formatWeaknessStatusStep,
-  isActiveWeaknessStatus,
-  type EnrollableWeaknessCandidate,
+import type {
+  DrillMatchInfo,
+  EnrollableWeaknessCandidate,
 } from "@/components/lib/weakness-helpers";
 import {
+  enrollSkillProposalInQueue,
   enrollWeaknessInQueue,
+  launchTargetedProposalCheck,
   launchTargetedWeaknessCheck,
+  type EnrollProposalInput,
 } from "@/components/lib/weakness-actions";
+import { CompletedWeaknessSection } from "./CompletedWeaknessSection";
 
 interface WeaknessFollowUpSectionProps {
+  mode: SessionMode;
   isCompleted: boolean;
   debrief: DebriefSummary | null;
   weaknesses: WeaknessItemRecord[];
+  drillMatches: Record<string, DrillMatchInfo>;
+  knownSkillIds?: string[];
   enrollableItems: EnrollableWeaknessCandidate[];
+  dismissedSkillIds: string[];
+  unknownSkillIds: string[];
   selectedSkillIds: ReadonlySet<string>;
   onToggleSkill: (skillId: string) => void;
   onWeaknessUpdated?: () => void;
 }
 
-function ProgressionStepper({
-  previousStatus,
-  nextStatus,
-}: {
-  previousStatus: WeaknessStatus | null;
-  nextStatus: WeaknessStatus;
-}) {
-  const showProgression =
-    previousStatus !== null &&
-    previousStatus !== nextStatus &&
-    (nextStatus === "improving" || nextStatus === "resolved");
-
-  if (!showProgression) {
-    return (
-      <div className="flex items-center gap-1.5 font-mono text-[10px]">
-        {previousStatus && previousStatus !== nextStatus ? (
-          <>
-            <span className="text-fg-muted">
-              {formatWeaknessStatusStep(previousStatus)}
-            </span>
-            <ArrowRight className="h-3 w-3 text-fg-muted" />
-          </>
-        ) : null}
-        <WeaknessStatusBadge status={nextStatus} />
-      </div>
-    );
-  }
-
-  const activeIdx = WEAKNESS_PROGRESSION_STEPS.indexOf(nextStatus);
-  return (
-    <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
-      {WEAKNESS_PROGRESSION_STEPS.map((step, idx) => {
-        const reached = idx <= activeIdx;
-        const isCurrent = idx === activeIdx;
-        return (
-          <React.Fragment key={step}>
-            {idx > 0 ? (
-              <ArrowRight
-                className={`h-3 w-3 ${reached ? "text-pass" : "text-fg-muted/50"}`}
-              />
-            ) : null}
-            <span
-              className={`rounded border px-1.5 py-0.5 uppercase tracking-wider ${
-                isCurrent
-                  ? step === "resolved"
-                    ? "border-pass/45 bg-pass/15 text-pass font-semibold"
-                    : "border-info/45 bg-info/15 text-info font-semibold"
-                  : reached
-                    ? "border-pass/30 bg-pass/10 text-pass/80"
-                    : "border-border-subtle bg-elevated text-fg-muted/60"
-              }`}
-            >
-              {formatWeaknessStatusStep(step)}
-            </span>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-}
-
 export function WeaknessFollowUpSection({
+  mode,
   isCompleted,
   debrief,
   weaknesses,
+  drillMatches,
+  knownSkillIds,
   enrollableItems,
+  dismissedSkillIds,
+  unknownSkillIds,
   selectedSkillIds,
   onToggleSkill,
   onWeaknessUpdated,
@@ -112,212 +55,100 @@ export function WeaknessFollowUpSection({
   const [actionError, setActionError] = useState<string | null>(null);
   const [enrolledIds, setEnrolledIds] = useState<Record<string, string>>({});
 
-  const transitions = debrief?.weaknessTransitions ?? [];
-  const weaknessBySkill = new Map(weaknesses.map((w) => [w.skillId, w]));
-
-  const handleEnroll = async (weaknessId: string) => {
-    setBusyId(`enroll:${weaknessId}`);
+  const runEnroll = async (key: string, fn: () => Promise<{ createdReviewItem: { id: string } | null }>, busyKey: string) => {
+    setBusyId(busyKey);
     setActionError(null);
     try {
-      const res = await enrollWeaknessInQueue(weaknessId);
+      const res = await fn();
       if (res.createdReviewItem) {
-        setEnrolledIds((prev) => ({
-          ...prev,
-          [weaknessId]: res.createdReviewItem!.id,
-        }));
+        setEnrolledIds((prev) => ({ ...prev, [key]: res.createdReviewItem!.id }));
       }
       onWeaknessUpdated?.();
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to enroll targeted drill",
-      );
+      setActionError(err instanceof Error ? err.message : "Failed to enroll targeted drill");
     } finally {
       setBusyId(null);
     }
   };
 
-  const handleLaunchCheck = async (weaknessId: string) => {
-    setBusyId(`launch:${weaknessId}`);
+  const runLaunch = async (fn: () => Promise<string>, busyKey: string) => {
+    setBusyId(busyKey);
     setActionError(null);
     try {
-      const route = await launchTargetedWeaknessCheck(weaknessId);
-      router.push(route);
+      router.push(await fn());
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to start targeted check",
-      );
+      setActionError(err instanceof Error ? err.message : "Failed to start targeted check");
       setBusyId(null);
     }
   };
 
   if (isCompleted) {
-    if (transitions.length === 0 && weaknesses.length === 0) return null;
-
     return (
-      <div className="space-y-2.5">
-        {transitions.length > 0 ? (
-          <div className="rounded-lg border border-pass/30 bg-pass/5 p-3 space-y-2">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-pass">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Weakness Status Progression
-            </div>
-            <div className="space-y-2">
-              {transitions.map((t) => {
-                const w = weaknessBySkill.get(t.skillId);
-                const active = isActiveWeaknessStatus(w?.status ?? t.nextStatus);
-                return (
-                  <div
-                    key={t.weaknessId}
-                    className="rounded border border-border-subtle bg-canvas/80 px-3 py-2 space-y-1.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-xs font-medium text-fg-primary">
-                          {t.title}
-                        </span>
-                        <span className="ml-2 font-mono text-[10px] text-accent-cyan">
-                          {t.skillId}
-                        </span>
-                      </div>
-                      <ProgressionStepper
-                        previousStatus={t.previousStatus}
-                        nextStatus={t.nextStatus}
-                      />
-                    </div>
-                    {t.enrolled && t.targetCardTitle ? (
-                      <div className="text-[11px] text-fg-secondary">
-                        Queued targeted{" "}
-                        {t.targetCardType === "syntax_drill" ? "3-min drill" : "skill task"}:{" "}
-                        <span className="font-medium text-fg-primary">
-                          {t.targetCardTitle}
-                        </span>
-                      </div>
-                    ) : null}
-                    {active ? (
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                        <button
-                          type="button"
-                          disabled={busyId !== null}
-                          onClick={() => void handleLaunchCheck(t.weaknessId)}
-                          className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
-                        >
-                          {busyId === `launch:${t.weaknessId}` ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Target className="h-3 w-3" />
-                          )}
-                          Targeted Check →
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {weaknesses.filter(
-          (w) =>
-            isActiveWeaknessStatus(w.status) &&
-            !transitions.some((t) => t.weaknessId === w.id),
-        ).length > 0 ? (
-          <div className="rounded-lg border border-border-subtle bg-elevated/40 p-3 space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
-              Related Weaknesses
-            </div>
-            {weaknesses
-              .filter(
-                (w) =>
-                  isActiveWeaknessStatus(w.status) &&
-                  !transitions.some((t) => t.weaknessId === w.id),
-              )
-              .map((w) => {
-                const queued = Boolean(w.proposedReviewItemId || enrolledIds[w.id]);
-                return (
-                  <div
-                    key={w.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-border-subtle bg-canvas/70 px-2.5 py-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-medium text-fg-primary">
-                          {w.title}
-                        </span>
-                        <WeaknessStatusBadge status={w.status} />
-                      </div>
-                      <div className="font-mono text-[10px] text-accent-cyan">
-                        {w.skillId}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {!queued ? (
-                        <button
-                          type="button"
-                          disabled={busyId !== null}
-                          onClick={() => void handleEnroll(w.id)}
-                          className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-[11px] text-fg-primary hover:bg-hover disabled:opacity-50"
-                        >
-                          {busyId === `enroll:${w.id}` ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Plus className="h-3 w-3" />
-                          )}
-                          Add to 3m Queue
-                        </button>
-                      ) : (
-                        <span className="rounded border border-pass/30 bg-pass/10 px-1.5 py-0.5 font-mono text-[10px] text-pass">
-                          Queued
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        disabled={busyId !== null}
-                        onClick={() => void handleLaunchCheck(w.id)}
-                        className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
-                      >
-                        {busyId === `launch:${w.id}` ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Target className="h-3 w-3" />
-                        )}
-                        Targeted Check →
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        ) : null}
-
-        {actionError ? (
-          <p className="text-[11px] text-fail">{actionError}</p>
-        ) : null}
-      </div>
+      <CompletedWeaknessSection
+        debrief={debrief}
+        weaknesses={weaknesses}
+        drillMatches={drillMatches}
+        knownSkillIds={knownSkillIds}
+        busyId={busyId}
+        enrolledIds={enrolledIds}
+        actionError={actionError}
+        onEnroll={(id) => void runEnroll(id, () => enrollWeaknessInQueue(id), `enroll:${id}`)}
+        onLaunchCheck={(id) => void runLaunch(() => launchTargetedWeaknessCheck(id), `launch:${id}`)}
+        onEnrollProposal={(p: EnrollProposalInput) =>
+          void runEnroll(p.skillId, () => enrollSkillProposalInQueue(p), `prop-enroll:${p.skillId}`)
+        }
+        onLaunchProposal={(p: EnrollProposalInput) =>
+          void runLaunch(() => launchTargetedProposalCheck(p), `prop-launch:${p.skillId}`)
+        }
+      />
     );
   }
 
-  if (enrollableItems.length === 0) return null;
+  if (
+    enrollableItems.length === 0 &&
+    dismissedSkillIds.length === 0 &&
+    unknownSkillIds.length === 0
+  ) {
+    return null;
+  }
+
+  const isLearning = mode === "learning";
 
   return (
     <div className="rounded-lg border border-warn/30 bg-warn/5 p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-warn">
           <Sparkles className="h-3.5 w-3.5" />
-          Enroll Weak Sub-Points (3-min Targeted Review)
+          {isLearning
+            ? "Suggested Weak Sub-Points (queue after finishing)"
+            : "Enroll Weak Sub-Points (3-min Targeted Review)"}
         </div>
-        <span className="font-mono text-[10px] text-fg-muted">
-          {selectedSkillIds.size} selected
-        </span>
+        {!isLearning ? (
+          <span className="font-mono text-[10px] text-fg-muted">
+            {selectedSkillIds.size} selected
+          </span>
+        ) : null}
       </div>
       <p className="text-[11px] text-fg-secondary leading-relaxed">
-        Check weak sub-points to add an atomic review item to your Due Queue — you can
-        practice them independently instead of forcing a full-card <span className="font-mono">Again</span>.
+        {isLearning
+          ? "Learning mode does not schedule FSRS review items during completion. Finish this session first to add targeted drills separately."
+          : <>Check weak sub-points to add an atomic review item to your Due Queue — you can practice them independently instead of forcing a full-card <span className="font-mono">Again</span>.</>}
       </p>
       <div className="space-y-1.5">
         {enrollableItems.map((item) => {
           const checked = selectedSkillIds.has(item.skillId);
-          return (
+          return isLearning ? (
+            <div
+              key={item.skillId}
+              className="rounded border border-border-subtle bg-canvas/70 px-2.5 py-2 text-xs space-y-0.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="font-medium text-fg-primary">{item.title}</span>
+                <span className="font-mono text-[10px] text-accent-cyan">{item.skillId}</span>
+              </div>
+              {item.prompt ? <p className="text-[11px] text-fg-muted">{item.prompt}</p> : null}
+            </div>
+          ) : (
             <label
               key={item.skillId}
               className={`flex items-start gap-2.5 rounded border px-2.5 py-2 text-xs cursor-pointer transition-colors ${
@@ -359,6 +190,20 @@ export function WeaknessFollowUpSection({
           );
         })}
       </div>
+      {dismissedSkillIds.length > 0 ? (
+        <p className="text-[10px] text-fg-muted">
+          Skipped dismissed skill(s):{" "}
+          <span className="font-mono">{dismissedSkillIds.join(", ")}</span> (previously
+          dismissed in History).
+        </p>
+      ) : null}
+      {unknownSkillIds.length > 0 ? (
+        <p className="text-[10px] text-warn">
+          Ignored unknown skill suggestion(s):{" "}
+          <span className="font-mono">{unknownSkillIds.join(", ")}</span> (not in skill
+          catalog).
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -66,6 +66,7 @@
 | `/api/settings/test` | `POST` | 检测已配置模型提供方的连通性、鉴权状态与响应延迟 |
 | `/api/sync` | `POST` | 扫描 `content/` 并原子同步题卡、版本快照与能力索引 |
 | `/api/weaknesses/[id]` | `POST` | 确认、忽略或更新跟踪中的弱点项状态 |
+| `/api/weaknesses/enroll` | `POST` | 将考官建议的薄弱技能直接加入专项复习队列 |
 
 ## 4. SQLite 持久化表结构目录
 
