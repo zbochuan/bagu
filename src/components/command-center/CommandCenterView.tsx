@@ -142,7 +142,7 @@ export function CommandCenterView() {
           </button>
           <Link
             href="/coding"
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover transition-colors"
           >
             {t("cc.hot100")}
             <ArrowRight className="h-3.5 w-3.5" />
@@ -323,7 +323,11 @@ export function CommandCenterView() {
                           "starter",
                         )
                       }
-                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-50 transition-colors ${
+                        data.activeSession
+                          ? "border border-border-strong bg-elevated text-fg-primary hover:bg-hover"
+                          : "bg-accent text-white hover:bg-accent-hover"
+                      }`}
                     >
                       {launchingKey === "starter" ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
