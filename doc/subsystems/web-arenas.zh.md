@@ -48,6 +48,7 @@ type HintRequestPayload = {
 10. **原子薄弱点微操闭环**：`DebriefPanel.tsx` 与 `WeaknessFollowUpSection.tsx` 支持将 `partial`/`fail` 评分点或 `proposedWeaknesses` 一键勾选入队（优先关联匹配 `syntax_drill` 微操卡），并在结算后直观展示 `Confirmed → Improving → Resolved` 状态跃迁；`PracticeHistory.tsx` 与 `HistoryView.tsx` 通过 `weakness-actions.ts` 提供 `Add to 3m Queue`（`create_review_item`）与 `Targeted Check →` 启动入口。
 11. **精简复盘结算、峰终收官卡片与草稿管理**：进入 `DEBRIEF` 时，`usePracticeSession.ts` 会自动触发一次评估。`DebriefChecklist.tsx` 展示基于确定性测试证据的可编辑 `SUGGESTED` 预填建议（并保留 `EvidencePill` 与多语言标签），将练习结算收敛为 `1`–`4` + `Enter`。结算成功后，`CompletionCard.tsx` 呈现 FSRS 间隔变化、今日队列进度、`Next Due Card →`（支持 `Enter` 快捷键）以及在暴露活跃薄弱点时的 `3-min Targeted Drill →` 入口。当某题存在未完成草稿时，`ArenaCardPicker.tsx` / `ArenaCardItem.tsx` 将主按钮切换为 `Resume Draft` 并附带 `Start Fresh` / `Discard Draft`；`HistoryView.tsx`（配合 `HistoryConfirmModals.tsx`）支持恢复或主动丢弃废弃草稿。`CodingArenaView.tsx` 将顶栏与考官面板拆分至 `CodingToolbar.tsx` 与 `ExaminerPane.tsx`。
 12. **个人避坑笔记、考前冲刺视图与备份预览**：`PersonalTakeawayInput.tsx` 在 `DebriefPanel.tsx` 中提供绑定当前题卡与 `skill_id` 的轻量一句话避坑笔记输入框，并通过 `refreshTakeaways()` 局部刷新以保留未保存的评分编辑。`HistoryView.tsx` 支持在 `History` 与 `CramModeView.tsx` 之间切换，提供支持快捷键折叠展开（`e`/`c`）、快速遮挡回忆翻面（`h`）、关键词过滤、证据已删项 `UNVERIFIABLE` 标记与一键导出 Markdown（`m`）的一页式冲刺清单。`BackupPanel.tsx` 在导入预览中同步展示避坑笔记计数，并在覆盖前自动下载当前工作区快照，同时兼容无 `takeaways` 字段的旧版备份恢复。
+13. **统一设置保存入口与一致的默认档位**：`SettingsView.tsx` 仅保留顶部唯一的 `Save Settings` 主保存按钮，`/coding` 与 `/drills` 均统一读取用户保存的 `defaultAssistLevel`（默认回退为 `L2`），且 `settings-repository.ts` 默认将 `vimEnabled` 设为 `false`，与首次进入编辑器的 Standard 键位引导保持一致。
 
 ## 4. 可编译调用示例
 
