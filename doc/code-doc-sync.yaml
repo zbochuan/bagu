@@ -2,8 +2,8 @@
 # Do not edit manually. Update paired code and bilingual docs together, then re-stamp.
 version: 1
 architecture_docs:
-  doc/architecture.md: f028b88f7aaadbb4edfb8dc85929c00e7216980bb66a5e07c96e5a768abf80d9
-  doc/architecture.zh.md: 4b4c7c695625392a18ecfb49a734b7f0c2ac0e2903ee79af1aeb4199808fc68e
+  doc/architecture.md: 44244f1ae3ea3558f8786e17fd1c71c693859ed411e226a2fce7b9c217730962
+  doc/architecture.zh.md: 5575cbd77edde348d80f7dea6c3d6eb1c4d3edd1d4d9c48422d92f409be72a0b
 subsystems:
   content-and-cards:
     doc_aggregate_sha256: bdcd40c38366e92b46b7462da88b1f7f8ffa44282f9e4daa9127dcbc6d373823
@@ -173,23 +173,25 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: b7da7b8b15e438dabefee818c5507534105822cd4f146c1ad8aacaf55a3af1f1
-    code_aggregate_sha256: afc82df77ac8b039afe4cb4e308394818167ab249ec84171208a5291a1458c35
+    doc_aggregate_sha256: d1a5fa50b166617ee804194db0f27da2c0e06da147b90dcadd89e5c85e1bb0e4
+    code_aggregate_sha256: a1787bf1e2ddb702a80de3debb2c6813a895c8bfa54b7dd123ee8fe705bf0f81
     docs:
-      doc/subsystems/web-arenas.md: 4cea18bc50df133d50fcfc7974ab6bbf7d2e97d55fa06aeb85291c85273210ca
-      doc/subsystems/web-arenas.zh.md: 9fc1bd3d42aea9e49de3513e64c7375aac8a69eec9cb3a689a9b1be3da630581
+      doc/subsystems/web-arenas.md: cdf34b37ec36de93f6c7d3e22781385327546ca8a43bdbbe69adb428f683d64a
+      doc/subsystems/web-arenas.zh.md: 3a49a87b7a6c337caf6586d9d5de3cde3e173b7cd48b41224622718af89210eb
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
-      src/app/bagu/page.tsx: 44e737a08bc337ffc981355e063004fabb34440dc1873fdb4f982eae5100203a
+      src/app/bagu/page.tsx: 44f3cf523a9cd9d22fce32f4e77141b3d2d8e9a4d5849890b0aae140959f127a
       src/app/coding/[sessionId]/page.tsx: db2e0efb3895e077484cd1a70d3988c104e0c9c9410d8608ff4746f79720787a
-      src/app/coding/page.tsx: 212a8ee606a5333a5bad6e39c07594f00155947c1316c4bae4c84f89b1c1eb5b
+      src/app/coding/page.tsx: 18258cb2a1c5478c3b2acffba369a6bb2324472ffbdcc515b5d2466bb27532df
       src/app/drills/[sessionId]/page.tsx: fab374cae756933b520fb62e42458dcdbd57cb8d1f821ad465bbf5e61cc9263d
-      src/app/drills/page.tsx: 4bb342edb4939220c7b9bd76b57af55ee252d2c729001ab3a34242aed90b2926
+      src/app/drills/page.tsx: 3977ffd98b4cae283c1f1564306f6f64f9171195ecac73122769ffa31ca43f2f
       src/app/globals.css: 495d0a2b3aa70bb3cc6241ae8247f76ce0dc05e8c358487c620ac900292ca816
-      src/app/history/page.tsx: 00adfb9e3b7959090a27f5e84b099e7f6720896e8a33a6a5608c8cec5e6e7bb1
+      src/app/history/page.tsx: fc0dfec2f44bee9bb063c43ee1ae1501e96d88665acc41d6490cbb10db679f20
       src/app/layout.tsx: bc7b2ed6771d1ba8ead5ba2473bb351cd7ec16d77019c4f2da2f1cfb807cf945
+      src/app/library/page.tsx: 53591774e7dfffd9e0c20bee1661758ae43c53e8489993c30b41b5d9a03f2ca3
       src/app/page.tsx: 1d85fe290f1233142be5868506f9d776d2ea3dc655fc909e3856938576a7c3f6
+      src/app/review/page.tsx: 8a07966686baf026bad344c0afdff49e84e45d5c36c3f3adf7d3d9c7116deaf8
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
       src/components/bagu/BaguAnswerComposer.tsx: de6cdf180000f9a6c23c9186cd5bca26f4bc26787400ca95b1b441cd941bace1
       src/components/bagu/BaguArenaView.tsx: 7f73b346d5f02439e567ac4e1c5213775b25c459dd7ccdcf9e5a2b88f729d137
@@ -234,15 +236,16 @@ subsystems:
       src/components/history/CramModeView.tsx: d5b960af70d2953e061683713ceb0ef94a8f36141a2ced60b37eff572d1be8a5
       src/components/history/HistoryConfirmModals.tsx: 340928d157aeecffa8de10f899b5447b3e8b2480e64ca6d461d25fb2b3fe9a45
       src/components/history/HistoryView.tsx: 991e614ce62686c809ec3355448e8589c5d3fecdf5e665308956a37c6169200a
-      src/components/layout/AppShell.tsx: 39c0cd7c0c66bac0d61f703118007fcb84bb9372104c55b929a38e30ab2900a1
+      src/components/layout/AppShell.tsx: a34f7667b0c1f019c37fc5067ebcac08d2ea81b79fde3517441b2bab758a1702
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
-      src/components/lib/i18n.tsx: 408df68d7efd005a99ecc665a9f31c327c49e52fbfb42e4cf6e22b6e1c68169a
+      src/components/lib/i18n.tsx: 2d7529963116165bbf56d5180ca6df2b2549ef7954caa86ddba795e1cb3ba3bd
       src/components/lib/ui-types.ts: 01ee6fe6aff3f528bdd98982c11dd9d45930a3a78c90b2e665515dcf4dc1cffa
       src/components/lib/usePracticeSession.ts: b6225cb39d8e652ad698c074de8e2758ecdb2f4f3ad17cf43e951c00d4eebc64
       src/components/lib/useStartRelatedSession.ts: 6fdce329378dbbca7a71219919b4b3e14450d6c34de4f8439b8543e54f397488
       src/components/lib/weakness-actions.ts: 1e299e056be0d5515acbcbc945101b6e421e03f4fb137dcf98cacb22cecadbdd
       src/components/lib/weakness-helpers.ts: 8402f44e54ee20240322edcb2cd799494de031f46230ad1b24153686fbd9c429
+      src/components/library/LibraryView.tsx: 573e450efe0dc86d448685c37361c182e7d01838e0893ed456a38d0e65a0b4c9
       src/components/settings/BackupPanel.tsx: ba25dc78faa2d7e74c653aa8828595c5e552ca9a4bb0528dd5deaa4449499e38
       src/components/settings/CustomProvidersPanel.tsx: 57c51bd209248239c64a575a23b4aae2a6065ad19500b59c9a563ba721a27e16
       src/components/settings/DataMaintenancePanel.tsx: d839a20d472452212598730a471ead91d57dfa866e41ca0b4943651eea4deaf8
@@ -253,7 +256,7 @@ subsystems:
       src/components/ui/markdown-math.ts: 8c08c0114470ca6b6344c824515fa13efa988d744560d041d6ffc3b80a26e1d4
   ci-and-governance:
     doc_aggregate_sha256: fe0e8b15f77a810d1c91e93134f653ff5adfa5061c62056e3ffe49cc44ad55a1
-    code_aggregate_sha256: 87d2ed4249b93085d4e141505c1ed92e1c0292d787f311bccbb3023c59f29d43
+    code_aggregate_sha256: 8a3bb4421ac5ab705d164556a6b5fa60bd42c82fc1356a6391e0cb5cc8380b89
     docs:
       doc/subsystems/ci-and-governance.md: f6b66d9ca07612de62203cb1a8d4c3dc38e760676607c826702c66b5a791fa57
       doc/subsystems/ci-and-governance.zh.md: 821831ca9ec1dff3114c268bb1b1f7b363d2a5d8779462e031a1ebfcac534c73
@@ -263,7 +266,7 @@ subsystems:
       .github/workflows/docs-i18n.yml: de295046a4453e45bb20da0b38cbcce8c8081a84ed53122a3acd843537365506
       package.json: ba182e7566a3f233dd561e63c40eceb7f1d322b13e8141af71efb4d78e4934ba
       scripts/check-file-lines.mjs: 58147e1c4eae6d752ddf8767ddc9b1d6bed7c0a9dbde500a318cd2020690f3ab
-      scripts/doc-code-map.json: e8b1b9bab6492f460bc64de83198909104fd4a4771c3a140aa61bfa2bda7e738
+      scripts/doc-code-map.json: 5419d29014bae42a7ccb7e13d94561786d7d54deea4368c9eed10c0af52c6c49
       scripts/doc-sync-shared.mjs: bdaf32a3597446bb31f491894190c7606c85f9b1956d8f091f7873fd28ec574a
       scripts/run-doc-gates.mjs: 73da8697dd1cdc4ce4cf59fdfcbbec0a928455eec1dc8a292a5c828abb580fde
       scripts/translation-markdown.mjs: 1db83a22a9c609f67ff62b6fccbfccc7d38ba079465d4157518a291418dcf0bb

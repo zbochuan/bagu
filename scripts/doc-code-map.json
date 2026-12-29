@@ -150,6 +150,8 @@
         "src/app/coding/**",
         "src/app/drills/**",
         "src/app/history/**",
+        "src/app/library/**",
+        "src/app/review/**",
         "src/app/settings/**",
         "src/components/**",
         "next.config.ts"
