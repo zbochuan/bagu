@@ -10,9 +10,9 @@ import {
   Target,
   Trash2,
   X,
-  AlertTriangle,
   History as HistoryIcon,
 } from "lucide-react";
+import { DeleteEvidenceModal, DiscardDraftModal } from "./HistoryConfirmModals";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { useLocale } from "@/components/lib/i18n";
 import { formatSkillLabel } from "@/components/coding/evidence-labels";
@@ -42,6 +42,11 @@ export function HistoryView() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDiscardSession, setConfirmDiscardSession] = useState<{
+    id: string;
+    title: string;
+    version: number;
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -120,6 +125,24 @@ export function HistoryView() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete evidence");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDiscardDraft = async (sessionId: string, version: number) => {
+    setBusyId(`discard:${sessionId}`);
+    setConfirmDiscardSession(null);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      await apiPost(`/api/sessions/${encodeURIComponent(sessionId)}/discard`, {
+        expectedVersion: version,
+      });
+      setStatusMsg("Unfinished draft discarded. FSRS review history preserved.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to discard draft");
     } finally {
       setBusyId(null);
     }
@@ -262,10 +285,18 @@ export function HistoryView() {
 
       {/* Sessions & Assessments */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-fg-primary">
-            {t("history.pastSessions")} ({data?.sessions.length ?? 0})
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-fg-primary">
+              {t("history.pastSessions")} ({data?.sessions.length ?? 0})
+            </h2>
+            {data && data.sessions.some((s) => s.session.stage !== "COMPLETED") ? (
+              <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-[10px] text-warn">
+                {data.sessions.filter((s) => s.session.stage !== "COMPLETED").length} unfinished draft
+                {data.sessions.filter((s) => s.session.stage !== "COMPLETED").length === 1 ? "" : "s"}
+              </span>
+            ) : null}
+          </div>
           <span className="font-mono text-[11px] text-fg-muted">
             {t("history.transfer")}:{" "}
             {data && data.transferMetric.assessedCount > 0 && data.transferMetric.passRate !== null
@@ -306,10 +337,36 @@ export function HistoryView() {
                       </span>
                     ) : null}
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <span className="font-mono text-[11px] text-fg-muted">
                       {formatShortDate(session.startedAt)}
                     </span>
+                    {session.stage !== "COMPLETED" ? (
+                      <>
+                        <Link
+                          href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
+                          className="rounded border border-accent/40 bg-accent/15 px-2 py-1 text-[11px] font-medium text-accent-hover hover:bg-accent/25"
+                        >
+                          Resume
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={busyId === `discard:${session.id}`}
+                          onClick={() =>
+                            setConfirmDiscardSession({
+                              id: session.id,
+                              title: card?.title ?? session.cardId,
+                              version: session.version,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded border border-warn/35 bg-warn/10 px-2 py-1 text-[11px] text-warn hover:bg-warn/20 disabled:opacity-50"
+                          title="Discard this unfinished draft"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Discard Draft
+                        </button>
+                      </>
+                    ) : null}
                     <button
                       type="button"
                       disabled={busyId === session.id}
@@ -348,46 +405,17 @@ export function HistoryView() {
         </div>
       </section>
 
-      {/* Confirm Raw Evidence Deletion Modal */}
-      {confirmDeleteId ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-xl border border-border-strong bg-surface p-5 space-y-4">
-            <div className="flex items-center gap-2 text-fail">
-              <AlertTriangle className="h-4 w-4" />
-              <h3 className="text-sm font-semibold">
-                {confirmDeleteId === "__ALL__"
-                  ? "Delete all raw evidence?"
-                  : "Delete raw evidence for this session?"}
-              </h3>
-            </div>
-            <p className="text-xs text-fg-secondary leading-relaxed">
-              This clears code and answer drafts, test results, messages and the cached
-              debrief. Saved grades are marked unverifiable. Your <strong className="text-fg-primary">FSRS review history
-              and scheduling intervals are preserved</strong>.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteId(null)}
-                className="rounded-md border border-border-strong bg-elevated px-3 py-1.5 text-xs text-fg-secondary hover:text-fg-primary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void handleDeleteEvidence(
-                    confirmDeleteId === "__ALL__" ? undefined : confirmDeleteId,
-                  )
-                }
-                className="rounded-md bg-fail px-3 py-1.5 text-xs font-semibold text-white hover:bg-fail/90"
-              >
-                Delete Evidence (Keep FSRS)
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <DiscardDraftModal
+        target={confirmDiscardSession}
+        onCancel={() => setConfirmDiscardSession(null)}
+        onConfirm={(id, version) => void handleDiscardDraft(id, version)}
+      />
+
+      <DeleteEvidenceModal
+        targetId={confirmDeleteId}
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={(sessionId) => void handleDeleteEvidence(sessionId)}
+      />
     </div>
   );
 }

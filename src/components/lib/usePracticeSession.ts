@@ -32,6 +32,7 @@ export function usePracticeSession(sessionId: string) {
   const [retry, setRetry] = useState<{ action: Action; fields: Record<string, unknown> } | null>(null);
   const active = useRef<AbortController | null>(null);
   const firstPaint = useRef<number | null>(null);
+  const autoEvaluatedRef = useRef<string | null>(null);
   useEffect(() => {
     if (task?.text && firstPaint.current === null) {
       firstPaint.current = performance.now();
@@ -66,6 +67,23 @@ export function usePracticeSession(sessionId: string) {
     const interval = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => clearInterval(interval);
   }, [stage]);
+
+  // Automatically trigger evaluation once when entering DEBRIEF with no debrief yet.
+  useEffect(() => {
+    if (
+      !data ||
+      data.session.stage !== "DEBRIEF" ||
+      data.debrief !== null ||
+      pending !== null ||
+      error !== null ||
+      autoEvaluatedRef.current === data.session.id
+    ) {
+      return;
+    }
+    autoEvaluatedRef.current = data.session.id;
+    void command("evaluate", { preferManual: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.session.id, data?.session.stage, data?.debrief, pending, error]);
 
   // One writer owns the session version. If edits arrive while saving, the
   // next checkpoint must use the version returned by the previous write.

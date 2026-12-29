@@ -21,7 +21,7 @@ import {
 } from "@/core/content/mastery";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { hot100 } from "@/core/hot100";
-import { cardTypeRoute } from "@/components/lib/ui-types";
+import { cardTypeRoute, type ActiveDraftSummary } from "@/components/lib/ui-types";
 import { ArenaCardItem } from "./ArenaCardItem";
 import { CardFilters } from "./CardFilters";
 import { QuickIntakeModal } from "./QuickIntakeModal";
@@ -51,6 +51,7 @@ export function ArenaCardPicker({
   const router = useRouter();
   const [cards, setCards] = useState<CardRecord[]>([]);
   const [masteryByCardId, setMasteryByCardId] = useState<Record<string, CardMasteryInfo>>({});
+  const [activeDrafts, setActiveDrafts] = useState<Record<string, ActiveDraftSummary>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
@@ -86,7 +87,9 @@ export function ArenaCardPicker({
       active = false;
     };
   }, [useSavedAssistDefault]);
+
   const [launchingId, setLaunchingId] = useState<string | null>(null);
+  const [discardingId, setDiscardingId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [intakeOpen, setIntakeOpen] = useState(false);
 
@@ -100,11 +103,13 @@ export function ArenaCardPicker({
             cards: CardRecord[];
             passedIds: string[];
             masteryByCardId?: Record<string, CardMasteryInfo>;
+            activeDraftsByCardId?: Record<string, ActiveDraftSummary>;
           }>(`/api/cards?type=${encodeURIComponent(type)}`),
         ),
       );
       const mergedCards = results.flatMap((r) => r.cards);
       const mergedMastery: Record<string, CardMasteryInfo> = {};
+      const mergedDrafts: Record<string, ActiveDraftSummary> = {};
       for (const res of results) {
         if (res.masteryByCardId) {
           Object.assign(mergedMastery, res.masteryByCardId);
@@ -113,8 +118,12 @@ export function ArenaCardPicker({
             mergedMastery[id] = { status: "mastered", passed: true };
           }
         }
+        if (res.activeDraftsByCardId) {
+          Object.assign(mergedDrafts, res.activeDraftsByCardId);
+        }
       }
       setMasteryByCardId(mergedMastery);
+      setActiveDrafts(mergedDrafts);
       setCards(
         mergedCards.sort(
           (a, b) =>
@@ -150,9 +159,19 @@ export function ArenaCardPicker({
     }
   };
 
-  const handleResumeDraft = (card: CardRecord, sessionId: string) => {
-    setLaunchingId(card.id);
-    router.push(cardTypeRoute(card.type, sessionId));
+  const handleDiscardDraft = async (cardId: string, draft: ActiveDraftSummary) => {
+    setDiscardingId(cardId);
+    setError(null);
+    try {
+      await apiPost(`/api/sessions/${encodeURIComponent(draft.sessionId)}/discard`, {
+        expectedVersion: draft.version,
+      });
+      await loadCards();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to discard draft");
+    } finally {
+      setDiscardingId(null);
+    }
   };
 
   const handleSync = async () => {
@@ -457,9 +476,11 @@ export function ArenaCardPicker({
               key={card.id}
               card={card}
               mastery={masteryByCardId[card.id] ?? DEFAULT_MASTERY}
+              activeDraft={activeDrafts[card.id]}
               launching={launchingId === card.id}
+              discarding={discardingId === card.id}
               onLaunch={(c) => void handleLaunch(c)}
-              onResumeDraft={handleResumeDraft}
+              onDiscardDraft={(id, d) => void handleDiscardDraft(id, d)}
             />
           ))}
         </div>

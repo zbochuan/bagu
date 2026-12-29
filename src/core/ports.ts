@@ -139,14 +139,17 @@ export interface FsrsRepository {
 
 export interface SessionRepository {
   countCompleted(): Promise<number>;
+  countCompletedSince(sinceIso: string): Promise<number>;
   passedCardIds(): Promise<string[]>;
   listIdsUpdatedThrough(cutoffIso: string): Promise<string[]>;
   findById(sessionId: string): Promise<SessionRecord | null>;
   findActive(): Promise<SessionRecord | null>;
+  listActive(): Promise<SessionRecord[]>;
   listRecent(limit?: number): Promise<SessionRecord[]>;
   listByCardId(cardId: string): Promise<SessionRecord[]>;
   insert(session: SessionRecord): Promise<void>;
   update(session: SessionRecord, expectedVersion: number): Promise<boolean>;
+  deleteIfIncomplete(sessionId: string): Promise<boolean>;
 }
 
 export interface ObservationRepository {
@@ -158,6 +161,7 @@ export interface ObservationRepository {
   ): Promise<ObservationRecord[]>;
   softDeleteBefore(cutoffIso: string): Promise<number>;
   softDeleteBySession(sessionId: string): Promise<number>;
+  deleteBySession(sessionId: string): Promise<number>;
 }
 
 export interface MessageRepository {
@@ -167,6 +171,7 @@ export interface MessageRepository {
     options?: { includeDeleted?: boolean },
   ): Promise<ExaminerMessageRecord[]>;
   softDeleteBySession(sessionId: string): Promise<number>;
+  deleteBySession(sessionId: string): Promise<number>;
 }
 
 export interface AssessmentRepository {

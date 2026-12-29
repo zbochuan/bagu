@@ -54,6 +54,7 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 | `/api/sessions/[id]/answer` | `POST` | Submit a theory response or follow-up explanation and stream examiner reply |
 | `/api/sessions/[id]/checkpoint` | `POST` | Persist debounced code/answer drafts, assist level, and elapsed seconds |
 | `/api/sessions/[id]/complete` | `POST` | Commit single-shot session completion, manual verdicts, and confirmed FSRS rating |
+| `/api/sessions/[id]/discard` | `POST` | Discard an incomplete session draft and its observations/messages without touching FSRS history |
 | `/api/sessions/[id]/evaluate` | `POST` | Run rubric evaluation (assistant or offline static fallback) with evidence checks |
 | `/api/sessions/[id]/give-up` | `POST` | Freeze the attempt, expose solution access, and enter Guided Review or Debrief |
 | `/api/sessions/[id]/hint` | `POST` | Request an Intuition, Key API, or Pseudocode hint and record observation |

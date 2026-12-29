@@ -344,6 +344,10 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
               userFinalRating={session.userFinalRating}
               evaluating={evaluating}
               completing={completing}
+              solutionExposed={session.solutionExposed}
+              completionSummary={data.completionSummary}
+              fallbackRoute="/bagu"
+              fallbackLabel="Browse Bagu Arena"
               weaknesses={data.weaknesses}
               drillMatches={data.drillMatches}
               knownSkillIds={data.knownSkillIds}

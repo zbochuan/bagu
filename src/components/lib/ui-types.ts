@@ -62,6 +62,41 @@ export interface CommandCenterData {
   };
 }
 
+export interface ActiveDraftSummary {
+  sessionId: string;
+  stage: string;
+  mode: SessionMode;
+  version: number;
+  updatedAt: string;
+  elapsedSeconds: number;
+  count: number;
+}
+
+export interface QueueProgress {
+  completedToday: number;
+  dueRemaining: number;
+  totalToday: number;
+}
+
+export interface NextDuePreview {
+  reviewItemId: string;
+  cardId: string;
+  cardTitle: string;
+  cardType: CardType;
+  prompt: string;
+  targetType: "card" | "skill_task";
+  isOverdue: boolean;
+}
+
+export interface CompletionSummary {
+  priorScheduledDays: number | null;
+  priorReps: number | null;
+  nextScheduledDays: number | null;
+  rating: FsrsRating | null;
+  queueProgress: QueueProgress | null;
+  nextDue: NextDuePreview | null;
+}
+
 export interface SessionDetailData {
   session: SessionRecord;
   card: CardRecord;
@@ -69,11 +104,13 @@ export interface SessionDetailData {
   reviewItem: ReviewItem | null;
   fsrsState: FsrsStateRecord | null;
   fsrsPreview: Record<FsrsRating, { scheduledDays: number; elapsedDays: number }> | null;
+  completionSummary: CompletionSummary | null;
   observations: ObservationRecord[];
   messages: ExaminerMessageRecord[];
   assessments: AssessmentRecord[];
   debrief: DebriefSummary | null;
   latestRun: RunnerResult | null;
+  latestRunObservationId: string | null;
   weaknesses: WeaknessItemRecord[];
   drillMatches: Record<string, { cardId: string; title: string; type: CardType }>;
   knownSkillIds: string[];

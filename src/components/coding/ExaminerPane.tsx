@@ -240,6 +240,12 @@ export function ExaminerPane({
             userFinalRating={session.userFinalRating}
             evaluating={evaluating}
             completing={completing}
+            latestRun={data.latestRun}
+            latestRunObservationId={data.latestRunObservationId}
+            solutionExposed={session.solutionExposed}
+            completionSummary={data.completionSummary}
+            fallbackRoute={isDrill ? "/drills" : "/coding"}
+            fallbackLabel={isDrill ? "Browse Drills" : "Browse Coding Arena"}
             weaknesses={data.weaknesses}
             drillMatches={data.drillMatches}
             knownSkillIds={data.knownSkillIds}

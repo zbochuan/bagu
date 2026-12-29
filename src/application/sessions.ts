@@ -16,6 +16,8 @@ import { ApplicationError } from "./errors";
 import type {
   BaguApplication,
   CheckpointDraftInput,
+  DiscardDraftInput,
+  DiscardDraftResult,
   GiveUpInput,
   GiveUpResult,
   PauseSessionInput,
@@ -28,7 +30,7 @@ import { type ApplicationContext, mapDomainError } from "./context";
 import { scopeSnapshotForReviewItem } from "./weakness-enrollment";
 
 export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
-  "startSession" | "checkpointDraft" | "recordObservation" | "giveUp" | "pauseSession" | "resumeSession"
+  "startSession" | "checkpointDraft" | "recordObservation" | "giveUp" | "pauseSession" | "resumeSession" | "discardDraft"
 > {
   const { repos, unitOfWork, clock, ids, requireSession, requireSnapshot, saveUpdatedSession } = deps;
 
@@ -354,6 +356,59 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
           };
           await saveUpdatedSession(nextSession, current.version, txRepos);
           return nextSession;
+        });
+      } catch (err) {
+        mapDomainError(err);
+      }
+    },
+
+    async discardDraft(input: DiscardDraftInput): Promise<DiscardDraftResult> {
+      try {
+        return await unitOfWork.runInTransaction(async (txRepos) => {
+          const current = await requireSession(input.sessionId, txRepos);
+          if (current.stage === "COMPLETED") {
+            throw new ApplicationError(
+              "INVALID_TRANSITION",
+              `Cannot discard completed session "${current.id}".`,
+            );
+          }
+          validateCommandGuard({
+            session: current,
+            expectedVersion: input.expectedVersion,
+          });
+          if (current.reviewItemId) {
+            const log = await txRepos.fsrs.findLogBySessionAndItem(
+              current.id,
+              current.reviewItemId,
+            );
+            if (log) {
+              throw new ApplicationError(
+                "CONFLICT",
+                `Session "${current.id}" already has an FSRS review log and cannot be discarded.`,
+              );
+            }
+          }
+          const existingAssessments = await txRepos.assessments.listBySessionId(current.id);
+          if (existingAssessments.length > 0) {
+            throw new ApplicationError(
+              "CONFLICT",
+              `Session "${current.id}" has saved assessments and cannot be discarded.`,
+            );
+          }
+          await txRepos.messages.deleteBySession(current.id);
+          await txRepos.observations.deleteBySession(current.id);
+          const deleted = await txRepos.sessions.deleteIfIncomplete(current.id);
+          if (!deleted) {
+            throw new ApplicationError(
+              "CONFLICT",
+              `Could not discard session "${current.id}".`,
+            );
+          }
+          return {
+            sessionId: current.id,
+            cardId: current.cardId,
+            discarded: true,
+          };
         });
       } catch (err) {
         mapDomainError(err);
