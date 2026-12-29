@@ -456,14 +456,16 @@ export function SettingsView() {
         </div>
       </section>
 
-      <div className="flex items-center justify-between gap-4 text-xs text-fg-secondary">
-        <button type="button" disabled={syncing} onClick={handleSync} className="inline-flex items-center gap-2 hover:text-fg-primary">
+      <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-4 text-xs text-fg-secondary">
+        <button
+          type="button"
+          disabled={syncing}
+          onClick={handleSync}
+          className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-1.5 font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
+        >
           <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> {t("settings.syncContent")}
         </button>
-        <button type="button" onClick={handleSave} disabled={saving}
-          className="rounded-md bg-accent px-4 py-2 font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50">
-          {t("settings.saveChanges")}
-        </button>
+
       </div>
     </div>
   );

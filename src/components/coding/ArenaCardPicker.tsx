@@ -25,6 +25,7 @@ import { cardTypeRoute, type ActiveDraftSummary } from "@/components/lib/ui-type
 import { ArenaCardItem } from "./ArenaCardItem";
 import { CardFilters } from "./CardFilters";
 import { QuickIntakeModal } from "./QuickIntakeModal";
+import { resolveLaunchAssistLevel } from "./editor-preferences";
 import { TopicRoadmap } from "./TopicRoadmap";
 
 export interface ArenaCardPickerProps {
@@ -70,22 +71,16 @@ export function ArenaCardPicker({
   const [mode, setMode] = useState<SessionMode>("practice");
   const [strictness, setStrictness] = useState<Strictness>("standard");
   const [assistLevel, setAssistLevel] = useState<AssistLevel>(defaultAssistLevel);
+  const [settingsLoaded, setSettingsLoaded] = useState(!useSavedAssistDefault);
   const userPickedAssistRef = useRef(false);
-
   useEffect(() => {
     if (!useSavedAssistDefault) return;
     let active = true;
     apiGet<AppSettingsRecord>("/api/settings")
-      .then((settings) => {
-        if (!active || userPickedAssistRef.current) return;
-        setAssistLevel(settings.defaultAssistLevel);
-      })
-      .catch(() => {
-        // keep page default when settings cannot be loaded
-      });
-    return () => {
-      active = false;
-    };
+      .then((settings) => { if (active && !userPickedAssistRef.current) setAssistLevel(settings.defaultAssistLevel); })
+      .catch(() => {})
+      .finally(() => { if (active) setSettingsLoaded(true); });
+    return () => { active = false; };
   }, [useSavedAssistDefault]);
 
   const [launchingId, setLaunchingId] = useState<string | null>(null);
@@ -146,11 +141,11 @@ export function ArenaCardPicker({
     setLaunchingId(card.id);
     setError(null);
     try {
+      const launchAssistLevel = resolveLaunchAssistLevel({
+        useSavedAssistDefault, settingsLoaded, userPickedAssist: userPickedAssistRef.current, selectedAssist: assistLevel,
+      });
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
-        cardId: card.id,
-        mode,
-        strictness,
-        assistLevel,
+        cardId: card.id, mode, strictness, ...(launchAssistLevel ? { assistLevel: launchAssistLevel } : {}),
       });
       router.push(cardTypeRoute(card.type, res.session.id));
     } catch (err) {

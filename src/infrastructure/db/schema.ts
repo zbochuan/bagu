@@ -343,7 +343,7 @@ export const appSettings = sqliteTable("app_settings", {
   retentionDays: integer("retention_days").notNull().default(180),
   activeProviderId: text("active_provider_id"),
   providersJson: text("providers_json").notNull().default("[]"),
-  vimEnabled: integer("vim_enabled", { mode: "boolean" }).notNull().default(true),
+  vimEnabled: integer("vim_enabled", { mode: "boolean" }).notNull().default(false),
   updatedAt: text("updated_at").notNull(),
 });
 
