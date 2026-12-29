@@ -375,7 +375,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
                 Ready to test unassisted recall?
               </div>
               <p className="text-xs text-fg-secondary">
-                Starts a fresh Practice session for this card with the reference answer, outline, and checklist hidden (合上参考 · 开始盲测检验).
+                Starts a fresh Practice session for this card with the reference answer, outline, and checklist hidden.
               </p>
             </div>
             <button

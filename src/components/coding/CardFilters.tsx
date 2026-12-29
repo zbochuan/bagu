@@ -4,7 +4,9 @@ import React from "react";
 import { Search, X } from "lucide-react";
 import type { CardType, Difficulty } from "@/core/contracts";
 import type { CardMasteryStatus, TopicGroupSummary } from "@/core/content/mastery";
-import { formatCardTypeLabel } from "@/components/lib/ui-types";
+import { formatHot100Topic } from "@/core/hot100";
+import { useLocale } from "@/components/lib/i18n";
+import { formatCardTypeLabel, formatDomainLabel } from "@/components/lib/ui-types";
 
 export interface CardFiltersProps {
   topics: TopicGroupSummary[];
@@ -61,6 +63,7 @@ export function CardFilters({
   onClear,
   searchPlaceholder,
 }: CardFiltersProps) {
+  const { locale } = useLocale();
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2.5 text-xs text-fg-secondary">
@@ -101,7 +104,7 @@ export function CardFilters({
             <option value="">All topics</option>
             {topics.map((t) => (
               <option key={t.key} value={t.key}>
-                {t.label} ({t.masteredCount}/{t.cardCount})
+                {formatHot100Topic(t.label, locale)} ({t.masteredCount}/{t.cardCount})
               </option>
             ))}
           </select>
@@ -117,7 +120,7 @@ export function CardFilters({
             <option value="">All domains</option>
             {domains.map((d) => (
               <option key={d} value={d}>
-                {d}
+                {formatDomainLabel(d)}
               </option>
             ))}
           </select>

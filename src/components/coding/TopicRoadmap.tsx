@@ -2,6 +2,8 @@
 
 import React from "react";
 import type { TopicGroupSummary } from "@/core/content/mastery";
+import { formatHot100Topic } from "@/core/hot100";
+import { useLocale } from "@/components/lib/i18n";
 import { AlertTriangle, Clock } from "lucide-react";
 
 export interface TopicRoadmapProps {
@@ -17,6 +19,7 @@ export function TopicRoadmap({
   onSelectTopic,
   title = "Topic Roadmap",
 }: TopicRoadmapProps) {
+  const { locale } = useLocale();
   if (groups.length === 0) return null;
 
   const totalCards = groups.reduce((sum, g) => sum + g.cardCount, 0);
@@ -64,7 +67,7 @@ export function TopicRoadmap({
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-xs font-medium text-fg-primary leading-tight">
-                  {group.label}
+                  {formatHot100Topic(group.label, locale)}
                 </span>
                 <span className="shrink-0 font-mono text-[11px] text-fg-secondary">
                   {group.masteredCount}/{group.cardCount}

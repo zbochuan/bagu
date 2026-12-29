@@ -113,3 +113,28 @@ const entries: [string, number, string, string, string][] = [
 export const hot100 = new Map<string, HotProblem>(
   entries.map(([id, number, topic, title, slug], order) => [id, { number, topic, title, slug, order }]),
 );
+
+export const HOT100_TOPIC_EN: Record<string, string> = {
+  "哈希": "Hashing",
+  "双指针": "Two Pointers",
+  "滑动窗口": "Sliding Window",
+  "子串": "Substrings",
+  "普通数组": "Arrays",
+  "矩阵": "Matrix",
+  "链表": "Linked Lists",
+  "二叉树": "Binary Trees",
+  "图论": "Graphs",
+  "回溯": "Backtracking",
+  "二分查找": "Binary Search",
+  "栈": "Stacks",
+  "堆": "Heaps",
+  "贪心算法": "Greedy",
+  "动态规划": "Dynamic Programming",
+  "多维动态规划": "Multi-D DP",
+  "技巧": "Tricks & Bitwise",
+};
+
+export function formatHot100Topic(topic: string, locale: "en" | "zh" = "en"): string {
+  if (locale === "zh") return topic;
+  return HOT100_TOPIC_EN[topic] ?? topic;
+}

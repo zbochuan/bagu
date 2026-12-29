@@ -87,7 +87,7 @@ export function DebriefRedoBanner({
           Strike while it&apos;s fresh — lock in the fix
         </div>
         <p className="text-[11px] text-fg-secondary">
-          Opens a linked Practice retry with reference answers hidden again (遮住答案 · 趁热重来).
+          Opens a linked Practice retry with reference answers hidden again.
         </p>
       </div>
       <button
