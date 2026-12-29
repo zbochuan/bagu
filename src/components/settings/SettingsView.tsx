@@ -24,6 +24,7 @@ import { SubscriptionConnection } from "./SubscriptionConnection";
 import { subscriptions, isSubscription } from "@/core/subscriptions";
 import { BackupPanel } from "./BackupPanel";
 import { DataMaintenancePanel } from "./DataMaintenancePanel";
+import { AssistLevelMeta } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
@@ -417,10 +418,15 @@ export function SettingsView() {
             }
             className="w-full rounded border border-border-subtle bg-canvas px-2.5 py-1.5 text-xs text-fg-primary"
           >
-            <option value="L1">L1 Rehab</option>
-            <option value="L2">L2 OA</option>
-            <option value="L3">L3 Bare</option>
+            {(["L1", "L2", "L3"] as const).map((lvl) => (
+              <option key={lvl} value={lvl}>
+                {AssistLevelMeta(lvl).label}
+              </option>
+            ))}
           </select>
+          <p className="mt-1 text-xs text-fg-muted">
+            {AssistLevelMeta(settings.defaultAssistLevel).description}
+          </p>
         </div>
 
         <div>

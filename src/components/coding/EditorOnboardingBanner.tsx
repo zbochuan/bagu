@@ -102,7 +102,7 @@ export function EditorOnboardingBanner({
                       : "text-fg-muted hover:text-fg-primary border border-transparent"
                   }`}
                 >
-                  {lvl}
+                  {meta.label}
                 </button>
               );
             })}
@@ -119,6 +119,9 @@ export function EditorOnboardingBanner({
           Save Preference
         </button>
       </div>
+      <p className="text-xs text-fg-muted">
+        {AssistLevelMeta(selectedAssist).description}
+      </p>
     </div>
   );
 }
