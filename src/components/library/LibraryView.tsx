@@ -114,7 +114,7 @@ export function LibraryView() {
         subtitle={activeTab.subtitle}
         cardTypes={activeTab.cardTypes}
         defaultAssistLevel="L2"
-        useSavedAssistDefault
+        useSavedAssistDefault={activeTab.showAssistPicker}
         showAssistPicker={activeTab.showAssistPicker}
         showStrictnessPicker={activeTab.showStrictnessPicker}
       />

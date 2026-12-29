@@ -35,6 +35,7 @@ export interface ArenaCardPickerProps {
   useSavedAssistDefault?: boolean;
   showAssistPicker?: boolean;
   showStrictnessPicker?: boolean;
+  roadmapTitle?: string;
 }
 
 const DEFAULT_MASTERY: CardMasteryInfo = { status: "unpracticed", passed: false };
@@ -47,6 +48,7 @@ export function ArenaCardPicker({
   useSavedAssistDefault = false,
   showAssistPicker = true,
   showStrictnessPicker = false,
+  roadmapTitle,
 }: ArenaCardPickerProps) {
   const router = useRouter();
   const [cards, setCards] = useState<CardRecord[]>([]);
@@ -56,9 +58,11 @@ export function ArenaCardPicker({
   const [error, setError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  const coding = cardTypes.includes("leetcode");
+  const isMixedCoding = cardTypes.includes("leetcode") && cardTypes.includes("ai_coding");
+  const isAiCodingOnly = cardTypes.length === 1 && cardTypes[0] === "ai_coding";
+  const isLeetcodeOnly = cardTypes.length === 1 && cardTypes[0] === "leetcode";
   const isBagu = cardTypes.includes("bagu");
-  const [track, setTrack] = useState<TrackFilter>(coding ? "ai_coding" : "all");
+  const [track, setTrack] = useState<TrackFilter>(isMixedCoding ? "ai_coding" : "all");
   const [topicKey, setTopicKey] = useState("");
   const [domain, setDomain] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty | "">("");
@@ -189,10 +193,10 @@ export function ArenaCardPicker({
   };
 
   const trackScopedCards = useMemo(() => {
-    if (!coding || track === "all") return cards;
+    if (!isMixedCoding || track === "all") return cards;
     if (track === "hot100") return cards.filter((c) => hot100.has(c.id));
     return cards.filter((c) => c.type === "ai_coding");
-  }, [cards, coding, track]);
+  }, [cards, isMixedCoding, track]);
 
   const topicGroups = useMemo(
     () => buildTopicGroups(trackScopedCards, masteryByCardId),
@@ -205,30 +209,10 @@ export function ArenaCardPicker({
   );
 
   const filtered = useMemo(
-    () =>
-      filterCards(cards, masteryByCardId, {
-        track: coding ? track : "all",
-        topicKey,
-        domain,
-        difficulty,
-        mastery,
-        cardType: cardTypeFilter,
-        maxMinutes,
-        search,
-      }),
-    [
-      cards,
-      masteryByCardId,
-      coding,
-      track,
-      topicKey,
-      domain,
-      difficulty,
-      mastery,
-      cardTypeFilter,
-      maxMinutes,
-      search,
-    ],
+    () => filterCards(cards, masteryByCardId, {
+      track: isMixedCoding ? track : "all", topicKey, domain, difficulty, mastery, cardType: cardTypeFilter, maxMinutes, search,
+    }),
+    [cards, masteryByCardId, isMixedCoding, track, topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search],
   );
 
   const clearFilters = () => {
@@ -345,7 +329,7 @@ export function ArenaCardPicker({
         </div>
       </div>
 
-      {coding ? (
+      {isMixedCoding ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {(
             [
@@ -395,15 +379,12 @@ export function ArenaCardPicker({
           selectedTopicKey={topicKey}
           onSelectTopic={setTopicKey}
           title={
-            coding
-              ? track === "hot100"
-                ? "Hot 100 Algorithm Roadmap"
-                : track === "ai_coding"
-                  ? "AI Coding Roadmap"
-                  : "Combined Roadmap"
-              : isBagu
-                ? "Bagu Domain Roadmap"
-                : "Drill Roadmap"
+            roadmapTitle ??
+            (isMixedCoding
+              ? track === "hot100" ? "Hot 100 Algorithm Roadmap" : track === "ai_coding" ? "AI Coding Roadmap" : "Combined Roadmap"
+              : isLeetcodeOnly ? "Hot 100 Algorithm Roadmap"
+                : isAiCodingOnly ? "AI Coding Roadmap"
+                  : isBagu ? "Bagu Domain Roadmap" : "Drill Roadmap")
           }
         />
       ) : null}
@@ -430,7 +411,7 @@ export function ArenaCardPicker({
         hasActiveFilters={hasActiveFilters}
         onClear={clearFilters}
         searchPlaceholder={
-          coding
+          isMixedCoding || isLeetcodeOnly
             ? "Search by title, #number, skill, or tag..."
             : "Search by title, card ID, skill, or tag..."
         }
@@ -452,7 +433,7 @@ export function ArenaCardPicker({
               className="text-xs text-accent-cyan hover:underline"
               onClick={() => {
                 clearFilters();
-                if (coding) setTrack("all");
+                if (isMixedCoding) setTrack("all");
               }}
             >
               Clear filters
