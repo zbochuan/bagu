@@ -28,7 +28,14 @@ import {
 import { CardTypeBadge, DifficultyBadge } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
+import {
+  readSavedPlanBudget,
+  saveActivePlanQueue,
+  savePlanBudget,
+} from "@/components/lib/daily-plan-queue";
+import { DEFAULT_DAILY_PLAN_MINUTES, type DailyPlanTask } from "@/core/scheduling";
 
+import { DailyPlanCard } from "./DailyPlanCard";
 import { PracticeHistory } from "./PracticeHistory";
 export function CommandCenterView() {
   const router = useRouter();
@@ -42,12 +49,22 @@ export function CommandCenterView() {
   const [modeMap, setModeMap] = useState<Record<string, SessionMode>>({});
   const [starterMode, setStarterMode] = useState<SessionMode>("practice");
   const [launchingKey, setLaunchingKey] = useState<string | null>(null);
+  const [planBudget, setPlanBudget] = useState<number>(DEFAULT_DAILY_PLAN_MINUTES);
+  const [excludedPlanIds, setExcludedPlanIds] = useState<string[]>([]);
+  const [budgetHydrated, setBudgetHydrated] = useState(false);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    setPlanBudget(readSavedPlanBudget());
+    setBudgetHydrated(true);
+  }, []);
+
+  const load = useCallback(async (budget = planBudget, excluded = excludedPlanIds) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiGet<CommandCenterData>("/api/command-center");
+      const qs = new URLSearchParams({ budgetMinutes: String(budget) });
+      if (excluded.length > 0) qs.set("exclude", excluded.join(","));
+      const res = await apiGet<CommandCenterData>(`/api/command-center?${qs.toString()}`);
       setData(res);
       if (res.privacyPolicy) {
         setPrivacyPolicy(res.privacyPolicy);
@@ -57,11 +74,12 @@ export function CommandCenterView() {
     } finally {
       setLoading(false);
     }
-  }, [setPrivacyPolicy]);
+  }, [setPrivacyPolicy, planBudget, excludedPlanIds]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!budgetHydrated) return;
+    void load(planBudget, excludedPlanIds);
+  }, [budgetHydrated, load, planBudget, excludedPlanIds]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -107,6 +125,29 @@ export function CommandCenterView() {
       setError(err instanceof Error ? err.message : "Failed to start session");
       setLaunchingKey(null);
     }
+  };
+
+  const handleSelectBudget = (minutes: number) => {
+    savePlanBudget(minutes);
+    setPlanBudget(minutes);
+  };
+
+  const handleExcludePlanTask = (taskId: string) => {
+    setExcludedPlanIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
+  };
+
+  const handleStartPlan = async (tasks: readonly DailyPlanTask[]) => {
+    const first = tasks[0];
+    if (!first) return;
+    saveActivePlanQueue(tasks);
+    await handleLaunch(first.card.id, first.card.type, "practice", first.reviewItemId, "daily-plan");
+  };
+
+  const handleStartPlanTask = async (task: DailyPlanTask) => {
+    const tasks = data?.dailyPlan.tasks ?? [task];
+    const reordered = [task, ...tasks.filter((t) => t.id !== task.id)];
+    saveActivePlanQueue(reordered);
+    await handleLaunch(task.card.id, task.card.type, "practice", task.reviewItemId, task.id);
   };
 
   if (loading && !data) {
@@ -197,6 +238,24 @@ export function CommandCenterView() {
             {t("cc.resumeDraft")}
           </Link>
         </div>
+      ) : null}
+
+      {/* Daily Plan (ADR-0010 §2.4: no interview date required) */}
+      {data?.dailyPlan ? (
+        <DailyPlanCard
+          plan={data.dailyPlan}
+          budgetMinutes={planBudget}
+          hasActiveDraft={Boolean(data.activeSession)}
+          excludedCount={excludedPlanIds.length}
+          loading={loading}
+          launching={launchingKey !== null}
+          onSelectBudget={handleSelectBudget}
+          onSwapTask={handleExcludePlanTask}
+          onDeferTask={handleExcludePlanTask}
+          onResetExcluded={() => setExcludedPlanIds([])}
+          onStartPlan={(tasks) => void handleStartPlan(tasks)}
+          onStartSingle={(task) => void handleStartPlanTask(task)}
+        />
       ) : null}
 
       {/* Stats Strip */}

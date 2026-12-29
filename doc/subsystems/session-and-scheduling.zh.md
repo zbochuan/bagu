@@ -7,7 +7,7 @@
 ## 1. 归属源码范围
 
 - **核心契约与端口**：`src/core/contracts/common.ts`、`src/core/contracts/session.ts`、`src/core/contracts/backup.ts`、`src/core/ports.ts`
-- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/session/redo.ts`、`src/core/scheduling/policy.ts`、`src/core/cram.ts`
+- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/session/redo.ts`、`src/core/scheduling/policy.ts`、`src/core/scheduling/daily-plan.ts`、`src/core/cram.ts`
 - **应用编排服务**：`src/application/sessions.ts`、`src/application/execution.ts`、`src/application/completion.ts`、`src/application/queries.ts`、`src/application/weakness-enrollment.ts`、`src/application/workspace.ts`、`src/application/container.ts`
 - **SQLite 与 FSRS 适配器**：`src/infrastructure/db/schema.ts`、`src/infrastructure/db/client.ts`、`src/infrastructure/db/repositories/unit-of-work.ts`、`src/infrastructure/db/repositories/takeaway-repository.ts`、`src/infrastructure/db/repositories/backup.ts`、`src/infrastructure/fsrs/ts-fsrs-adapter.ts`
 - **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/sessions/[id]/discard/route.ts`、`src/app/api/sessions/[id]/scratchpad/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/takeaways/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`、`src/app/api/weaknesses/enroll/route.ts`

@@ -3,13 +3,14 @@ import type { AssessmentRecord } from "@/core/contracts";
 import { canRevealSolution, computeCrashRecoveryState } from "@/core/session";
 import { computeTransferMetric, type TransferCheckRecord } from "@/core/assessment";
 import { buildCramSheet } from "@/core/cram";
-import { orderDueQueue, selectStarterExercise } from "@/core/scheduling";
+import { buildDailyPlan, orderDueQueue, selectStarterExercise } from "@/core/scheduling";
 import type { RepositoryBundle } from "@/core/ports";
 import { ApplicationError } from "./errors";
 import type {
   BaguApplication,
   CardDetailData,
   CommandCenterData,
+  CommandCenterOptions,
   HistoryData,
   SessionDetailData,
 } from "./types";
@@ -73,7 +74,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
   return {
     passedCardIds: () => repos.sessions.passedCardIds(),
     listActiveDrafts: () => repos.sessions.listActive(),
-    async getCommandCenter(): Promise<CommandCenterData> {
+    async getCommandCenter(options?: CommandCenterOptions): Promise<CommandCenterData> {
       const nowIso = clock.nowIso();
       const [
         passedIds,
@@ -126,10 +127,20 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       const starterExercise =
         dueQueue.length === 0 ? selectStarterExercise(allCards, passedIds) : null;
 
+      const dailyPlan = buildDailyPlan({
+        budgetMinutes: options?.budgetMinutes,
+        dueQueue,
+        weaknesses,
+        cards: allCards,
+        passedIds,
+        deferredIds: options?.excludeIds,
+      });
+
       return {
         activeSession,
         dueQueue,
         starterExercise,
+        dailyPlan,
         recentSessions: recentSessionsRaw.map((s) => ({
           session: s,
           cardTitle: cardById.get(s.cardId)?.title ?? s.cardId,

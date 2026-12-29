@@ -7,7 +7,7 @@ The **session-and-scheduling** subsystem governs attempt state transitions, opti
 ## 1. Owned Source Scope
 
 - **Core Contracts & Ports**: `src/core/contracts/common.ts`, `src/core/contracts/session.ts`, `src/core/contracts/backup.ts`, `src/core/ports.ts`
-- **Domain Engines**: `src/core/session/fsm.ts`, `src/core/session/bagu-prompt.ts`, `src/core/session/redo.ts`, `src/core/scheduling/policy.ts`, `src/core/cram.ts`
+- **Domain Engines**: `src/core/session/fsm.ts`, `src/core/session/bagu-prompt.ts`, `src/core/session/redo.ts`, `src/core/scheduling/policy.ts`, `src/core/scheduling/daily-plan.ts`, `src/core/cram.ts`
 - **Application Services**: `src/application/sessions.ts`, `src/application/execution.ts`, `src/application/completion.ts`, `src/application/queries.ts`, `src/application/weakness-enrollment.ts`, `src/application/workspace.ts`, `src/application/container.ts`
 - **SQLite & FSRS Adapters**: `src/infrastructure/db/schema.ts`, `src/infrastructure/db/client.ts`, `src/infrastructure/db/repositories/unit-of-work.ts`, `src/infrastructure/db/repositories/takeaway-repository.ts`, `src/infrastructure/db/repositories/backup.ts`, `src/infrastructure/fsrs/ts-fsrs-adapter.ts`
 - **BFF Endpoints**: `src/app/api/sessions/route.ts`, `src/app/api/sessions/[id]/discard/route.ts`, `src/app/api/sessions/[id]/scratchpad/route.ts`, `src/app/api/command-center/route.ts`, `src/app/api/history/route.ts`, `src/app/api/takeaways/route.ts`, `src/app/api/export/route.ts`, `src/app/api/import/route.ts`, `src/app/api/evidence/delete/route.ts`, `src/app/api/weaknesses/[id]/route.ts`, `src/app/api/weaknesses/enroll/route.ts`

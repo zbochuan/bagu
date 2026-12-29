@@ -378,6 +378,7 @@ export function DebriefPanel({
       {isCompleted ? (
         <CompletionCard
           completionSummary={completionSummary}
+          completedCardId={cardId}
           weaknessTransitions={debrief?.weaknessTransitions}
           weaknesses={weaknesses}
           fallbackRoute={fallbackRoute}

@@ -22,6 +22,7 @@ import type {
   WeaknessItemRecord,
 } from "@/core/contracts";
 import type { CramSheetData } from "@/core/cram";
+import type { DailyPlanResult } from "@/core/scheduling";
 
 export interface DueQueueEntry {
   reviewItem: ReviewItem;
@@ -48,6 +49,7 @@ export interface CommandCenterData {
   } | null;
   dueQueue: DueQueueEntry[];
   starterCard: CardRecord | null;
+  dailyPlan: DailyPlanResult;
   recentSessions: Array<{
     session: SessionRecord;
     card: CardRecord | null;
