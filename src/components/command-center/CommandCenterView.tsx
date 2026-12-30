@@ -1,449 +1,318 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  Clock,
-  Layers,
-  Loader2,
-  Play,
-  RefreshCw,
-  Target,
-} from "lucide-react";
-import { formatHot100Topic, hot100 } from "@/core/hot100";
-import type { SessionMode } from "@/core/contracts";
+import { StarterCardPanel } from "./StarterCardPanel";
 import { apiGet, apiPost } from "@/components/lib/api-client";
-import {
-  cardTypeRoute,
-  formatDomainLabel,
-  formatRelativeDue,
-  formatShortDate,
-  formatStageLabel,
-  type CommandCenterData,
-} from "@/components/lib/ui-types";
-import { CardTypeBadge, DifficultyBadge } from "@/components/ui/Badges";
+import { cardTypeRoute, type CommandCenterData } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
+  readActivePlanState,
+  readDeferred,
+  saveDeferred,
   readSavedPlanBudget,
   saveActivePlanSession,
   savePlanBudget,
 } from "@/components/lib/daily-plan-queue";
-import { DEFAULT_DAILY_PLAN_MINUTES, type DailyPlanTask } from "@/core/scheduling";
-
+import type { DailyPlanTask } from "@/core/scheduling";
+import type { CardRecord, SessionMode } from "@/core/contracts";
 import { DailyPlanCard } from "./DailyPlanCard";
 import { PracticeHistory } from "./PracticeHistory";
-import { StarterCardPanel } from "./StarterCardPanel";
+
+function getPlan(minutes: number, ids: string[], signal?: AbortSignal) {
+  const params = new URLSearchParams({ budgetMinutes: String(minutes), exclude: ids.join(",") });
+  return apiGet<CommandCenterData>("/api/command-center?" + params, signal);
+}
+
 export function CommandCenterView() {
   const router = useRouter();
   const { setPrivacyPolicy } = usePrivacyPolicy();
   const { locale, t } = useLocale();
-  const [data, setData] = useState<CommandCenterData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const [modeMap, setModeMap] = useState<Record<string, SessionMode>>({});
-  const [starterMode, setStarterMode] = useState<SessionMode>("practice");
-  const [launchingKey, setLaunchingKey] = useState<string | null>(null);
-  const [planBudget, setPlanBudget] = useState<number>(DEFAULT_DAILY_PLAN_MINUTES);
-  const [excludedPlanIds, setExcludedPlanIds] = useState<string[]>([]);
-  const [budgetHydrated, setBudgetHydrated] = useState(false);
+  const zh = locale === "zh";
+  const [data, setData] = useState<CommandCenterData>();
+  const [options, setOptions] = useState<{ budget: number; deferred: string[] }>();
+  const [busy, setBusy] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [finished, setFinished] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const launching = useRef(false);
 
   useEffect(() => {
-    setPlanBudget(readSavedPlanBudget());
-    setBudgetHydrated(true);
+    let day = new Date().toDateString();
+    function restore() {
+      day = new Date().toDateString();
+      setFinished(readActivePlanState()?.completedDay === day);
+      setOptions({ budget: readSavedPlanBudget(), deferred: readDeferred() });
+    }
+    restore();
+    const checkDay = () => {
+      if (day !== new Date().toDateString()) restore();
+    };
+    const timer = setInterval(checkDay, 15000);
+    window.addEventListener("focus", checkDay);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", checkDay);
+    };
   }, []);
 
-  const load = useCallback(async (budget = planBudget, excluded = excludedPlanIds) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const qs = new URLSearchParams({ budgetMinutes: String(budget) });
-      if (excluded.length > 0) qs.set("exclude", excluded.join(","));
-      const res = await apiGet<CommandCenterData>(`/api/command-center?${qs.toString()}`);
-      setData(res);
-      if (res.privacyPolicy) {
-        setPrivacyPolicy(res.privacyPolicy);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load Command Center");
-    } finally {
-      setLoading(false);
-    }
-  }, [setPrivacyPolicy, planBudget, excludedPlanIds]);
-
   useEffect(() => {
-    if (!budgetHydrated) return;
-    void load(planBudget, excludedPlanIds);
-  }, [budgetHydrated, load, planBudget, excludedPlanIds]);
+    if (!options) return;
+    const controller = new AbortController();
+    setBusy(true);
+    setFailed(false);
+    getPlan(options.budget, options.deferred, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setData(result);
+        setPrivacyPolicy(result.privacyPolicy);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false);
+      });
+    return () => controller.abort();
+  }, [options, setPrivacyPolicy]);
 
-  const handleSync = async () => {
-    setSyncing(true);
-    setSyncMessage(null);
-    setError(null);
-    try {
-      const report = await apiPost<{
-        added: number;
-        updated: number;
-        moved: number;
-        archived: number;
-        restored: number;
-        unchanged: number;
-      }>("/api/sync", {});
-      setSyncMessage(
-        `Synced: +${report.added} added, ${report.updated} updated, ${report.unchanged} unchanged`,
-      );
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
-    } finally {
-      setSyncing(false);
-    }
-  };
-
-  const handleLaunch = async (
-    cardId: string,
-    cardType: CommandCenterData["dueQueue"][number]["card"]["type"],
-    mode: SessionMode,
-    reviewItemId?: string,
-    key = cardId,
-    planContext?: { tasks: readonly DailyPlanTask[]; launchedStepId: string },
-  ) => {
-    setLaunchingKey(key);
-    setError(null);
-    try {
-      const res = await apiPost<{ session: { id: string } }>("/api/sessions", { cardId, mode, reviewItemId });
-      if (planContext) saveActivePlanSession(planContext.tasks, planContext.launchedStepId, res.session.id);
-      router.push(cardTypeRoute(cardType, res.session.id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start session");
-      setLaunchingKey(null);
-    }
-  };
-
-  const handleSelectBudget = (minutes: number) => {
-    savePlanBudget(minutes);
-    setPlanBudget(minutes);
-  };
-
-  const handleExcludePlanTask = (taskId: string) => {
-    setExcludedPlanIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
-  };
-
-  const handleStartPlan = async (tasks: readonly DailyPlanTask[]) => {
-    const first = tasks[0];
-    if (!first) return;
-    await handleLaunch(first.card.id, first.card.type, "practice", first.reviewItemId, "daily-plan", { tasks, launchedStepId: first.id });
-  };
-  const handleStartPlanTask = async (task: DailyPlanTask) => {
-    const tasks = data?.dailyPlan.tasks ?? [task];
-    const reordered = [task, ...tasks.filter((t) => t.id !== task.id)];
-    await handleLaunch(task.card.id, task.card.type, "practice", task.reviewItemId, task.id, { tasks: reordered, launchedStepId: task.id });
-  };
-
-  if (loading && !data) {
+  if (failed && options)
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
-        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-        Loading Command Center...
+      <div role="alert" className="desk">
+        Could not load your plan.{" "}
+        <button className="action" onClick={() => setOptions({ ...options })}>
+          Retry
+        </button>
       </div>
     );
+  if (!options || !data)
+    return (
+      <div role="status" className="desk">
+        Loading…
+      </div>
+    );
+  const { activeSession: active, dailyPlan: plan, starterCard, stats } = data;
+  const starter =
+    !finished &&
+    !active &&
+    !data.dueQueue.length &&
+    !stats.totalCompletedSessions &&
+    starterCard &&
+    !options.deferred.includes(starterCard.id)
+      ? starterCard
+      : null;
+  const featured = active?.card ?? starter;
+  const prioritizeDue = !featured && !finished && !plan.tasks.length && !options.deferred.length;
+
+  async function launch(
+    card: CardRecord,
+    mode: SessionMode,
+    task?: DailyPlanTask,
+    fresh = false,
+    reviewItemId = task?.reviewItemId,
+  ) {
+    if (launching.current || busy) return;
+    launching.current = true;
+    setBusy(true);
+    setNotice("");
+    try {
+      const { session } = await apiPost<{ session: { id: string } }>("/api/sessions", {
+        cardId: card.id,
+        mode,
+        reviewItemId,
+        reuseDraft: !fresh,
+      });
+      if (task) saveActivePlanSession(plan.tasks, task.id, session.id);
+      router.push(cardTypeRoute(card.type, session.id));
+    } catch {
+      launching.current = false;
+      setBusy(false);
+      setNotice(zh ? "无法打开练习，请重试。" : "Could not open this exercise. Please retry.");
+    }
   }
 
-  const hasPrimaryPlanCta = !data?.activeSession && (data?.dailyPlan?.tasks.length ?? 0) > 0;
+  function defer(deferred: string[]) {
+    setNotice(saveDeferred(deferred) ? "" : "Storage unavailable. Changes apply only to this visit.");
+    setOptions({ budget: plan.budgetMinutes, deferred });
+  }
+
+  async function swap(task: DailyPlanTask) {
+    const available = plan.budgetMinutes - plan.totalEstimatedMinutes + task.estimatedMinutes;
+    setBusy(true);
+    setNotice("");
+    try {
+      const candidates = await getPlan(available, [...options!.deferred, ...plan.tasks.map((t) => t.id)]);
+      const replacement = candidates.dailyPlan.tasks.find((t) => t.estimatedMinutes <= available);
+      if (!replacement) {
+        setNotice(zh ? "剩余时间内没有其他合适的练习。" : "No other exercise fits the remaining time.");
+        return;
+      }
+      setData((current) =>
+        current?.dailyPlan !== plan
+          ? current
+          : {
+              ...current,
+              dailyPlan: {
+                ...plan,
+                tasks: plan.tasks.map((t) => (t.id === task.id ? replacement : t)),
+                totalEstimatedMinutes:
+                  plan.totalEstimatedMinutes - task.estimatedMinutes + replacement.estimatedMinutes,
+              },
+            },
+      );
+    } catch {
+      setNotice("Could not swap. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-8 space-y-6">
-      {/* Header row */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="font-mono text-xs uppercase tracking-widest text-accent-cyan mb-1">
-            {t("cc.eyebrow")}
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-fg-primary">
-            {t("cc.title")}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleSync()}
-            disabled={syncing}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-            {t("cc.syncContent")}
-          </button>
-          <Link
-            href="/library?tab=algorithms"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover transition-colors"
-          >
-            {t("cc.hot100")}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-
-      {syncMessage ? (
-        <div className="rounded-lg border border-pass/35 bg-pass/10 px-4 py-2 text-xs text-pass font-mono">
-          {syncMessage}
-        </div>
-      ) : null}
-
-      {error ? (
-        <div className="rounded-lg border border-fail/35 bg-fail/10 px-4 py-2.5 text-xs text-fail">
-          {error}
-        </div>
-      ) : null}
-
-      {/* Resume Active Draft Banner */}
-      {data?.activeSession ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-accent/40 bg-accent/10 px-5 py-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-accent-cyan animate-pulse" />
-              <span className="font-mono text-xs uppercase tracking-wider text-accent-cyan">
-                {t("cc.activeDraft")}
-              </span>
-              <span className="rounded border border-border-strong bg-surface/80 px-1.5 py-0.5 font-mono text-xs text-fg-secondary">
-                {formatStageLabel(data.activeSession.session.stage)}
-              </span>
-              <span className="rounded border border-border-strong bg-surface/80 px-1.5 py-0.5 font-mono text-xs uppercase text-fg-secondary">
-                {data.activeSession.session.mode}
-              </span>
-            </div>
-            <h2 className="text-base font-semibold text-fg-primary">
-              {data.activeSession.card.title}
-            </h2>
-            <p className="font-mono text-xs text-fg-secondary">
-              Last checkpoint {formatShortDate(data.activeSession.session.updatedAt)} · v
-              {data.activeSession.session.version}
-            </p>
-          </div>
-          <Link
-            href={cardTypeRoute(
-              data.activeSession.card.type,
-              data.activeSession.session.id,
-            )}
-            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
-          >
-            <Play className="h-3.5 w-3.5" />
-            {t("cc.resumeDraft")}
-          </Link>
-        </div>
-      ) : null}
-
-      {/* Daily Plan (ADR-0010 §2.4: no interview date required) */}
-      {data?.dailyPlan ? (
-        <DailyPlanCard
-          plan={data.dailyPlan}
-          budgetMinutes={planBudget}
-          hasActiveDraft={Boolean(data.activeSession)}
-          excludedCount={excludedPlanIds.length}
-          loading={loading}
-          launching={launchingKey !== null}
-          onSelectBudget={handleSelectBudget}
-          onSwapTask={handleExcludePlanTask}
-          onDeferTask={handleExcludePlanTask}
-          onResetExcluded={() => setExcludedPlanIds([])}
-          onStartPlan={(tasks) => void handleStartPlan(tasks)}
-          onStartSingle={(task) => void handleStartPlanTask(task)}
-        />
-      ) : null}
-
-      {/* Stats Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-border-subtle bg-surface p-4">
-          <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>{t("cc.reviewsDue")}</span>
-            <Clock className="h-3.5 w-3.5 text-accent-cyan" />
-          </div>
-          <div className="font-mono text-2xl font-semibold text-fg-primary">
-            {data?.stats.dueCount ?? 0}
-          </div>
-          <div className="mt-1 font-mono text-xs text-fg-muted">
-            {locale === "zh"
-              ? `共 ${data?.stats.totalCards ?? 0} 张练习卡`
-              : `of ${data?.stats.totalCards ?? 0} practice cards`}
-          </div>
-        </div>
-
-        <Link href="/library?tab=algorithms" className="rounded-xl border border-border-subtle bg-surface p-4 hover:border-accent">
-          <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>{t("cc.hot100")}</span>
-            <Target className="h-3.5 w-3.5 text-pass" />
-          </div>
-          <div className="font-mono text-2xl font-semibold text-fg-primary">
-            {data?.stats.hotPassed ?? 0}<span className="text-sm text-fg-muted"> / 100 passed</span>
-          </div>
-          <progress aria-label="Hot 100 passed" className="h-1 w-full accent-pass"
-            value={data?.stats.hotPassed ?? 0} max={100} />
-        </Link>
-
-        <div className="rounded-xl border border-border-subtle bg-surface p-4">
-          <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>{t("cc.activeWeaknesses")}</span>
-            <AlertTriangle className="h-3.5 w-3.5 text-warn" />
-          </div>
-          <div className="font-mono text-2xl font-semibold text-fg-primary">
-            {data?.stats.activeWeaknesses ?? 0}
-          </div>
-          <div className="mt-1 font-mono text-xs text-fg-muted">
-            {t("cc.needsAttention")}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border-subtle bg-surface p-4">
-          <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-            <span>{t("cc.completedRuns")}</span>
-            <Activity className="h-3.5 w-3.5 text-accent-hover" />
-          </div>
-          <div className="font-mono text-2xl font-semibold text-fg-primary">
-            {data?.stats.totalCompletedSessions ?? 0}
-          </div>
-          <div className="mt-1 font-mono text-xs text-fg-muted">
-            {t("cc.practiceAndLearning")}
-          </div>
-        </div>
-      </div>
-
-      {/* Main 2-column grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Due Review Queue (2 cols) */}
-        <section className="lg:col-span-2 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-fg-primary">
-              <Layers className="h-4 w-4 text-accent-hover" />
-              {t("cc.dueQueue")}
-            </h2>
-            <span className="font-mono text-xs text-fg-muted">
-              {t("cc.earliestFirst")}
-            </span>
-          </div>
-
-          {!data || data.dueQueue.length === 0 ? (
+    <div className="desk today">
+      <header className="desk-heading">
+        <h1>{t("nav.today")}</h1>
+        <time>
+          {new Date().toLocaleDateString(zh ? "zh-CN" : "en-US", {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          })}
+        </time>
+      </header>
+      <div className="study-layout">
+        <div className="min-w-0">
+          {featured && (
             <StarterCardPanel
-              starterCard={data?.starterCard ?? null}
-              starterMode={starterMode}
-              isPrimaryCta={!data?.activeSession && !hasPrimaryPlanCta}
-              launching={launchingKey === "starter"}
-              syncing={syncing}
-              onModeChange={setStarterMode}
-              onLaunchStarter={() =>
-                data?.starterCard
-                  ? void handleLaunch(
-                      data.starterCard.id,
-                      data.starterCard.type,
-                      starterMode,
-                      undefined,
-                      "starter",
-                    )
-                  : undefined
-              }
-              onSync={() => void handleSync()}
+              featured={featured}
+              active={active}
+              busy={busy}
+              onStart={(mode) => launch(featured, mode)}
             />
-          ) : (
-            <div className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface overflow-hidden">
-              {data.dueQueue.map((entry, idx) => {
-                const selectedMode = modeMap[entry.reviewItem.id] ?? "practice";
-                const isPrimaryDue = !data.activeSession && !hasPrimaryPlanCta && idx === 0;
-                return (
-                  <div
-                    key={entry.reviewItem.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-hover/35 transition-colors"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <CardTypeBadge type={entry.card.type} />
-                        <DifficultyBadge difficulty={entry.card.difficulty} />
-                        {entry.reviewItem.targetType === "skill_task" ? (
-                          <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn">
-                            SKILL TASK
-                          </span>
-                        ) : null}
-                        <span
-                          className={`font-mono text-xs ${
-                            entry.isOverdue ? "text-fail" : "text-accent-cyan"
-                          }`}
-                        >
-                          {entry.fsrsState.reps ? formatRelativeDue(entry.fsrsState.due) : "New task"}
-                        </span>
-                      </div>
-                      <div className="truncate text-sm font-medium text-fg-primary">
-                        {entry.reviewItem.targetType === "skill_task"
-                          ? entry.reviewItem.prompt
-                          : entry.card.title}
-                      </div>
-                      <div className="font-mono text-xs text-fg-muted">
-                        {(() => {
-                          const hot = hot100.get(entry.card.id);
-                          if (!hot) return formatDomainLabel(entry.card.domain);
-                          return locale === "zh"
-                            ? hot.title
-                            : `LeetCode #${hot.number} · ${formatHot100Topic(hot.topic, locale)}`;
-                        })()}
-                        {entry.reviewItem.skillId
-                          ? ` · skill: ${entry.reviewItem.skillId}`
-                          : ""}
-                        {" · "}reps: {entry.fsrsState.reps}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <select
-                        aria-label={`Mode for ${entry.card.title}`}
-                        value={selectedMode}
-                        onChange={(e) =>
-                          setModeMap((prev) => ({
-                            ...prev,
-                            [entry.reviewItem.id]: e.target.value as SessionMode,
-                          }))
-                        }
-                        className="rounded-md border border-border-subtle bg-canvas px-2 py-1 text-xs text-fg-secondary focus:border-accent-focus focus:outline-none"
-                      >
-                        <option value="practice">Practice</option>
-                        <option value="learning">Learning</option>
-                      </select>
-                      <button
-                        type="button"
-                        disabled={launchingKey === entry.reviewItem.id}
-                        onClick={() =>
-                          void handleLaunch(
-                            entry.card.id,
-                            entry.card.type,
-                            selectedMode,
-                            entry.reviewItem.id,
-                            entry.reviewItem.id,
-                          )
-                        }
-                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium disabled:opacity-50 transition-colors ${
-                          isPrimaryDue
-                            ? "bg-accent text-white hover:bg-accent-bg-hover"
-                            : "border border-border-strong bg-elevated text-fg-primary hover:bg-accent hover:border-accent hover:text-white"
-                        }`}
-                      >
-                        {launchingKey === entry.reviewItem.id ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Play className="h-3 w-3" />
-                        )}
-                        Start
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
           )}
-        </section>
-
-        <PracticeHistory data={data} />
+          {notice && (
+            <p role="status" className="mb-4 text-warn">
+              {notice}
+            </p>
+          )}
+          {finished ? (
+            <section className="plan">
+              <h2>{zh ? "今日计划已完成" : "Daily plan complete"}</h2>
+              <button className="action" onClick={() => setFinished(false)}>
+                {zh ? "再练一组" : "Build another plan"}
+              </button>
+              <Link className="action" href="/library">
+                {zh ? "浏览题库" : "Browse library"}
+              </Link>
+            </section>
+          ) : (
+            <DailyPlanCard
+              plan={plan}
+              secondary={!!featured}
+              deferred={options.deferred.length}
+              busy={busy}
+              onBudget={(budget) => {
+                savePlanBudget(budget);
+                setNotice("");
+                setOptions({ ...options, budget });
+              }}
+              onSwap={swap}
+              onDefer={(task) => defer([...options.deferred, task.id])}
+              onReset={() => defer([])}
+              onStart={(task, fresh) => launch(task.card, "practice", task, fresh)}
+            />
+          )}
+          {data.dueQueue.length > 0 && (
+            <details open={prioritizeDue} className="mt-8">
+              <summary>
+                {t("cc.dueQueue")} ({data.dueQueue.length})
+              </summary>
+              {data.dueQueue.map(({ card, reviewItem }, index) => (
+                <div key={reviewItem.id} className="plan-row">
+                  <span className="flex-1">
+                    {card.title}
+                    {reviewItem.targetType === "skill_task" && <small>{reviewItem.prompt}</small>}
+                  </span>
+                  <button
+                    disabled={busy}
+                    className={prioritizeDue && index === 0 ? "bg-accent action primary" : "action"}
+                    onClick={() => launch(card, "practice", undefined, false, reviewItem.id)}
+                  >
+                    {zh ? "开始" : "Start"}
+                  </button>
+                  <button
+                    disabled={busy}
+                    className="action"
+                    onClick={() => launch(card, "learning", undefined, false, reviewItem.id)}
+                  >
+                    Learn
+                  </button>
+                </div>
+              ))}
+            </details>
+          )}
+          {(data.weaknesses.length > 0 || data.recentSessions.length > 0) && (
+            <details className="mt-6">
+              <summary className="mb-4">{zh ? "薄弱项与练习记录" : "Weaknesses and recent sessions"}</summary>
+              <PracticeHistory data={data} />
+            </details>
+          )}
+        </div>
+        <Progress data={data} />
       </div>
     </div>
+  );
+}
+
+function Progress({ data }: { data: CommandCenterData }) {
+  const zh = useLocale().locale === "zh";
+  const now = new Date();
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(now);
+    day.setDate(now.getDate() - 6 + i);
+    const sessions = data.activity.filter((a) => new Date(a.endedAt).toDateString() === day.toDateString());
+    return { day, count: sessions.length, seconds: sessions.reduce((sum, s) => sum + s.elapsedSeconds, 0) };
+  });
+  const count = days.reduce((sum, d) => sum + d.count, 0);
+  const max = Math.max(1, ...days.map((d) => d.seconds));
+  return (
+    <aside className="progress-panel">
+      <h2>{zh ? "近七天" : "Last 7 days"}</h2>
+      <p className="mt-2">
+        {count} {zh ? "次练习" : count === 1 ? "session" : "sessions"} ·{" "}
+        {Math.round(days.reduce((sum, d) => sum + d.seconds, 0) / 60)} min
+      </p>
+      <div className="week">
+        {days.map(({ day, count, seconds }) => (
+          <div
+            key={day.toDateString()}
+            title={
+              day.toLocaleDateString() + " · " + count + " sessions · " + Math.round(seconds / 60) + " min"
+            }
+          >
+            <div>
+              <i style={{ height: count ? Math.max(6, (seconds / max) * 100) + "%" : 0 }} />
+            </div>
+            {day.toLocaleDateString(zh ? "zh-CN" : "en-US", { weekday: "narrow" })}
+          </div>
+        ))}
+      </div>
+      <h2>{zh ? "学习进度" : "Your tracks"}</h2>
+      {data.tracks.map((track) => (
+        <Link key={track.tab} href={"/library?tab=" + track.tab}>
+          <span className="flex justify-between gap-2">
+            <strong>{track.label}</strong>
+            {track.passed}/{track.total}
+          </span>
+          <progress value={track.passed} max={track.total || 1} aria-label={track.label + " passed"} />
+        </Link>
+      ))}
+      <Link href="/review">
+        {data.stats.dueCount} {zh ? "项待复习" : "reviews due"} · {data.stats.activeWeaknesses}{" "}
+        {zh ? "项薄弱点" : "weak spots"}
+      </Link>
+    </aside>
   );
 }

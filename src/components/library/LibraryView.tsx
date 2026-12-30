@@ -2,11 +2,11 @@
 
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Code2, Flame, MessageSquareCode, Sparkles } from "lucide-react";
-import type { CardType } from "@/core/contracts";
+import { Code2, Flame, GraduationCap, MessageSquareCode, Sparkles } from "lucide-react";
+import type { AssistLevel, CardType, SessionMode } from "@/core/contracts";
 import { ArenaCardPicker } from "@/components/coding/ArenaCardPicker";
 
-export type LibraryTab = "algorithms" | "ai-coding" | "theory" | "drills";
+export type LibraryTab = "algorithms" | "ai-coding" | "theory" | "drills" | "python-course";
 
 interface LibraryTabSpec {
   id: LibraryTab;
@@ -15,8 +15,14 @@ interface LibraryTabSpec {
   title: string;
   subtitle: string;
   cardTypes: CardType[];
+  fixedDomain?: string;
+  excludeDomains?: string[];
+  defaultMode?: SessionMode;
+  defaultAssistLevel?: AssistLevel;
+  useSavedAssistDefault?: boolean;
   showAssistPicker: boolean;
   showStrictnessPicker: boolean;
+  roadmapTitle?: string;
 }
 
 const LIBRARY_TABS: ReadonlyArray<LibraryTabSpec> = [
@@ -25,7 +31,7 @@ const LIBRARY_TABS: ReadonlyArray<LibraryTabSpec> = [
     label: "AI Coding",
     icon: Sparkles,
     title: "AI Coding",
-    subtitle: "Hand-implement core Transformer, attention, normalization, and inference primitives in NumPy/PyTorch with local tensor checks.",
+    subtitle: "Build Transformer layers and inference routines in NumPy and PyTorch.",
     cardTypes: ["ai_coding"],
     showAssistPicker: true,
     showStrictnessPicker: false,
@@ -35,17 +41,32 @@ const LIBRARY_TABS: ReadonlyArray<LibraryTabSpec> = [
     label: "Algorithms · Hot 100",
     icon: Code2,
     title: "Algorithms · Hot 100",
-    subtitle: "Practice the LeetCode Hot 100 by topic with local Python test fixtures and Socratic post-AC follow-ups.",
+    subtitle: "Solve by topic, test locally and explain your approach after each pass.",
     cardTypes: ["leetcode"],
     showAssistPicker: true,
     showStrictnessPicker: false,
+  },
+  {
+    id: "python-course",
+    label: "Python 2h Course",
+    icon: GraduationCap,
+    title: "2-Hour Python Syntax Review Course",
+    subtitle: "Twelve 10-minute lessons, from Python basics to heaps and classes.",
+    cardTypes: ["syntax_drill"],
+    fixedDomain: "python_basics",
+    defaultMode: "practice",
+    defaultAssistLevel: "L1",
+    useSavedAssistDefault: false,
+    showAssistPicker: true,
+    showStrictnessPicker: false,
+    roadmapTitle: "2-Hour Python Syntax Roadmap (120m)",
   },
   {
     id: "theory",
     label: "Theory",
     icon: MessageSquareCode,
     title: "AI Theory & Systems",
-    subtitle: "Multi-turn Socratic theory probing (2–4 probes) under Gentle, Standard, or Pressure strictness, ending in a Checklist Diff.",
+    subtitle: "Explain a concept, answer follow-up questions and review what you missed.",
     cardTypes: ["bagu"],
     showAssistPicker: false,
     showStrictnessPicker: true,
@@ -55,15 +76,22 @@ const LIBRARY_TABS: ReadonlyArray<LibraryTabSpec> = [
     label: "Syntax Drills",
     icon: Flame,
     title: "3-Minute Syntax Drills",
-    subtitle: "Rapid muscle-memory drills for Python stdlib, NumPy, and PyTorch idioms. Fast runner loop, no mandatory follow-up.",
+    subtitle: "Practice Python, NumPy and PyTorch syntax in short, timed drills.",
     cardTypes: ["syntax_drill"],
+    excludeDomains: ["python_basics"],
     showAssistPicker: true,
     showStrictnessPicker: false,
   },
 ];
 
 export function resolveLibraryTab(raw: string | null): LibraryTab {
-  if (raw === "algorithms" || raw === "ai-coding" || raw === "theory" || raw === "drills") {
+  if (
+    raw === "algorithms" ||
+    raw === "ai-coding" ||
+    raw === "theory" ||
+    raw === "drills" ||
+    raw === "python-course"
+  ) {
     return raw;
   }
   return "ai-coding";
@@ -82,9 +110,9 @@ export function LibraryView() {
   }
 
   return (
-    <div className="flex flex-1 flex-col min-h-0">
-      <div className="border-b border-border-subtle bg-surface/60">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-6 py-2.5 overflow-x-auto">
+    <div className="desk library">
+      <div className="library-tabs">
+        <div className="flex items-center flex-wrap">
           {LIBRARY_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = tab.id === activeTab.id;
@@ -94,11 +122,7 @@ export function LibraryView() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                  active
-                    ? "border-accent/50 bg-accent/15 text-accent-hover"
-                    : "border-border-subtle bg-surface text-fg-secondary hover:bg-hover hover:text-fg-primary"
-                }`}
+                className="flex items-center gap-2"
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{tab.label}</span>
@@ -113,10 +137,14 @@ export function LibraryView() {
         title={activeTab.title}
         subtitle={activeTab.subtitle}
         cardTypes={activeTab.cardTypes}
-        defaultAssistLevel="L2"
-        useSavedAssistDefault={activeTab.showAssistPicker}
+        fixedDomain={activeTab.fixedDomain}
+        excludeDomains={activeTab.excludeDomains}
+        defaultMode={activeTab.defaultMode ?? "practice"}
+        defaultAssistLevel={activeTab.defaultAssistLevel ?? "L2"}
+        useSavedAssistDefault={activeTab.useSavedAssistDefault ?? activeTab.showAssistPicker}
         showAssistPicker={activeTab.showAssistPicker}
         showStrictnessPicker={activeTab.showStrictnessPicker}
+        roadmapTitle={activeTab.roadmapTitle}
       />
     </div>
   );

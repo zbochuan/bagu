@@ -15,6 +15,7 @@ export type CardMasteryStatus =
   | "draft"
   | "due"
   | "mastered"
+  | "studied"
   | "unpracticed";
 
 export interface CardMasteryInfo {
@@ -29,6 +30,7 @@ export interface CardMasteryInfo {
 export interface ComputeCardMasteryInput {
   cards: CardRecord[];
   passedIds: string[];
+  studiedIds?: string[];
   activeSessions: Pick<SessionRecord, "id" | "cardId" | "stage" | "updatedAt">[];
   reviewItems: Array<Pick<ReviewItem, "id" | "cardId" | "targetType" | "status"> & { fsrsState?: Pick<FsrsStateRecord, "due" | "reps" | "scheduledDays"> | null }>;
   weaknesses: Pick<WeaknessItemRecord, "skillId" | "taskKey" | "title" | "status">[];
@@ -46,6 +48,7 @@ export function computeCardMasteryMap(
   input: ComputeCardMasteryInput,
 ): Record<string, CardMasteryInfo> {
   const passedSet = new Set(input.passedIds);
+  const studiedSet = new Set(input.studiedIds ?? []);
   const cutoffIso = endOfLocalDayIso(input.nowIso);
 
   const activeSessionByCard = new Map<string, string>();
@@ -130,6 +133,8 @@ export function computeCardMasteryMap(
         scheduledDays: scheduledDays && scheduledDays > 0 ? Math.round(scheduledDays) : undefined,
         passed: true,
       };
+    } else if (studiedSet.has(card.id)) {
+      result[card.id] = { status: "studied", passed: false };
     } else {
       result[card.id] = { status: "unpracticed", passed: false };
     }
@@ -150,6 +155,7 @@ export interface TopicGroupSummary {
   order: number;
   cardCount: number;
   masteredCount: number;
+  studiedCount: number;
   historicalPassedCount: number;
   dueCount: number;
   weaknessCount: number;
@@ -215,6 +221,23 @@ export function resolveCardTopicGroup(card: CardRecord): TopicGroupDescriptor {
   }
 
   if (card.type === "syntax_drill") {
+    if (card.domain === "python_basics") {
+      const lessonMatch = /lesson-(\d+)/i.exec(card.tags.join(" "));
+      const lessonNum = lessonMatch ? Number(lessonMatch[1]) : 0;
+      if (lessonNum >= 1 && lessonNum <= 3) {
+        return { key: "pycourse:part1", label: "Part 1 · Core Types & Loops", order: 1 };
+      }
+      if (lessonNum >= 4 && lessonNum <= 6) {
+        return { key: "pycourse:part2", label: "Part 2 · Dicts, Sets & Functions", order: 2 };
+      }
+      if (lessonNum >= 7 && lessonNum <= 9) {
+        return { key: "pycourse:part3", label: "Part 3 · Comprehensions, Sorting & Collections", order: 3 };
+      }
+      if (lessonNum >= 10 && lessonNum <= 12) {
+        return { key: "pycourse:part4", label: "Part 4 · Stacks, Queues, Heaps & Classes", order: 4 };
+      }
+      return { key: "pycourse:other", label: "Python 2h Course", order: 5 };
+    }
     if (card.domain === "ai_coding") {
       return { key: "drill:numpy", label: "NumPy & Tensor Ops", order: 1 };
     }
@@ -251,6 +274,7 @@ export function buildTopicGroups(
         order: desc.order,
         cardCount: 0,
         masteredCount: 0,
+        studiedCount: 0,
         historicalPassedCount: 0,
         dueCount: 0,
         weaknessCount: 0,
@@ -266,6 +290,7 @@ export function buildTopicGroups(
     group.totalMinutes += card.timeBudgetMin;
     const info = masteryMap[card.id];
     if (info?.status === "mastered") group.masteredCount += 1;
+    if (info?.status === "studied") group.studiedCount += 1;
     if (info?.passed) group.historicalPassedCount += 1;
     if (info?.status === "due") group.dueCount += 1;
     if (info?.status === "weakness") group.weaknessCount += 1;

@@ -39,7 +39,7 @@ const DICTIONARY = {
     "cc.dueQueue": "Due Review Queue",
     "cc.earliestFirst": "Earliest due first",
     "cc.noReviewsDue": "No reviews due",
-    "cc.launchStarter": "Launch Starter",
+    "cc.launchStarter": "Start exercise",
     "cc.weaknessGaps": "Weakness Gaps",
     "cc.manage": "Manage",
     "cc.noWeaknessGaps": "No weakness gaps flagged yet. Quick syntax lookups won't create one on their own.",

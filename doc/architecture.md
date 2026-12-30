@@ -105,8 +105,8 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 | `content/ai-coding` | `6` | NumPy/PyTorch tensor implementations (Self-Attention, KV-Cache, RoPE, LayerNorm, Softmax, Cross-Entropy) |
 | `content/leetcode` | `100` | Complete LeetCode Hot 100 exercises with local Python examples, adapters, and solutions |
 | `content/bagu` | `6` | Deep-dive AI systems theory cards with versioned multi-criterion rubrics |
-| `content/syntax-drills` | `4` | Short Python and NumPy fluency drills |
-| `content/cheatsheets` | `3` | Quick-lookup reference sheets recorded as session observations when opened |
+| `content/syntax-drills` | `16` | Short Python/NumPy fluency drills (4 rapid idioms + 12-lesson 2h Python syntax course) |
+| `content/cheatsheets` | `4` | Quick-lookup reference sheets recorded as session observations when opened |
 
 ## 6. Repository Scripts Catalog
 

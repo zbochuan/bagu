@@ -78,6 +78,20 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
             reviewItem,
           );
           const settings = await txRepos.settings.get();
+          if (input.reuseDraft) {
+            const drafts = await txRepos.sessions.listActive();
+            const session = drafts.find(draft =>
+              draft.cardId === card.id &&
+              draft.mode === (input.mode ?? settings.defaultMode) &&
+              draft.reviewItemId === (reviewItem?.id ?? null) &&
+              draft.parentSessionId === (input.parentSessionId ?? null)
+            );
+            if (session) {
+              const saved = await txRepos.snapshots.findByDigest(session.snapshotDigest);
+              if (!saved) throw new ApplicationError("NOT_FOUND", "Draft snapshot unavailable");
+              return { session, card, snapshot: scopeSnapshotForReviewItem(saved, reviewItem), reviewItem };
+            }
+          }
           const nowIso = clock.nowIso();
           const stage = initialStageForCardType(card.type);
           const session: SessionRecord = {

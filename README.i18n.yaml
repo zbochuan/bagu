@@ -6,21 +6,21 @@ pair:
   en: "README.md"
   zh: "README.zh.md"
 document:
-  en_sha256: "6027a66e0113eda57cc3409d56ccaf045a2f0ce161fb40ab0ee7a52fbcb48871"
-  zh_sha256: "42c6673cfe42d02c48d951182464d963514e70a2c4da42bab8f6fb80f1e65112"
+  en_sha256: "f67100c907b8e67195348996076d47919c8ac10d575df132a168b3b059dea104"
+  zh_sha256: "0d505205d79b929b0e25b5d7cf6a0d53bebeac68c09d1a74e5b910096ba64f73"
 sections:
   - index: 0
     level: 1
     en_heading: "bagu"
     zh_heading: "bagu"
-    en_sha256: "4e6deacaf888f85dad4c568c5cc1c8d3843af50d9262151debd2b29925cd1d73"
-    zh_sha256: "4fcb24bb1975e13adeb7fb95a62c50028261aeeeff6a511723649f57fbc30e22"
+    en_sha256: "b5312bfe0fde52761ab99f2977b860b61f4358b11a7f3d59e1a274e6ed6f8e75"
+    zh_sha256: "7ae1bc7b07cf757138d5bd66f6cbd0e284281e9c44f155735225b30bd7c7388c"
   - index: 1
     level: 2
     en_heading: "Quick start"
     zh_heading: "快速开始"
-    en_sha256: "35d6709b9691a598bc56ca1fdfa880fa3e55153593246450f2733cd6d02ae385"
-    zh_sha256: "69e90ca1e9985f1970ffd77f5004fcd09ecdf08a0531ced67b1aa287d328c57c"
+    en_sha256: "fe2843197d112c050465f29fe53ca49e7bf6e5e563884b23fbc4961d26771a3b"
+    zh_sha256: "054148a115a79fc5d6cf27fd6983b95f3af67a21f6f018d36b007b8fb10bee1a"
   - index: 2
     level: 2
     en_heading: "Your first practice session"
@@ -37,8 +37,8 @@ sections:
     level: 2
     en_heading: "Current scope and roadmap"
     zh_heading: "当前功能与版本规划"
-    en_sha256: "0388e9903ee254f164bdfaada1c1c104e2335d832d47461cdb912adf6f64620a"
-    zh_sha256: "eebfc8b293a8b9b44c0daf0cc63208e2562fb717902cfbf281a3784908af40d3"
+    en_sha256: "63644a8437234b2fa2e70f0e2820fa15dfa84a12fd504223dbac5643f2e90a4d"
+    zh_sha256: "01841b97696409e75d55b0ff600afe14e9f36922225471d669b33a3f5edd8425"
   - index: 5
     level: 2
     en_heading: "Architecture and decisions"

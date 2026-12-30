@@ -37,6 +37,7 @@ const MASTERY_OPTIONS: Array<{ value: CardMasteryStatus; label: string }> = [
   { value: "due", label: "Due Today" },
   { value: "draft", label: "Draft in Progress" },
   { value: "mastered", label: "Mastered" },
+  { value: "studied", label: "Studied" },
   { value: "unpracticed", label: "Unpracticed" },
 ];
 
@@ -64,13 +65,15 @@ export function CardFilters({
   searchPlaceholder,
 }: CardFiltersProps) {
   const { locale } = useLocale();
+  const [open,setOpen] = React.useState(false);
+  const count = [topicKey,domain,difficulty,mastery,cardType,maxMinutes].filter(Boolean).length;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2.5 text-xs text-fg-secondary">
         <div className="relative min-w-[220px] flex-1 max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
           <input
-            type="text"
+            aria-label="Search questions" type="search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
@@ -78,6 +81,22 @@ export function CardFilters({
           />
         </div>
 
+        <button className="action" aria-expanded={open} onClick={()=>setOpen(!open)}>Filters{count ? " ("+count+")" : ""}</button>
+        <div className="ml-auto flex items-center gap-2.5">
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={onClear}
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-accent-cyan hover:bg-hover"
+            >
+              <X className="h-3 w-3" />
+              Clear
+            </button>
+          ) : null}
+          <span className="font-mono text-fg-muted">{resultCount} cards</span>
+        </div>
+      </div>
+      {open && <div className="flex gap-2 flex-wrap text-[13px]">
         {availableTypes.length > 1 ? (
           <select
             aria-label="Card Type"
@@ -167,20 +186,7 @@ export function CardFilters({
           <option value="30">≤ 30 min</option>
         </select>
 
-        <div className="ml-auto flex items-center gap-2.5">
-          {hasActiveFilters ? (
-            <button
-              type="button"
-              onClick={onClear}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-accent-cyan hover:bg-hover"
-            >
-              <X className="h-3 w-3" />
-              Clear
-            </button>
-          ) : null}
-          <span className="font-mono text-fg-muted">{resultCount} cards</span>
-        </div>
-      </div>
+      </div>}
     </div>
   );
 }

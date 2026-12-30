@@ -15,6 +15,7 @@ export interface QueuedPlanStep {
   cardId: string;
   cardType: CardType;
   cardTitle: string;
+  draftId?: string;
   reviewItemId?: string;
   estimatedMinutes: number;
 }
@@ -24,6 +25,7 @@ export interface ActivePlanQueueState {
   activeStepId: string | null;
   activeSessionId: string | null;
   lastConsumedSessionId: string | null;
+  completedDay?: string;
 }
 
 function getStorage(storage?: StorageLike): StorageLike | null {
@@ -68,6 +70,7 @@ export function readActivePlanState(storage?: StorageLike): ActivePlanQueueState
     const parsed = JSON.parse(raw) as Partial<ActivePlanQueueState> | null;
     if (!parsed || !Array.isArray(parsed.steps)) return null;
     return {
+      completedDay: parsed.completedDay,
       steps: parsed.steps as QueuedPlanStep[],
       activeStepId: typeof parsed.activeStepId === "string" ? parsed.activeStepId : null,
       activeSessionId: typeof parsed.activeSessionId === "string" ? parsed.activeSessionId : null,
@@ -107,6 +110,7 @@ export function saveActivePlanSession(
     cardId: t.card.id,
     cardType: t.card.type,
     cardTitle: t.card.title,
+    draftId: t.draftId,
     reviewItemId: t.reviewItemId,
     estimatedMinutes: t.estimatedMinutes,
   }));
@@ -164,6 +168,7 @@ export function consumePlanStepForSession(
 
   writeActivePlanState(
     {
+      completedDay: remaining.length ? undefined : new Date().toDateString(),
       steps: remaining,
       activeStepId: null,
       activeSessionId: null,
@@ -172,4 +177,23 @@ export function consumePlanStepForSession(
     storage,
   );
   return { isPlanSession: true, nextStep: remaining[0] ?? null };
+}
+
+const DEFER_KEY = "bagu.daily_plan.deferred.v1";
+
+export function readDeferred(date = new Date(), storage?: StorageLike): string[] {
+  try {
+    const saved = JSON.parse(getStorage(storage)?.getItem(DEFER_KEY) ?? "null");
+    return saved?.day === date.toDateString() && Array.isArray(saved.ids)
+      ? saved.ids.filter((id: unknown) => typeof id === "string") : [];
+  } catch { return []; }
+}
+
+export function saveDeferred(ids: string[], date = new Date(), storage?: StorageLike) {
+  try {
+    const target = getStorage(storage);
+    if (!target) return false;
+    target.setItem(DEFER_KEY, JSON.stringify({ day: date.toDateString(), ids }));
+    return true;
+  } catch { return false; }
 }

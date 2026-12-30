@@ -54,6 +54,8 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
 3. **Fail-Closed Scan**: Duplicate `card_id` values, path traversal outside `content/`, unapproved comparator IDs, or empty-library scans without `confirmEmptyArchive` abort before mutating SQLite.
 4. **Optional Bagu Model Answers**: `CardFrontmatterSchema` and `CardSnapshotPayloadSchema` accept an optional strict `reference_answer` object (intuition, ASCII/Mermaid diagram, 3-part 90s spoken script, and pitfall comparisons) included in `contentHash` only when present so legacy cards retain unchanged digests.
 5. **Bilingual Hot 100 Topic Search**: `src/core/hot100.ts` maps every Chinese Hot 100 topic label to its canonical English name via `formatHot100Topic(topic, locale)`, and `filterCards` in `src/core/content/mastery.ts` matches queries against both the original Chinese topic and the displayed English label.
+6. **2-Hour Python 3.12 Syntax Review Course**: `content/syntax-drills/pycourse-01-*.md` through `pycourse-12-*.md` (12 runnable `syntax_drill` cards, `domain: python_basics`, 10m each = 120m total) pair with `content/cheatsheets/python-syntax-crash-course.md`. `resolveCardTopicGroup` in `src/core/content/mastery.ts` groups `lesson-01`..`lesson-12` into 4 ordered 30-minute roadmap modules (`Part 1`–`Part 4`).
+7. **Completed Learning-Mode `studied` Status**: `computeCardMasteryMap` and `loadCardMasteryMap` distinguish cards completed only in Learning mode as `"studied"` (priority `weakness > draft > due > mastered > studied > unpracticed`) and expose `studiedCount` in `TopicGroupSummary` while keeping Practice-only `passedCardIds()` and FSRS `mastered` unchanged.
 
 ## 4. Verified Usage Example
 

@@ -82,7 +82,7 @@ export function CompletionCard({
           cardType: nextPlanStep.cardType,
           reviewItemId: nextPlanStep.reviewItemId,
           title: nextPlanStep.cardTitle,
-          buttonLabel: "Next in Daily Plan →",
+          buttonLabel: nextPlanStep.draftId ? "Continue next draft" : "Next in Daily Plan →",
           planStepId: nextPlanStep.id,
         }
       : null
@@ -104,6 +104,7 @@ export function CompletionCard({
     try {
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
         cardId: nextTarget.cardId,
+        reuseDraft: Boolean(nextTarget.planStepId),
         reviewItemId: nextTarget.reviewItemId,
         mode: "practice",
       });

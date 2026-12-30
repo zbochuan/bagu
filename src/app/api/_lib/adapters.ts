@@ -62,6 +62,8 @@ export function adaptCommandCenter(
     dueQueue,
     starterCard: data.starterExercise,
     dailyPlan: data.dailyPlan,
+    activity: data.activity,
+    tracks: data.tracks,
     recentSessions: data.recentSessions.map((entry) => ({
       session: entry.session,
       card: {

@@ -6,6 +6,7 @@ import {
   consumePlanStepForSession,
   markPlanStepLaunched,
   readActivePlanState,
+  readDeferred, saveDeferred,
   saveActivePlanSession,
   type StorageLike,
 } from "@/components/lib/daily-plan-queue";
@@ -339,5 +340,39 @@ describe("daily-plan-queue session binding", () => {
     const third = consumePlanStepForSession("sess_plan_3", storage);
     expect(third.isPlanSession).toBe(true);
     expect(third.nextStep).toBeNull();
+    expect(readActivePlanState(storage)?.completedDay).toBe(new Date().toDateString());
+  });
+});
+
+describe("plan entry and day boundaries", () => {
+  it("restores the latest matching practice draft without mixing modes or targets", async () => {
+    const {app,clock,wholeCardItem} = await setupHarness();
+    const cardId = wholeCardItem.cardId;
+    const original = await app.startSession({cardId,mode:"practice"});
+    clock.advanceMinutes(1);
+    const newest = await app.startSession({cardId,mode:"practice"});
+    await app.checkpointDraft({sessionId:newest.session.id,draftCode:"# existing answer"});
+    clock.advanceMinutes(1);
+    await app.startSession({cardId,mode:"learning"});
+    await app.startSession({cardId,mode:"practice",reviewItemId:null});
+    const plan = (await app.getCommandCenter({budgetMinutes:60})).dailyPlan;
+    expect(plan.tasks.find(t=>t.card.id===cardId)?.draftId).toBe(newest.session.id);
+    for(let click=0;click<2;click++){
+      const resumed = await app.startSession({cardId,mode:"practice",reviewItemId:wholeCardItem.id,reuseDraft:true});
+      expect(resumed.session.id).toBe(newest.session.id);
+      expect(resumed.session.draftCode).toBe("# existing answer");
+    }
+    expect((await app.listActiveDrafts()).map(d=>d.id)).toContain(original.session.id);
+    expect(await app.listActiveDrafts()).toHaveLength(4);
+  });
+
+  it("keeps deferrals until local midnight and supports undo",()=>{
+    const storage=createMemoryStorage();
+    const today=new Date(2026,11,31,23,59);
+    saveDeferred(["ri"],today,storage);
+    expect(readDeferred(today,storage)).toEqual(["ri"]);
+    expect(readDeferred(new Date(2027,0,1),storage)).toEqual([]);
+    saveDeferred([],today,storage);
+    expect(readDeferred(today,storage)).toEqual([]);
   });
 });

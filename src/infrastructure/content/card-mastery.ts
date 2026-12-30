@@ -16,7 +16,7 @@ export async function loadCardMasteryMap(
 ): Promise<Record<string, CardMasteryInfo>> {
   if (cards.length === 0) return {};
 
-  const [activeSessionRows, reviewRows, weaknessRows] = await Promise.all([
+  const [activeSessionRows, completedSessionRows, reviewRows, weaknessRows] = await Promise.all([
     db
       .select({
         id: sessions.id,
@@ -26,6 +26,10 @@ export async function loadCardMasteryMap(
       })
       .from(sessions)
       .where(ne(sessions.stage, "COMPLETED")),
+    db
+      .selectDistinct({ cardId: sessions.cardId })
+      .from(sessions)
+      .where(and(eq(sessions.stage, "COMPLETED"), eq(sessions.mode, "learning"))),
     db
       .select({
         id: reviewItems.id,
@@ -57,6 +61,7 @@ export async function loadCardMasteryMap(
   return computeCardMasteryMap({
     cards,
     passedIds,
+    studiedIds: completedSessionRows.map((s) => s.cardId),
     activeSessions: activeSessionRows.map((s) => ({
       ...s,
       stage: s.stage as SessionStage,

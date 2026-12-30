@@ -225,13 +225,13 @@ export function CodingArenaView({
     assessments: effectiveAssessments,
   });
   const displayError = error ?? startError;
-  const budgetSeconds = (isDrill ? 3 : snapshot.payload.time_budget_min) * 60;
+  const budgetSeconds = snapshot.payload.time_budget_min * 60;
   const remainingSeconds = Math.max(0, budgetSeconds - elapsedSeconds);
   const showOnboarding =
     onboardingHydrated && shouldShowEditorOnboarding(onboardingState) && !isCompleted;
 
   return (
-    <div className="flex flex-1 flex-col min-h-0 h-[calc(100vh-3rem)]">
+    <div className="flex h-screen max-h-screen shrink-0 flex-col overflow-hidden">
       <CodingToolbar
         title={snapshot.payload.title}
         difficulty={snapshot.payload.difficulty}
