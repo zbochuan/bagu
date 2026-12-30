@@ -17,6 +17,7 @@ interface Props {
   onSwap: (task: DailyPlanTask) => void;
   onDefer: (task: DailyPlanTask) => void;
   onReset: () => void;
+  onPlan:(task:DailyPlanTask)=>void;
   onStart: (task: DailyPlanTask, fresh?: boolean) => void;
 }
 
@@ -29,7 +30,7 @@ export function DailyPlanCard({
   onSwap,
   onDefer,
   onReset,
-  onStart,
+  onPlan,onStart,
 }: Props) {
   const { locale } = useLocale();
   const zh = locale === "zh";
@@ -81,6 +82,7 @@ export function DailyPlanCard({
               >
                 <button
                   disabled={busy}
+                  title={zh?"仅练这一题":"Practice just this exercise"}
                   onClick={() => onStart(task)}
                   className="group flex flex-1 items-center gap-4 text-left min-w-0"
                 >
@@ -101,9 +103,7 @@ export function DailyPlanCard({
                       {task.subtitle && " · " + task.subtitle}
                     </small>
                   </span>
-                  {task.draftId && (
-                    <span className="text-accent-hover text-xs">{zh ? "继续" : "Continue"}</span>
-                  )}
+                  <span className="text-accent-hover text-xs">{task.draftId ? (zh?"继续":"Continue") : (zh?"单题":"Single")}</span>
                   <span className="text-fg-secondary text-[13px]">{task.estimatedMinutes} min</span>
                   <ChevronRight size={15} />
                 </button>
@@ -126,7 +126,7 @@ export function DailyPlanCard({
           <button
             className={secondary ? "action" : "action bg-accent primary"}
             disabled={busy}
-            onClick={() => onStart(first)}
+            onClick={() => onPlan(first)}
           >
             <Play size={15} />
             {first.draftId ? (zh ? "继续计划" : "Continue plan") : zh ? "开始计划" : "Start plan"}

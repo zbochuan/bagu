@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useOrigin } from "../lib/practice-origin";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -41,11 +43,14 @@ import { usePracticeSession } from "@/components/lib/usePracticeSession";
 import { useStartRelatedSession } from "@/components/lib/useStartRelatedSession";
 
 export function BaguArenaView({ sessionId }: { sessionId: string }) {
+  const router=useRouter();
+  const {origin,label}=useOrigin(sessionId);
   const { locale, t } = useLocale();
   const {
     data, draft, edit, command, error, loading, busy, progress, sending, hintLoading, evaluating,
     completing, submit: handleSubmitAnswer, handleHint, handlePauseResume,
     handleEvaluate, handleComplete, refresh, refreshTakeaways,
+    saveBeforeLeaving,
   } = usePracticeSession(sessionId);
   const { assistantStatus } = usePrivacyPolicy();
   const answer = draft.draftAnswer;
@@ -115,8 +120,9 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
     return (
       <div className="mx-auto max-w-lg py-20 px-6 text-center space-y-3">
         <p className="text-sm text-fail">{error ?? "Session not found"}</p>
-        <Link href="/bagu" className="text-xs text-accent-hover hover:underline">
-          ← Back to Bagu Arena
+        <button className="action" onClick={()=>window.location.reload()}>Retry</button>
+        <Link href={origin || "/bagu"} aria-label={origin ? label : "Back to Library"} className="text-xs text-accent-hover hover:underline">
+          ← {origin?label:"Back to Library"}
         </Link>
       </div>
     );
@@ -176,7 +182,8 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         <div inert={busy} className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
-              href="/bagu"
+              onNavigate={async e=>{e.preventDefault();if(await saveBeforeLeaving())router.push(origin || "/bagu");}}
+              href={origin || "/bagu"} aria-label={origin ? label : "Back to Library"}
               className="rounded p-1.5 text-fg-muted hover:bg-hover hover:text-fg-primary"
             >
               <ArrowLeft className="h-4 w-4" />

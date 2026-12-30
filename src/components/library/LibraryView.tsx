@@ -106,7 +106,7 @@ export function LibraryView() {
   function handleSelectTab(tabId: LibraryTab) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tabId);
-    router.replace(`/library?${params.toString()}`, { scroll: false });
+    router.push(`/library?${params.toString()}`, { scroll: false });
   }
 
   return (
@@ -134,6 +134,7 @@ export function LibraryView() {
 
       <ArenaCardPicker
         key={activeTab.id}
+        tab={activeTab.id}
         title={activeTab.title}
         subtitle={activeTab.subtitle}
         cardTypes={activeTab.cardTypes}

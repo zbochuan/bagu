@@ -87,7 +87,7 @@ export function ExaminerPane({
   const { session, snapshot } = data;
 
   return (
-    <section className="flex w-[28%] min-w-[270px] max-w-[420px] flex-col border-l border-border-subtle bg-surface min-h-0">
+    <section className="examiner-pane flex w-[28%] min-w-[270px] max-w-[420px] flex-col border-l border-border-subtle bg-surface min-h-0">
       <div
         inert={busy}
         className="flex shrink-0 items-center justify-between border-b border-border-subtle bg-canvas/50 px-1"
@@ -151,11 +151,11 @@ export function ExaminerPane({
           ) : null}
 
           {/* Message thread */}
-          <div ref={thread} className="min-h-0 flex-1 overflow-y-auto p-3 space-y-3">
+          <div ref={thread} data-testid="examiner-thread" className="min-h-0 flex-1 overscroll-contain overflow-y-auto p-3 space-y-3">
             {data.messages.length === 0 ? (
               <div className="rounded-lg border border-border-subtle bg-canvas/60 p-4 text-xs text-fg-muted leading-relaxed">
                 Examiner stays quiet while you code. Request a progressive hint above,
-                or click <span className="text-pass font-medium">Run Code</span> —
+                or click <span className="text-accent-hover font-medium">Run Code</span> —
                 {isDrill
                   ? " drills go straight to debrief without mandatory follow-up."
                   : " upon AC, the Examiner will initiate 1–2 targeted follow-up probes."}
@@ -214,7 +214,7 @@ export function ExaminerPane({
                 <button
                   type="submit"
                   disabled={isPaused || sendingAnswer || !answerInput.trim()}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
+                  className={session.stage==="FOLLOW_UP"?"main-tool":"reply-tool"}
                 >
                   {sendingAnswer ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

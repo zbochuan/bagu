@@ -1,26 +1,19 @@
 "use client";
 // @see doc/subsystems/web-arenas.md
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useOrigin, rememberOrigin } from "../lib/practice-origin";
+import { useLocale } from "../lib/i18n";
+import React, { useRef, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Loader2,
-  Target,
-  TrendingUp,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2, Target, TrendingUp } from "lucide-react";
 import type { WeaknessItemRecord, WeaknessTransition } from "@/core/contracts";
 import { apiPost } from "@/components/lib/api-client";
-import {
-  cardTypeRoute,
-  formatIntervalDays,
-  type CompletionSummary,
-} from "@/components/lib/ui-types";
+import { cardTypeRoute, formatIntervalDays, type CompletionSummary } from "@/components/lib/ui-types";
 import { launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
 import {
   consumePlanStepForSession,
+  readActivePlanState,
   markPlanStepLaunched,
   type QueuedPlanStep,
 } from "@/components/lib/daily-plan-queue";
@@ -44,6 +37,11 @@ export function CompletionCard({
   fallbackLabel = "Browse Arenas",
 }: CompletionCardProps) {
   const router = useRouter();
+  const { origin, label } = useOrigin(sessionId);
+  const zh = useLocale().locale === "zh";
+  const pending = useRef(false);
+  const [remaining, setRemaining] = useState(0);
+  const [ready, setReady] = useState(false);
   const [busyAction, setBusyAction] = useState<"next" | "due" | "drill" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [planResult, setPlanResult] = useState<{ isPlanSession: boolean; nextStep: QueuedPlanStep | null }>({
@@ -52,7 +50,10 @@ export function CompletionCard({
   });
 
   useEffect(() => {
+    pending.current = false;
     setPlanResult(consumePlanStepForSession(sessionId));
+    setRemaining(readActivePlanState()?.steps.length ?? 0);
+    setReady(true);
   }, [sessionId]);
 
   const { isPlanSession, nextStep: nextPlanStep } = planResult;
@@ -86,7 +87,7 @@ export function CompletionCard({
           planStepId: nextPlanStep.id,
         }
       : null
-    : nextDue
+    : nextDue && !origin && ready
       ? {
           cardId: nextDue.cardId,
           cardType: nextDue.cardType,
@@ -98,7 +99,13 @@ export function CompletionCard({
       : null;
 
   const handleNextDue = useCallback(async () => {
-    if (!nextTarget || busyAction !== null) return;
+    if (!nextTarget || busyAction !== null || pending.current) return;
+    if (nextTarget.planStepId && readActivePlanState()?.lastConsumedSessionId !== sessionId) {
+      setPlanResult({ isPlanSession: false, nextStep: null });
+      setError("The active plan changed. Return to Today for the latest plan.");
+      return;
+    }
+    pending.current = true;
     setBusyAction("next");
     setError(null);
     try {
@@ -109,14 +116,16 @@ export function CompletionCard({
         mode: "practice",
       });
       if (nextTarget.planStepId) {
-        markPlanStepLaunched(nextTarget.planStepId, res.session.id);
+        markPlanStepLaunched(nextTarget.planStepId, res.session.id, undefined, sessionId);
+        rememberOrigin(res.session.id, "/");
       }
       router.push(cardTypeRoute(nextTarget.cardType, res.session.id));
     } catch (err) {
+      pending.current = false;
       setError(err instanceof Error ? err.message : "Failed to start next card");
       setBusyAction(null);
     }
-  }, [busyAction, nextTarget, router]);
+  }, [busyAction, nextTarget, router, sessionId]);
 
   const handleLaunchGlobalDue = async () => {
     if (!nextDue || busyAction !== null) return;
@@ -125,6 +134,7 @@ export function CompletionCard({
     try {
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
         cardId: nextDue.cardId,
+        reuseDraft: true,
         reviewItemId: nextDue.reviewItemId,
         mode: "practice",
       });
@@ -193,14 +203,10 @@ export function CompletionCard({
             <TrendingUp className="h-3 w-3 text-accent-cyan" />
             Interval
           </div>
-          <div className="mt-0.5 font-mono text-xs font-semibold text-fg-primary">
-            {intervalLabel}
-          </div>
+          <div className="mt-0.5 font-mono text-xs font-semibold text-fg-primary">{intervalLabel}</div>
         </div>
         <div className="rounded-lg border border-border-subtle bg-canvas/80 px-2.5 py-2">
-          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-            Today&apos;s Queue
-          </div>
+          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">Today&apos;s Queue</div>
           <div className="mt-0.5 font-mono text-xs font-semibold text-fg-primary">
             {progress
               ? progress.dueRemaining === 0
@@ -221,10 +227,13 @@ export function CompletionCard({
 
       {nextTarget ? (
         <div className="rounded-lg border border-border-subtle bg-canvas/70 px-2.5 py-2 text-xs text-fg-secondary">
-          Up next:{" "}
-          <span className="font-medium text-fg-primary">
-            {nextTarget.title}
-          </span>
+          {isPlanSession && (
+            <strong className="block mb-1 text-accent-hover">
+              {zh ? "计划还剩 " + remaining + " 题" : remaining + " left in your plan"}
+            </strong>
+          )}
+          {zh ? "下一题 " : "Up next · "}
+          <span className="font-medium text-fg-primary">{nextTarget.title}</span>
         </div>
       ) : null}
 
@@ -244,21 +253,25 @@ export function CompletionCard({
               <ArrowRight className="h-3.5 w-3.5" />
             )}
             {nextTarget.buttonLabel}
-            <span className="kbd ml-1 text-[9px] bg-white/15 border-white/25 text-white">
-              ↵
-            </span>
+            <span className="kbd ml-1 text-[9px] bg-white/15 border-white/25 text-white">↵</span>
           </button>
         ) : (
           <Link
-            href={isPlanSession ? "/" : fallbackRoute}
+            href={isPlanSession ? "/" : origin || fallbackRoute}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
           >
-            {isPlanSession ? "Daily Plan Complete · Back to Today" : fallbackLabel}
+            {isPlanSession
+              ? zh
+                ? "计划完成 · 返回今日"
+                : "Daily Plan Complete · Back to Today"
+              : origin
+                ? label
+                : fallbackLabel}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         )}
 
-        {isPlanSession && !nextPlanStep && nextDue ? (
+        {(isPlanSession || origin) && !nextPlanStep && nextDue ? (
           <button
             type="button"
             disabled={busyAction !== null}

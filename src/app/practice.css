@@ -1,0 +1,301 @@
+/* Use the same title, column edges and button heights as Today. */
+.review-desk h2,
+.preferences h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.review-desk h2 span {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.review-desk {
+  max-width: 1100px;
+}
+.review-desk .due-reviews {
+  margin-bottom: 12px;
+}
+.due-reviews h2 {
+  margin-bottom: 16px;
+}
+.due-reviews .plan-row {
+  min-height: 78px;
+  padding-block: 12px;
+}
+.due-reviews .action {
+  min-width: 100px;
+}
+.empty-reviews {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+.empty-reviews p {
+  flex: 1;
+  color: var(--text-secondary);
+}
+.review-desk #sessions > div:first-child {
+  flex-wrap: wrap;
+}
+.review-desk #sessions > .space-y-3 > div {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 16px 0 22px;
+  overflow-wrap: anywhere;
+}
+.review-desk #sessions :is(.font-mono, .uppercase) {
+  font-family: var(--font-sans);
+  text-transform: none;
+}
+.review-desk :is(p, span) {
+  overflow-wrap: anywhere;
+}
+.preferences {
+  max-width: 1060px;
+  padding-top: 24px;
+}
+.preferences header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 22px 0;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.preferences h1 {
+  margin-right: auto;
+}
+.preferences header :is(span, p) {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.settings-body {
+  padding-bottom: 32px;
+}
+.settings-body > h2,
+.settings-body > section > h2 {
+  margin: 34px 0 16px;
+}
+.settings-body > section {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  padding: 0 0 28px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.settings-body > section + section {
+  margin-top: 28px;
+}
+.settings-body > section > .grid button[aria-pressed] {
+  background: var(--bg-surface);
+}
+.settings-body > section > .grid button[aria-pressed="true"] {
+  background: #222135;
+  border-color: var(--accent-focus);
+}
+.settings-body label {
+  font-size: 13px;
+  font-family: var(--font-sans);
+  color: var(--text-secondary);
+}
+.settings-body select,
+.settings-body .retention input {
+  font-size: 14px;
+  height: 38px;
+}
+.settings-body .retention {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.retention input {
+  max-width: 120px;
+}
+.preferences :is(input, select) {
+  accent-color: var(--accent-focus);
+}
+.settings-body > div:last-child {
+  border: 0;
+}
+
+/* Keep the editor mounted and let the reference replace the examiner. */
+.coding-bar {
+  padding: 12px 18px 8px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.coding-heading,
+.coding-tools,
+.coding-bar :is(button, a),
+.coding-heading span,
+.coding-workspace :is(.main-tool, .reply-tool) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.coding-heading {
+  gap: 12px;
+  font-size: 13px;
+}
+.coding-heading h1 {
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.coding-heading span {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.coding-heading .text-fail {
+  color: var(--status-fail);
+}
+.coding-tools {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+.coding-bar :is(a, button, summary),
+.coding-workspace .reply-tool {
+  white-space: nowrap;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+}
+.coding-heading > a {
+  margin-left: -8px;
+}
+.coding-bar :is(a, button, summary):hover,
+.coding-workspace .reply-tool:hover {
+  background: var(--bg-hover);
+}
+.coding-bar .options summary {
+  display: flex;
+  width: auto;
+  margin-left: -8px;
+  color: var(--accent-focus);
+}
+.coding-bar .option-sheet {
+  left: 0;
+  right: auto;
+  width: 300px;
+  max-height: 65vh;
+}
+.coding-bar .option-sheet button {
+  display: block;
+  white-space: normal;
+  padding: 10px;
+}
+.coding-bar .option-sheet small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.coding-bar button[aria-pressed="true"],
+.coding-bar button[aria-expanded="true"] {
+  color: #c9c3ff;
+  background: #302e48;
+}
+.coding-workspace .main-tool {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+  background: #b2aaff;
+  color: #17132e;
+}
+.coding-workspace .main-tool:hover {
+  background: #c9c3ff;
+}
+.coding-workspace .reply-tool {
+  font-size: 13px;
+  background: var(--bg-elevated);
+}
+.coding-panes > .cheat-pane {
+  width: 30%;
+  min-width: 275px;
+  max-width: 440px;
+}
+.coding-panes > section {
+  min-height: 0;
+  overflow: hidden;
+}
+.coding-panes :is(.examiner-pane, .problem-pane, .cheat-pane) {
+  overflow-wrap: anywhere;
+}
+.coding-panes :is(.examiner-pane, .problem-pane) > div:first-child {
+  flex-wrap: wrap;
+}
+.coding-panes :is(.examiner-pane, .problem-pane) > div:first-child button {
+  padding: 11px 10px;
+  font-size: 13px;
+}
+.coding-panes :is(.examiner-pane, .problem-pane) > div:first-child .border-accent {
+  border-color: var(--accent-focus);
+}
+.coding-panes :is(.examiner-pane, .problem-pane) pre {
+  max-width: 100%;
+  overflow: auto;
+}
+.coding-panes .examiner-pane form {
+  max-height: 45%;
+  overflow: auto;
+}
+.coding-panes .editor-extras {
+  max-height: 42%;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.coding-panes .editor-extras:empty {
+  display: none;
+}
+.paused-line {
+  padding: 8px 20px;
+  color: #fbc987;
+  background: #2c251b;
+  font-size: 13px;
+}
+@media (max-width: 1150px) {
+  .coding-panes :is(.examiner-pane, .problem-pane) > div:first-child button {
+    padding-inline: 7px;
+  }
+  .problem-pane > div:first-child svg {
+    display: none;
+  }
+  .coding-tools {
+    flex-wrap: wrap;
+  }
+  .coding-tools .ml-auto {
+    display: none;
+  }
+  .coding-tools .options + span {
+    margin-right: auto;
+  }
+  .settings-body .grid > button {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace *,
+  .workspace *::after,
+  .workspace *::before {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

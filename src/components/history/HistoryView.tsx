@@ -13,6 +13,8 @@ import {
   Zap,
   History as HistoryIcon,
 } from "lucide-react";
+import { DueReviews } from "./DueReviews";
+import { rememberOrigin } from "../lib/practice-origin";
 import { CramModeView } from "./CramModeView";
 import { DeleteEvidenceModal, DiscardDraftModal } from "./HistoryConfirmModals";
 import { apiDelete, apiGet, apiPost } from "@/components/lib/api-client";
@@ -103,6 +105,7 @@ export function HistoryView() {
     setStatusMsg(null);
     try {
       const route = await launchTargetedWeaknessCheck(weaknessId);
+      rememberOrigin(route.split("/").pop()!, "/review");
       router.push(route);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start targeted check");
@@ -162,6 +165,7 @@ export function HistoryView() {
     }
   };
 
+  const drafts = data?.sessions.filter(({ session }) => session.stage !== "COMPLETED").length ?? 0;
   if (loading && !data) {
     return (
       <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
@@ -172,21 +176,20 @@ export function HistoryView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-8 space-y-8">
+    <div className="desk review-desk space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-fg-primary">
-            <HistoryIcon className="h-5 w-5 text-accent-hover" />
-            {t("history.title")}
+            {t("nav.review")}
           </h1>
           <p className="mt-1 text-sm text-fg-secondary">
-            {t("history.subtitle")}
+            {locale==="zh"?"先复习到期题目，再针对薄弱项练习。":"Start with due reviews, then revisit weak spots."}
           </p>
         </div>
         <div className="inline-flex rounded-lg border border-border-subtle bg-surface p-0.5">
           <button
             type="button"
-            onClick={() => setActiveTab("history")}
+            aria-pressed={activeTab==="history"} onClick={() => setActiveTab("history")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "history"
                 ? "bg-elevated text-fg-primary"
@@ -194,11 +197,11 @@ export function HistoryView() {
             }`}
           >
             <HistoryIcon className="h-3.5 w-3.5" />
-            {locale === "zh" ? "历史记录" : "History"}
+            {locale === "zh" ? "概览" : "Overview"}
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("cram")}
+            aria-pressed={activeTab==="cram"} onClick={() => setActiveTab("cram")}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "cram"
                 ? "bg-accent/20 text-accent-hover"
@@ -219,7 +222,7 @@ export function HistoryView() {
 
       {error ? (
         <div className="rounded-lg border border-fail/35 bg-fail/10 px-4 py-2 text-xs text-fail">
-          {error}
+          {error} <button className="action" onClick={()=>void load()}>Retry</button>
         </div>
       ) : null}
 
@@ -227,6 +230,8 @@ export function HistoryView() {
         <CramModeView cram={data.cram} onDeleteTakeaway={handleDeleteTakeaway} />
       ) : (
         <>
+      <DueReviews key={data?.weaknesses.map(w=>w.proposedReviewItemId).join(",")}/>
+      <a className="inline-block text-accent-hover text-[13px]" href="#sessions">{locale==="zh"?"跳到历史记录":"Jump to history"}</a>
       {/* Weakness Management */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-fg-primary">
@@ -328,16 +333,15 @@ export function HistoryView() {
       </section>
 
       {/* Sessions & Assessments */}
-      <section className="space-y-3">
+      <section id="sessions" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-fg-primary">
               {t("history.pastSessions")} ({data?.sessions.length ?? 0})
             </h2>
-            {data && data.sessions.some((s) => s.session.stage !== "COMPLETED") ? (
+            {drafts > 0 ? (
               <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn">
-                {data.sessions.filter((s) => s.session.stage !== "COMPLETED").length} unfinished draft
-                {data.sessions.filter((s) => s.session.stage !== "COMPLETED").length === 1 ? "" : "s"}
+                {drafts} {locale === "zh" ? "份草稿" : drafts === 1 ? "unfinished draft" : "unfinished drafts"}
               </span>
             ) : null}
           </div>
@@ -364,7 +368,7 @@ export function HistoryView() {
                   <div className="flex flex-wrap items-center gap-2">
                     {card ? <CardTypeBadge type={card.type} /> : null}
                     <Link
-                      href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
+                      onClick={()=>rememberOrigin(session.id,"/review")} href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
                       className="text-sm font-semibold text-fg-primary hover:text-accent-hover"
                     >
                       {card?.title ?? session.cardId}
@@ -388,10 +392,10 @@ export function HistoryView() {
                     {session.stage !== "COMPLETED" ? (
                       <>
                         <Link
-                          href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
+                          onClick={()=>rememberOrigin(session.id,"/review")} href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
                           className="rounded border border-accent/40 bg-accent/15 px-2 py-1 text-xs font-medium text-accent-hover hover:bg-accent/25"
                         >
-                          Resume
+                          {locale === "zh" ? "继续练习" : "Resume"}
                         </Link>
                         <button
                           type="button"
@@ -407,7 +411,7 @@ export function HistoryView() {
                           title="Discard this unfinished draft"
                         >
                           <Trash2 className="h-3 w-3" />
-                          Discard Draft
+                          {locale === "zh" ? "丢弃草稿" : "Discard Draft"}
                         </button>
                       </>
                     ) : null}

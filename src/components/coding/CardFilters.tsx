@@ -9,6 +9,7 @@ import { useLocale } from "@/components/lib/i18n";
 import { formatCardTypeLabel, formatDomainLabel } from "@/components/lib/ui-types";
 
 export interface CardFiltersProps {
+  open:boolean; setOpen:(value:boolean)=>void;
   topics: TopicGroupSummary[];
   domains: string[];
   availableTypes: CardType[];
@@ -42,7 +43,7 @@ const MASTERY_OPTIONS: Array<{ value: CardMasteryStatus; label: string }> = [
 ];
 
 export function CardFilters({
-  topics,
+  open,setOpen,topics,
   domains,
   availableTypes,
   topicKey,
@@ -65,7 +66,7 @@ export function CardFilters({
   searchPlaceholder,
 }: CardFiltersProps) {
   const { locale } = useLocale();
-  const [open,setOpen] = React.useState(false);
+
   const count = [topicKey,domain,difficulty,mastery,cardType,maxMinutes].filter(Boolean).length;
   return (
     <div className="space-y-3">

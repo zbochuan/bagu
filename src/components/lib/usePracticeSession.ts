@@ -31,6 +31,7 @@ export function usePracticeSession(sessionId: string) {
   const dirty = useRef<Draft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const version = useRef(0);
+  const [leaving, setLeaving] = useState(false);
   const locked = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null);
   const stage = data?.session.stage;
@@ -211,14 +212,31 @@ export function usePracticeSession(sessionId: string) {
     if (answer.trim()) return command("answer", { answer });
   }
 
+  async function saveBeforeLeaving() {
+    if (locked.current) return false;
+    locked.current = true;
+    setLeaving(true);
+    try {
+      await flush();
+      return true;
+    } catch {
+      setSaveError("Draft not saved. Try again before leaving.");
+      return false;
+    } finally {
+      locked.current = false;
+      setLeaving(false);
+    }
+  }
+
   return {
+    saveBeforeLeaving,
     data, draft, edit, command, error: error ?? saveError, elapsedSeconds, savingDraft, lastSavedAt,
     progress: {
       task, cancel: () => active.current?.abort(),
       retry: retry ? () => void command(retry.action, retry.fields) : null,
     },
     loading: !data && !error,
-    busy: pending !== null,
+    busy: leaving || pending !== null,
     running: pending === "run",
     sending: pending === "answer",
     evaluating: pending === "evaluate",

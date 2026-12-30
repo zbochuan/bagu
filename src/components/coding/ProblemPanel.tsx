@@ -51,7 +51,7 @@ export function ProblemPanel({
   const isLearning = session.mode === "learning";
 
   return (
-    <section className="flex w-[32%] min-w-[260px] max-w-[460px] flex-col border-r border-border-subtle bg-surface min-h-0">
+    <section className="problem-pane flex w-[32%] min-w-[260px] max-w-[460px] flex-col border-r border-border-subtle bg-surface min-h-0">
       <div className="flex shrink-0 items-center border-b border-border-subtle bg-canvas/50 px-1">
         {(
           [

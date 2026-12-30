@@ -1,0 +1,165 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function desktop(page: Page, name: string) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({ path: test.info().outputPath(name + "-" + width + ".jpg"), quality: 80 });
+  }
+}
+
+test("category history, keyboard launch and draft return to the same question", async ({ page }) => {
+  await page.goto("/library?tab=ai-coding");
+  const search = page.getByRole("searchbox");
+  await search.fill("nothing matches this");
+  await expect(page.getByText("No cards match these filters.")).toBeVisible();
+  await page.getByRole("button", { name: /Algorithms/ }).click();
+  const questions = page.locator(".question");
+  await expect(questions).toHaveCount(100);
+  await page.locator(".topic").first().click();
+  await page.goBack();
+  await expect(search).toHaveValue("nothing matches this");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(questions).toHaveCount(6);
+  await page.goForward();
+  await expect(page.locator(".topic").first()).toHaveAttribute("aria-expanded", "false");
+  const row = questions.nth(45);
+  await row.scrollIntoViewIfNeeded();
+  const id = await row.getAttribute("id");
+  const y = await page.evaluate(() => scrollY);
+  expect(y).toBeGreaterThan(500);
+  await row.locator(".launch").press("Enter");
+  const editor = page.locator(".cm-content");
+  await expect(editor).toBeVisible();
+  await page.getByRole("button", { name: "Dismiss editor setup banner" }).click();
+  await desktop(page, "editor");
+  await page.getByRole("button", { name: "Focus editor" }).click();
+  await expect(page.getByRole("button", { name: "Run Code" })).toBeInViewport();
+  await editor.focus();
+  await page.keyboard.insertText("# preserved-on-return");
+  const back = page.getByRole("link", { name: "Back to Library" });
+  await page.route("**/api/sessions/*/checkpoint", (r) => r.fulfill({ status: 503, json: {} }));
+  await back.click();
+  await expect(page.getByText(/Draft not saved/)).toBeVisible();
+  await expect(editor).toContainText("preserved-on-return");
+  await page.unroute("**/api/sessions/*/checkpoint");
+  await back.click();
+  const resume = page.locator('[id="' + id + '"] .launch');
+  await expect(resume).toBeFocused();
+  await expect(resume).toBeInViewport();
+  await resume.press("Enter");
+  await expect(editor).toContainText("preserved-on-return");
+});
+
+test("failed loads and saves keep search and settings through retry", async ({ page }) => {
+  await page.route("**/api/cards?type=ai_coding", (r) => r.fulfill({ status: 503, json: {} }), { times: 1 });
+  await page.goto("/library");
+  const search = page.getByRole("searchbox");
+  await search.fill("Softmax");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.locator(".question")).toHaveCount(1);
+  await expect(search).toHaveValue("Softmax");
+  await page.goto("/settings");
+  const mode = page.locator("#defaultMode");
+  await mode.selectOption("learning");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await desktop(page, "settings");
+  await page.route("**/api/settings", (r) => r.fulfill({ status: 503, json: { error: "Save failed" } }), {
+    times: 1,
+  });
+  const save = page.locator("button.action.primary");
+  await save.click();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await expect(mode).toHaveValue("learning");
+  await save.click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await page.locator(".locale-button").click();
+  await expect(page.getByText("设置已保存。")).toBeVisible();
+  await desktop(page, "settings-zh");
+});
+
+test("empty Review offers both paths and a due item launches a targeted review", async ({ page }) => {
+  await page.route("**/api/command-center", (r) => r.fulfill({ json: { dueQueue: [] } }), { times: 1 });
+  await page.goto("/review");
+  await expect(page.locator(".empty-reviews a")).toHaveCount(2);
+  await desktop(page, "review");
+  await page.getByRole("button", { name: "切换到中文界面" }).click();
+  await expect(page.getByText("目前没有到期的复习。")).toBeVisible();
+  await desktop(page, "review-zh");
+  await page.locator(".locale-button").click();
+  await page.route("**/api/command-center", (r) =>
+    r.fulfill({
+      json: {
+        dueQueue: [
+          {
+            card: { title: "Practice attention", id: "attention.self", type: "ai_coding" },
+            reviewItem: { id: "due-item", targetType: "card" },
+            fsrsState: { due: new Date().toISOString() },
+          },
+        ],
+      },
+    }),
+  );
+  await page.reload();
+  await page.route("**/api/sessions", (r) => r.fulfill({ status: 409, json: {} }));
+  const launch = page.waitForRequest("**/api/sessions");
+  await page.locator(".due-reviews button").click();
+  expect((await launch).postDataJSON()).toMatchObject({
+    reviewItemId: "due-item",
+    mode: "practice",
+    reuseDraft: true,
+  });
+  await expect(page.locator(".due-reviews [role=alert]")).toBeVisible();
+});
+
+test("single exercise preserves queue, only the active plan advances once through reload and finish", async ({
+  page,
+}) => {
+  const key = "bagu.daily_plan.active_queue.v2";
+  await page.route("**/api/command-center?*", async (r) => {
+    const response = await r.fetch();
+    const data = await response.json();
+    const tasks = data.dailyPlan.tasks.slice(0, 2);
+    await r.fulfill({ response, json: { ...data, dailyPlan: { ...data.dailyPlan, tasks } } });
+  });
+  await page.goto("/");
+  await expect(page.locator(".plan li")).toHaveCount(2);
+  await page.evaluate(
+    (k) => localStorage.setItem(k, JSON.stringify({ steps: [], lastConsumedSessionId: "old" })),
+    key,
+  );
+  await page.locator(".plan li button").first().click();
+  await expect(page.locator(".cm-content")).toBeVisible();
+  expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).lastConsumedSessionId, key)).toBe(
+    "old",
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: /^(Start|Continue) plan$/ }).click();
+  await expect(page.locator(".cm-content")).toBeVisible();
+  // Simulate a graded snapshot. Both launches and all queue transitions use real state.
+  await page.route("**/api/sessions/*", async (r) => {
+    const response = await r.fetch();
+    const data = await response.json();
+    await r.fulfill({
+      response,
+      json: { ...data, session: { ...data.session, stage: "COMPLETED", userFinalRating: "good" } },
+    });
+  });
+  await page.reload();
+  await expect(page.getByText("1 left in your plan")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("1 left in your plan")).toBeVisible();
+  let launches = 0;
+  page.on("request", (req) => {
+    if (req.url().endsWith("/api/sessions")) launches++;
+  });
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  const finish = page.getByRole("link", { name: /Daily Plan Complete/ });
+  await expect(finish).toBeVisible();
+  await desktop(page, "finish");
+  expect(launches).toBe(1);
+  await finish.click();
+  await expect(page.getByRole("heading", { name: "Daily plan complete" })).toBeVisible();
+});

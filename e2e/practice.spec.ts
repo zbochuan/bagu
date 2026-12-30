@@ -87,6 +87,8 @@ test("AI coding → real Python runner → follow-up → manual grade → FSRS �
   expect(completed.assessments[0]?.verdict).toBe("pass");
   expect(completed.assessments[0]?.rationale).toBe("My confirmed assessment");
 
+  await page.getByRole("link", { name: "Back to Library" }).last().click();
+  await expect(page.getByRole("searchbox")).toHaveValue("attention.self");
   await page.goto("/history");
   const row = page.locator("div").filter({ has: page.locator(`a[href="/coding/${session.id}"]`) })
     .filter({ has: button(page, "Evidence") }).last();
@@ -193,6 +195,8 @@ test("Hot 100 filters and full workspace restore", async ({ page }) => {
   await expect(page.getByText("6 cards")).toBeVisible();
   await button(page, /^Algorithms · Hot 100/).click();
   await expect(page).toHaveURL(/\/library\?tab=algorithms/);
+  await expect(page.getByPlaceholder(/Search by title/)).toHaveValue("两数之和");
+  await button(page, "Clear").click();
   await expect(page.getByText("100 cards")).toBeVisible();
   await page.goto("/settings");
   const download = page.waitForEvent("download");
@@ -299,7 +303,7 @@ test("Python 2h course roadmap and lesson countdown", async ({ page }) => {
 
   const start = page.waitForResponse((r) => r.url().endsWith("/api/sessions") && r.status() === 201);
   await page.getByRole("button", { name: "Start" }).first().click();
-  await start;
+  expect((await (await start).json()).session.assistLevel).toBe("L1");
   await expect(page).toHaveURL(/\/drills\//);
   await expect(page.getByTitle("Drill countdown")).toContainText("10:00");
 

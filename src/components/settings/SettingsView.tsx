@@ -7,7 +7,7 @@ import {
   PlugZap,
   RefreshCw,
   Save,
-  Settings as SettingsIcon,
+
   XCircle,
 } from "lucide-react";
 import type {
@@ -34,7 +34,9 @@ import {
 
 export function SettingsView() {
   const { setPrivacyPolicy, setAssistantStatus } = usePrivacyPolicy();
-  const { t } = useLocale();
+  const { t,locale } = useLocale();
+  const zh=locale==="zh";
+  const [saved,setSaved]=useState("");
   const [settings, setSettings] = useState<AppSettingsRecord | null>(null);
   const [providerAuth, setProviderAuth] = useState<Record<string, ProviderAuthInfo>>({});
   const [apiKeyDrafts, setApiKeyDrafts] = useState<Record<string, string>>({});
@@ -50,6 +52,7 @@ export function SettingsView() {
   const applySettingsResponse = useCallback(
     (res: SettingsApiResponse) => {
       setSettings(res);
+      setSaved(JSON.stringify(res));
       setProviderAuth(res.providerAuth ?? {});
       setPrivacyPolicy(res.privacyPolicy);
       setAssistantStatus(res.assistantStatus ?? resolveAssistantStatus(res));
@@ -77,7 +80,7 @@ export function SettingsView() {
   }, [load]);
 
   const handleSave = async () => {
-    if (!settings) return;
+    if (!settings || saving || loading) return;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -111,7 +114,7 @@ export function SettingsView() {
       applySettingsResponse(updated);
       setApiKeyDrafts({});
       setClearedKeys({});
-      setMessage("Settings saved.");
+      setMessage("saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings");
     } finally {
@@ -229,8 +232,7 @@ export function SettingsView() {
   if (!settings) {
     return (
       <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
-        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-        {loading ? "Loading settings..." : error}
+        {loading ? "Loading settings..." : <>{error}<button className="action" onClick={()=>void load()}>Retry</button></>}
       </div>
     );
   }
@@ -250,51 +252,89 @@ export function SettingsView() {
 
   const activeSubTest = active && isSubscription(active.kind) ? testResults[active.providerId] : null;
 
+  const dirty = JSON.stringify(settings)!==saved || Object.values(apiKeyDrafts).some(key=>key.trim()) || Object.values(clearedKeys).some(Boolean);
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-8 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-fg-primary">
-            <SettingsIcon className="h-5 w-5 text-accent-hover" />
-            {t("settings.title")}
-          </h1>
-          <p className="mt-1 text-sm text-fg-secondary">
-            {t("settings.subtitle")}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover disabled:opacity-50"
-        >
-          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+    <div className="desk preferences">
+      <header>
+        <h1>{t("settings.title")}</h1>
+        <span role="status" className={dirty?"text-warn":"text-fg-secondary"}>
+          {saving ? (zh?"保存中…":"Saving…") : dirty ? (zh?"更改尚未保存":"Unsaved changes") : message === "saved" ? (zh ? "设置已保存。" : "Settings saved.") : message}
+        </span>
+        <button type="button" onClick={()=>void handleSave()} disabled={saving||loading||syncing||!!testingId} className="action primary">
+          {saving ? <Loader2 className="animate-spin" size={15}/> : <Save size={15}/>}
           {t("settings.save")}
         </button>
-      </div>
-
-      {message ? (
-        <div className="rounded-lg border border-pass/35 bg-pass/10 px-4 py-2 text-xs text-pass">
-          {message}
+        {error && <p role="alert" className="text-fail w-full">{error}</p>}
+      </header>
+      <div inert={saving||loading} className="settings-body">
+      <h2>{zh?"练习偏好":"Practice preferences"}</h2>
+      <section className="rounded-xl border border-border-subtle bg-surface p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label htmlFor="defaultMode" className="block font-mono text-xs text-fg-muted mb-1">
+            {zh?"默认模式":"Default mode"}
+          </label>
+          <select
+            id="defaultMode" value={settings.defaultMode}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                defaultMode: e.target.value as AppSettingsRecord["defaultMode"],
+              })
+            }
+            className="w-full rounded border border-border-subtle bg-canvas px-2.5 py-1.5 text-xs text-fg-primary"
+          >
+            <option value="practice">{zh ? "练习" : "Practice"}</option>
+            <option value="learning">{zh ? "学习" : "Learning"}</option>
+          </select>
         </div>
-      ) : null}
 
-      {error ? (
-        <div className="rounded-lg border border-fail/35 bg-fail/10 px-4 py-2 text-xs text-fail">
-          {error}
+        <div>
+          <label htmlFor="defaultAssistLevel" className="block font-mono text-xs text-fg-muted mb-1">
+            {zh?"默认辅助等级":"Default assistance"}
+          </label>
+          <select
+            id="defaultAssistLevel" value={settings.defaultAssistLevel}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                defaultAssistLevel: e.target
+                  .value as AppSettingsRecord["defaultAssistLevel"],
+              })
+            }
+            className="w-full rounded border border-border-subtle bg-canvas px-2.5 py-1.5 text-xs text-fg-primary"
+          >
+            {(["L1", "L2", "L3"] as const).map((lvl) => (
+              <option key={lvl} value={lvl}>
+                {AssistLevelMeta(lvl).label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-fg-muted">
+            {AssistLevelMeta(settings.defaultAssistLevel).description}
+          </p>
         </div>
-      ) : null}
 
-      <BackupPanel onRestore={async () => { setMessage(null); await load(); }} />
-      <DataMaintenancePanel />
+        <div className="flex items-end pb-1">
+          <label className="inline-flex items-center gap-2 text-xs text-fg-primary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.vimEnabled}
+              onChange={(e) =>
+                setSettings({ ...settings, vimEnabled: e.target.checked })
+              }
+            />
+            {zh?"默认启用 Vim":"Enable Vim by default"}
+          </label>
+        </div>
+      </section>
 
       <section className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-        <h2 className="text-sm font-semibold">Interview assistant</h2>
+        <h2>{zh?"面试助手与共享范围":"Interview assistant & sharing"}</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <button type="button" aria-pressed={!active} onClick={() => selectProvider(null)}
             className="rounded-lg border border-border-strong p-4 text-left aria-pressed:border-accent aria-pressed:bg-accent/10">
-            <span className="block text-sm font-medium">Offline</span>
-            <span className="text-xs text-fg-secondary">Built-in hints and manual grading. Answers stay on this device.</span>
+            <span className="block text-sm font-medium">{zh ? "离线" : "Offline"}</span>
+            <span className="text-xs text-fg-secondary">{zh ? "使用内置提示和手动评分，答案保存在本机。" : "Built-in hints and manual grading. Answers stay on this device."}</span>
           </button>
           {(["chatgpt", "claude"] as const).map(kind => {
             const { name, cli, baseUrl } = subscriptions[kind];
@@ -306,8 +346,8 @@ export function SettingsView() {
                   baseUrl, model: "default", tokenBudget: 6000, optedIn: false, optedInAt: null,
                 })}
                 className="rounded-lg border border-border-strong p-4 text-left aria-pressed:border-accent aria-pressed:bg-accent/10">
-                <span className="block text-sm font-medium">{name} subscription</span>
-                <span className="text-xs text-fg-secondary">Use your plan through {cli}. No API key needed.</span>
+                <span className="block text-sm font-medium">{name} {zh ? "订阅" : "subscription"}</span>
+                <span className="text-xs text-fg-secondary">{zh ? "通过 " + cli + " 使用现有订阅，无需 API 密钥。" : "Use your plan through " + cli + ". No API key needed."}</span>
               </button>
             );
           })}
@@ -382,62 +422,16 @@ export function SettingsView() {
         />
       </section>
 
-      {/* Workspace Defaults & Retention */}
-      <section className="rounded-xl border border-border-subtle bg-surface p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div>
-          <label className="block font-mono text-xs text-fg-muted mb-1">
-            Default Mode
-          </label>
-          <select
-            value={settings.defaultMode}
-            onChange={(e) =>
-              setSettings({
-                ...settings,
-                defaultMode: e.target.value as AppSettingsRecord["defaultMode"],
-              })
-            }
-            className="w-full rounded border border-border-subtle bg-canvas px-2.5 py-1.5 text-xs text-fg-primary"
-          >
-            <option value="practice">Practice</option>
-            <option value="learning">Learning</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block font-mono text-xs text-fg-muted mb-1">
-            Default Assist Level
-          </label>
-          <select
-            value={settings.defaultAssistLevel}
-            onChange={(e) =>
-              setSettings({
-                ...settings,
-                defaultAssistLevel: e.target
-                  .value as AppSettingsRecord["defaultAssistLevel"],
-              })
-            }
-            className="w-full rounded border border-border-subtle bg-canvas px-2.5 py-1.5 text-xs text-fg-primary"
-          >
-            {(["L1", "L2", "L3"] as const).map((lvl) => (
-              <option key={lvl} value={lvl}>
-                {AssistLevelMeta(lvl).label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-fg-muted">
-            {AssistLevelMeta(settings.defaultAssistLevel).description}
-          </p>
-        </div>
-
-        <div>
-          <label className="block font-mono text-xs text-fg-muted mb-1">
-            Retention Days
+      <h2>{zh?"隐私与数据":"Privacy & data"}</h2>
+        <section className="retention">
+          <label htmlFor="retentionDays" className="block font-mono text-xs text-fg-muted mb-1">
+            {zh?"记录保留天数":"Retention days"}
           </label>
           <input
             type="number"
             min={1}
             max={3650}
-            value={settings.retentionDays}
+            id="retentionDays" value={settings.retentionDays}
             onChange={(e) =>
               setSettings({
                 ...settings,
@@ -446,21 +440,10 @@ export function SettingsView() {
             }
             className="w-full rounded border border-border-subtle bg-canvas px-2.5 py-1.5 font-mono text-xs text-fg-primary"
           />
-        </div>
+        </section>
 
-        <div className="flex items-end pb-1">
-          <label className="inline-flex items-center gap-2 text-xs text-fg-primary cursor-pointer">
-            <input
-              type="checkbox"
-              checked={settings.vimEnabled}
-              onChange={(e) =>
-                setSettings({ ...settings, vimEnabled: e.target.checked })
-              }
-            />
-            Enable Vim by default
-          </label>
-        </div>
-      </section>
+      <BackupPanel onRestore={async () => { setMessage(null); await load(); }} />
+      <DataMaintenancePanel />
 
       <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-4 text-xs text-fg-secondary">
         <button
@@ -472,6 +455,7 @@ export function SettingsView() {
           <RefreshCw size={14} className={syncing ? "animate-spin" : ""} /> {t("settings.syncContent")}
         </button>
 
+      </div>
       </div>
     </div>
   );

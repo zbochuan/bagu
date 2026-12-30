@@ -32,6 +32,7 @@ export interface ArenaCardItemProps {
   isPrimaryDraft?: boolean;
   launching: boolean;
   discarding?: boolean;
+  onResume: (session: string, card: string) => void;
   onLaunch: (card: CardRecord) => void;
   onDiscardDraft: (cardId: string, draft: ActiveDraftSummary) => void;
 }
@@ -43,6 +44,7 @@ export function ArenaCardItem({
   isPrimaryDraft,
   launching,
   discarding,
+  onResume,
   onLaunch,
   onDiscardDraft,
 }: ArenaCardItemProps) {
@@ -53,7 +55,7 @@ export function ArenaCardItem({
   const Icon = icons[status];
   const busy = launching || discarding;
   return (
-    <div className="question" data-status={status}>
+    <div id={"question-" + card.id} className="question" data-status={status}>
       <span className="state" title={mastery.weaknessTitle ?? status}>
         <Icon size={16} aria-label={status} />
       </span>
@@ -65,6 +67,7 @@ export function ArenaCardItem({
       <span>{card.timeBudgetMin} min</span>
       {draft ? (
         <Link
+          onClick={() => onResume(draft.sessionId, card.id)}
           href={cardTypeRoute(card.type, draft.sessionId)}
           className={isPrimaryDraft ? "launch bg-accent primary" : "launch"}
           aria-label="Resume Draft"

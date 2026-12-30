@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberOrigin } from "../lib/practice-origin";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -126,6 +127,7 @@ export function CommandCenterView() {
         reuseDraft: !fresh,
       });
       if (task) saveActivePlanSession(plan.tasks, task.id, session.id);
+      rememberOrigin(session.id,"/");
       router.push(cardTypeRoute(card.type, session.id));
     } catch {
       launching.current = false;
@@ -197,7 +199,8 @@ export function CommandCenterView() {
               {notice}
             </p>
           )}
-          {finished ? (
+          {!stats.totalCards ? <section className="plan"><h2>{zh?"尚未同步题库":"No exercises synced"}</h2>
+            <Link className="action primary" href="/library">{zh?"去题库同步":"Open Library to sync"}</Link></section> : finished ? (
             <section className="plan">
               <h2>{zh ? "今日计划已完成" : "Daily plan complete"}</h2>
               <button className="action" onClick={() => setFinished(false)}>
@@ -221,7 +224,8 @@ export function CommandCenterView() {
               onSwap={swap}
               onDefer={(task) => defer([...options.deferred, task.id])}
               onReset={() => defer([])}
-              onStart={(task, fresh) => launch(task.card, "practice", task, fresh)}
+              onPlan={task=>launch(task.card,"practice",task)}
+              onStart={(task, fresh) => launch(task.card, "practice", undefined, fresh, task.reviewItemId)}
             />
           )}
           {data.dueQueue.length > 0 && (
