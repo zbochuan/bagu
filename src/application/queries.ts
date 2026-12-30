@@ -81,7 +81,8 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         completedPracticeIds,
         reviewedIds,
         totalCompletedSessions,
-        activeSessionRow,
+        drafts,
+        activity,
         dueRaw,
         allCards,
         recentSessionsRaw,
@@ -93,7 +94,8 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         repos.sessions.completedPracticeCardIds(),
         repos.reviewItems.reviewedCardIds(),
         repos.sessions.countCompleted(),
-        repos.sessions.findActive(),
+        repos.sessions.listActive(),
+        repos.sessions.activitySince(new Date(Date.parse(nowIso) - 8 * 86400000).toISOString()),
         repos.reviewItems.listDue(nowIso),
         repos.cards.list(),
         repos.sessions.listRecent(10),
@@ -107,6 +109,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       const cardById = new Map(allCards.map((c) => [c.id, c]));
 
       let activeSession: CommandCenterData["activeSession"] = null;
+      const activeSessionRow = drafts[0];
       if (activeSessionRow) {
         const card = cardById.get(activeSessionRow.cardId) ?? null;
         const recovery = computeCrashRecoveryState(
@@ -144,7 +147,24 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         deferredIds: options?.excludeIds,
       });
 
+      await Promise.all(dailyPlan.tasks.map(async task => {
+        const candidates = drafts.filter(d => d.cardId === task.card.id && d.mode === "practice" && !d.parentSessionId);
+        if (!candidates.length) return;
+        const whole = task.reviewItemId ? null : await repos.reviewItems.findActiveByTaskKey(task.card.taskKey);
+        const target = task.reviewItemId ?? (whole?.cardId === task.card.id ? whole.id : null);
+        task.draftId = candidates.find(d => d.reviewItemId === target)?.id;
+      }));
+      const passed = new Set(passedIds);
+      const track = (tab: string, label: string, cards: typeof allCards) => ({
+        tab, label, total: cards.length, passed: cards.filter(c => passed.has(c.id)).length,
+      });
       return {
+        activity,
+        tracks: [
+          track("python-course", "Python 2h Course", allCards.filter(c => c.type === "syntax_drill" && c.domain === "python_basics")),
+          track("algorithms", "LeetCode Hot 100", allCards.filter(c => hot100.has(c.id))),
+          track("ai-coding", "AI Coding", allCards.filter(c => c.type === "ai_coding")),
+        ],
         activeSession,
         dueQueue,
         starterExercise,

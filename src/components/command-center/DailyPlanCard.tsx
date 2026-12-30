@@ -1,225 +1,150 @@
 "use client";
 
-import React from "react";
-import {
-  Clock,
-  Loader2,
-  Play,
-  RefreshCw,
-  RotateCcw,
-  SkipForward,
-  Sparkles,
-} from "lucide-react";
-import {
-  DAILY_PLAN_PRESETS,
-  type DailyPlanResult,
-  type DailyPlanTask,
-} from "@/core/scheduling";
-import { CardTypeBadge, DifficultyBadge } from "@/components/ui/Badges";
+import { useState } from "react";
+import Link from "next/link";
+import { ChevronRight, Play, RotateCcw } from "lucide-react";
+import { DAILY_PLAN_PRESETS, type DailyPlanResult, type DailyPlanTask } from "@/core/scheduling";
+import { formatCardTypeLabel } from "@/components/lib/ui-types";
+import { Options } from "@/components/ui/Options";
+import { useLocale } from "@/components/lib/i18n";
 
-export interface DailyPlanCardProps {
+interface Props {
   plan: DailyPlanResult;
-  budgetMinutes: number;
-  hasActiveDraft: boolean;
-  excludedCount: number;
-  loading: boolean;
-  launching: boolean;
-  onSelectBudget: (minutes: number) => void;
-  onSwapTask: (taskId: string) => void;
-  onDeferTask: (taskId: string) => void;
-  onResetExcluded: () => void;
-  onStartPlan: (tasks: readonly DailyPlanTask[]) => void;
-  onStartSingle: (task: DailyPlanTask) => void;
-}
-
-function reasonBadge(reason: DailyPlanTask["reason"]) {
-  if (reason === "due") {
-    return (
-      <span className="rounded border border-accent-cyan/35 bg-accent-cyan/10 px-1.5 py-0.5 font-mono text-xs text-accent-cyan">
-        Due review
-      </span>
-    );
-  }
-  if (reason === "weakness") {
-    return (
-      <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn">
-        Weakness gap
-      </span>
-    );
-  }
-  return (
-    <span className="rounded border border-border-strong bg-elevated px-1.5 py-0.5 font-mono text-xs text-fg-secondary">
-      New card
-    </span>
-  );
+  secondary: boolean;
+  deferred: number;
+  busy: boolean;
+  onBudget: (value: number) => void;
+  onSwap: (task: DailyPlanTask) => void;
+  onDefer: (task: DailyPlanTask) => void;
+  onReset: () => void;
+  onStart: (task: DailyPlanTask, fresh?: boolean) => void;
 }
 
 export function DailyPlanCard({
   plan,
-  budgetMinutes,
-  hasActiveDraft,
-  excludedCount,
-  loading,
-  launching,
-  onSelectBudget,
-  onSwapTask,
-  onDeferTask,
-  onResetExcluded,
-  onStartPlan,
-  onStartSingle,
-}: DailyPlanCardProps) {
+  secondary,
+  deferred,
+  busy,
+  onBudget,
+  onSwap,
+  onDefer,
+  onReset,
+  onStart,
+}: Props) {
+  const { locale } = useLocale();
+  const zh = locale === "zh";
+  const [focus, setFocus] = useState(0);
+  const { tasks, totalEstimatedMinutes: minutes, budgetMinutes } = plan;
+  const first = tasks[0];
   return (
-    <section className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent-cyan" />
-            <h2 className="text-sm font-semibold text-fg-primary">
-              Today&apos;s Plan
-            </h2>
-            <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-elevated px-2 py-0.5 font-mono text-xs text-fg-secondary">
-              <Clock className="h-3 w-3 text-accent-cyan" />
-              ~{plan.totalEstimatedMinutes}m / {budgetMinutes}m
+    <section className="plan">
+      <div className="flex items-center justify-between gap-3">
+        <h2>{zh ? "今日计划" : "Daily plan"}</h2>
+        <select
+          aria-label="Time budget"
+          disabled={busy}
+          value={budgetMinutes}
+          onChange={(e) => onBudget(Number(e.target.value))}
+        >
+          {DAILY_PLAN_PRESETS.map((m) => (
+            <option value={m} key={m}>
+              {m} {zh ? "分钟" : "min"}
+            </option>
+          ))}
+        </select>
+      </div>
+      {first ? (
+        <>
+          <div className="timeline" aria-hidden="true">
+            {tasks.map((task, i) => (
+              <span key={task.id} style={{ flex: task.estimatedMinutes }} data-active={i === focus} />
+            ))}
+            {minutes < budgetMinutes && <i style={{ flex: budgetMinutes - minutes }} />}
+          </div>
+          <div className="flex items-center justify-between text-[13px] text-fg-secondary">
+            <span>
+              {zh
+                ? tasks.length + " 道练习"
+                : tasks.length + (tasks.length === 1 ? " exercise" : " exercises")}
+            </span>
+            <span>
+              {minutes} / {budgetMinutes} min {minutes > budgetMinutes && (zh ? "超出预算" : "over budget")}
             </span>
           </div>
-          <p className="text-xs text-fg-muted">
-            Prioritizes due reviews, then confirmed weaknesses, then interleaved new cards. No interview date required.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="inline-flex items-center rounded-md border border-border-subtle bg-canvas p-0.5"
-            role="group"
-            aria-label="Available minutes today"
+          <ol className="mt-4" onMouseLeave={() => setFocus(0)}>
+            {tasks.map((task, i) => (
+              <li
+                key={task.id}
+                className="plan-row"
+                onMouseEnter={() => setFocus(i)}
+                onFocus={() => setFocus(i)}
+              >
+                <button
+                  disabled={busy}
+                  onClick={() => onStart(task)}
+                  className="group flex flex-1 items-center gap-4 text-left min-w-0"
+                >
+                  <span className="ordinal">{i + 1}</span>
+                  <span className="flex-1">
+                    <strong className="group-hover:text-accent-hover">{task.card.title}</strong>
+                    <small>
+                      {formatCardTypeLabel(task.card.type)}
+                      {task.reason === "due"
+                        ? zh
+                          ? " · 到期复习"
+                          : " · Review"
+                        : task.reason === "weakness"
+                          ? zh
+                            ? " · 弱项"
+                            : " · Weakness"
+                          : ""}
+                      {task.subtitle && " · " + task.subtitle}
+                    </small>
+                  </span>
+                  {task.draftId && (
+                    <span className="text-accent-hover text-xs">{zh ? "继续" : "Continue"}</span>
+                  )}
+                  <span className="text-fg-secondary text-[13px]">{task.estimatedMinutes} min</span>
+                  <ChevronRight size={15} />
+                </button>
+                <Options label={"Options for " + task.card.title}>
+                  <button disabled={busy} onClick={() => onSwap(task)}>
+                    {zh ? "换一题" : "Swap"}
+                  </button>
+                  <button disabled={busy} onClick={() => onDefer(task)}>
+                    {zh ? "今天暂缓" : "Defer for today"}
+                  </button>
+                  {task.draftId && (
+                    <button disabled={busy} onClick={() => onStart(task, true)}>
+                      {zh ? "重新开始，保留草稿" : "Start fresh, keep draft"}
+                    </button>
+                  )}
+                </Options>
+              </li>
+            ))}
+          </ol>
+          <button
+            className={secondary ? "action" : "action bg-accent primary"}
+            disabled={busy}
+            onClick={() => onStart(first)}
           >
-            {DAILY_PLAN_PRESETS.map((mins) => {
-              const active = budgetMinutes === mins;
-              return (
-                <button
-                  key={mins}
-                  type="button"
-                  aria-pressed={active}
-                  disabled={loading}
-                  onClick={() => onSelectBudget(mins)}
-                  className={`rounded px-2.5 py-1 font-mono text-xs transition-colors ${
-                    active
-                      ? "bg-accent/20 text-accent-hover font-medium"
-                      : "text-fg-muted hover:text-fg-primary"
-                  }`}
-                >
-                  {mins}m
-                </button>
-              );
-            })}
-          </div>
-
-          {excludedCount > 0 ? (
-            <button
-              type="button"
-              onClick={onResetExcluded}
-              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-elevated px-2.5 py-1.5 text-xs text-fg-secondary hover:text-fg-primary"
-              title="Restore deferred or swapped items for today"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Reset ({excludedCount})
-            </button>
-          ) : null}
-
-          {plan.tasks.length > 0 ? (
-            <button
-              type="button"
-              disabled={launching || loading}
-              onClick={() => onStartPlan(plan.tasks)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors ${
-                hasActiveDraft
-                  ? "border border-border-strong bg-elevated text-fg-primary hover:bg-hover"
-                  : "bg-accent text-white hover:bg-accent-bg-hover"
-              }`}
-            >
-              {launching ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              Start plan
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      {plan.tasks.length === 0 ? (
-        <div className="rounded-lg border border-border-subtle bg-elevated/40 px-4 py-5 text-xs text-fg-secondary">
-          No tasks remaining in today&apos;s plan.{" "}
-          {excludedCount > 0
-            ? "Click Reset to bring back deferred items, or pick a card from the Library."
-            : "Click Sync Content to load the practice pack."}
-        </div>
+            <Play size={15} />
+            {first.draftId ? (zh ? "继续计划" : "Continue plan") : zh ? "开始计划" : "Start plan"}
+          </button>
+        </>
       ) : (
-        <ol className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas/40 overflow-hidden">
-          {plan.tasks.map((task, idx) => (
-            <li
-              key={task.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-hover/30 transition-colors"
-            >
-              <div className="flex items-start gap-3 min-w-0 flex-1">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border-strong bg-elevated font-mono text-xs text-fg-secondary">
-                  {idx + 1}
-                </span>
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {reasonBadge(task.reason)}
-                    <CardTypeBadge type={task.card.type} />
-                    <DifficultyBadge difficulty={task.card.difficulty} />
-                    <span className="font-mono text-xs text-fg-muted">
-                      ~{task.estimatedMinutes}m
-                    </span>
-                  </div>
-                  <div className="truncate text-sm font-medium text-fg-primary">
-                    {task.card.title}
-                  </div>
-                  {task.subtitle ? (
-                    <div className="truncate text-xs text-fg-muted">
-                      {task.subtitle}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => onSwapTask(task.id)}
-                  title="Swap for another task"
-                  className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-1 text-xs text-fg-secondary hover:bg-hover hover:text-fg-primary disabled:opacity-50"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  Swap
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => onDeferTask(task.id)}
-                  title="Defer for today (keeps original FSRS due date)"
-                  className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-1 text-xs text-fg-secondary hover:bg-hover hover:text-fg-primary disabled:opacity-50"
-                >
-                  <SkipForward className="h-3 w-3" />
-                  Defer
-                </button>
-                <button
-                  type="button"
-                  disabled={launching}
-                  onClick={() => onStartSingle(task)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-primary hover:border-accent hover:bg-accent hover:text-white disabled:opacity-50 transition-colors"
-                >
-                  <Play className="h-3 w-3" />
-                  Start
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <p className="my-6 text-fg-secondary">
+          {zh ? "暂无计划任务。" : "No exercises scheduled. "}
+          <Link className="text-accent-hover" href="/library">
+            {zh ? "浏览题库" : "Browse library"}
+          </Link>
+        </p>
+      )}
+      {deferred > 0 && (
+        <button disabled={busy} onClick={onReset} className="action">
+          <RotateCcw size={14} />
+          {zh ? "撤销暂缓" : "Undo deferrals"} ({deferred})
+        </button>
       )}
     </section>
   );

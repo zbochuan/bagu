@@ -43,6 +43,8 @@ export interface TransferMetric {
 }
 
 export interface CommandCenterData {
+  activity: Array<{ endedAt: string; elapsedSeconds: number }>;
+  tracks: Array<{ tab: string; label: string; passed: number; total: number }>;
   activeSession: {
     session: SessionRecord;
     card: CardRecord;
@@ -229,6 +231,7 @@ export function formatIntervalDays(days: number): string {
 const DOMAIN_LABELS: Record<string, string> = {
   ai_coding: "AI Coding",
   algorithms: "Algorithms",
+  python_basics: "Python 2h Course",
   transformers: "Transformers",
   distributed_training: "Distributed Training",
   cuda: "CUDA",

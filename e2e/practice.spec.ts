@@ -38,7 +38,9 @@ async function replaceCode(page: Page, code: string) {
 test("Hot 100 starter → local sample checks", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/\d+[mhd] overdue/)).toHaveCount(0);
-  await button(page, "Launch Starter").click();
+  await expect(button(page, "Start exercise")).toBeVisible();
+  await page.screenshot({path:test.info().outputPath("first-visit.png")});
+  await button(page, "Start exercise").click();
   await expect(page.locator(".cm-content")).toContainText("two_sum");
   await replaceCode(page, "def two_sum(nums, target):\n    return next([i,j] for i,x in enumerate(nums) for j in range(i) if x+nums[j]==target)");
   await button(page, "Run Code").click();
@@ -176,6 +178,7 @@ test("Hot 100 filters and full workspace restore", async ({ page }) => {
   await expect(page).toHaveURL(/\/library\?tab=algorithms/);
   await expect(page.getByText("100 cards")).toBeVisible();
   await expect(page.getByText("Hot 100 Algorithm Roadmap")).toBeVisible();
+  await button(page, "Filters").click();
   await page.getByLabel("Topic", { exact: true }).selectOption("hot100:哈希");
   await expect(page.getByText("3 cards")).toBeVisible();
   await page.getByPlaceholder(/Search by title/).fill("两数之和");
@@ -196,7 +199,7 @@ test("Hot 100 filters and full workspace restore", async ({ page }) => {
   await page.getByRole("link", { name: "Export all records" }).click();
   const file = await (await download).path();
   const backup = JSON.parse(readFileSync(file, "utf8"));
-  expect(backup.cards).toHaveLength(116);
+  expect(backup.cards).toHaveLength(128);
   expect(backup.messages.length).toBeGreaterThan(0);
   expect(backup.observations.length).toBeGreaterThan(0);
   await page.locator('input[type="file"]').setInputFiles(file);
@@ -285,4 +288,19 @@ test("Claude subscription streams before commit, cancels, retries and validates 
   await button(page, /Offline/).click();
   await button(page, "Save Settings").click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
+});
+
+test("Python 2h course roadmap and lesson countdown", async ({ page }) => {
+  await page.goto("/library?tab=python-course");
+  await expect(page.getByText("12 cards")).toBeVisible();
+  await expect(page.getByText("2-Hour Python Syntax Roadmap (120m)")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Part 1 · Core Types & Loops/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Part 4 · Stacks, Queues, Heaps & Classes/ })).toBeVisible();
+
+  const start = page.waitForResponse((r) => r.url().endsWith("/api/sessions") && r.status() === 201);
+  await page.getByRole("button", { name: "Start" }).first().click();
+  await start;
+  await expect(page).toHaveURL(/\/drills\//);
+  await expect(page.getByTitle("Drill countdown")).toContainText("10:00");
+
 });

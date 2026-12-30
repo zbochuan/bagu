@@ -6,8 +6,8 @@ pair:
   en: "doc/architecture.md"
   zh: "doc/architecture.zh.md"
 document:
-  en_sha256: "6ad95a0dd91d780514d0b1244975a34bdb056ee46b51ce75065f6e398a656faf"
-  zh_sha256: "0470cf07b290e5c248175fbb595b3398603e583ba0ec7450300f7755a8197524"
+  en_sha256: "0f91c0c02ab007a4439a127aba2f41702d33e7f6c44509c477bcb11422607df8"
+  zh_sha256: "65fe3af33b97de878abb5c3e3be7214f28e8a04fe73e27da46c162b0b8edc94c"
 sections:
   - index: 0
     level: 1
@@ -43,8 +43,8 @@ sections:
     level: 2
     en_heading: "5. Bundled Content Pack Inventory"
     zh_heading: "5. 内置内容库清单"
-    en_sha256: "4f1ebf266762f5904fb782d7ae8a0a4b648ddfd1cd7d3c66e2aa1fee125ce694"
-    zh_sha256: "e63ac454005389fd6baf3f98ba3f8ff51b55efe302d596e99d73972bcc0913fd"
+    en_sha256: "15f741a2bf20852002afca388f9e299628fa32fec8a88159fd959096044b4ca5"
+    zh_sha256: "35c748adb090c0ae6fa677502dd0e0d83bf48c40c11e0e0b999c56f78b1aa33b"
   - index: 6
     level: 2
     en_heading: "6. Repository Scripts Catalog"

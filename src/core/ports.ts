@@ -143,6 +143,7 @@ export interface FsrsRepository {
 }
 
 export interface SessionRepository {
+  activitySince(sinceIso: string): Promise<Array<{ endedAt: string; elapsedSeconds: number }>>;
   countCompleted(): Promise<number>;
   countCompletedSince(sinceIso: string): Promise<number>;
   passedCardIds(): Promise<string[]>;

@@ -152,7 +152,7 @@ export function CodingToolbar({
           className={`inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs ${
             isDrill && remainingSeconds < 30 ? "text-fail" : "text-fg-secondary"
           }`}
-          title={isDrill ? "3-minute drill countdown" : "Elapsed session time"}
+          title={isDrill ? "Drill countdown" : "Elapsed session time"}
         >
           <Clock className="h-3 w-3" />
           {isDrill ? formatDuration(remainingSeconds) : formatDuration(elapsedSeconds)}

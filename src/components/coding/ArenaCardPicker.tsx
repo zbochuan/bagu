@@ -14,6 +14,7 @@ import type {
 } from "@/core/contracts";
 import {
   buildTopicGroups,
+  resolveCardTopicGroup,
   filterCards,
   type CardMasteryInfo,
   type CardMasteryStatus,
@@ -33,6 +34,9 @@ export interface ArenaCardPickerProps {
   title: string;
   subtitle: string;
   cardTypes: CardType[];
+  fixedDomain?: string;
+  excludeDomains?: string[];
+  defaultMode?: SessionMode;
   defaultAssistLevel?: AssistLevel;
   useSavedAssistDefault?: boolean;
   showAssistPicker?: boolean;
@@ -46,6 +50,9 @@ export function ArenaCardPicker({
   title,
   subtitle,
   cardTypes,
+  fixedDomain,
+  excludeDomains,
+  defaultMode = "practice",
   defaultAssistLevel = "L2",
   useSavedAssistDefault = false,
   showAssistPicker = true,
@@ -73,7 +80,7 @@ export function ArenaCardPicker({
   const [maxMinutes, setMaxMinutes] = useState<number | null>(null);
   const [search, setSearch] = useState("");
 
-  const [mode, setMode] = useState<SessionMode>("practice");
+  const [mode, setMode] = useState<SessionMode>(defaultMode);
   const [strictness, setStrictness] = useState<Strictness>("standard");
   const [assistLevel, setAssistLevel] = useState<AssistLevel>(defaultAssistLevel);
   const [settingsLoaded, setSettingsLoaded] = useState(!useSavedAssistDefault);
@@ -107,7 +114,10 @@ export function ArenaCardPicker({
           }>(`/api/cards?type=${encodeURIComponent(type)}`),
         ),
       );
-      const mergedCards = results.flatMap((r) => r.cards);
+      const excludedSet = excludeDomains ? new Set(excludeDomains) : null;
+      const mergedCards = results
+        .flatMap((r) => r.cards)
+        .filter((c) => (!fixedDomain || c.domain === fixedDomain) && (!excludedSet || !excludedSet.has(c.domain)));
       const mergedMastery: Record<string, CardMasteryInfo> = {};
       const mergedDrafts: Record<string, ActiveDraftSummary> = {};
       for (const res of results) {
@@ -136,13 +146,14 @@ export function ArenaCardPicker({
     } finally {
       setLoading(false);
     }
-  }, [cardTypes]);
+  }, [cardTypes, fixedDomain, excludeDomains]);
 
   useEffect(() => {
     void loadCards();
   }, [loadCards]);
 
   const handleLaunch = async (card: CardRecord) => {
+    if (launchingId || discardingId) return;
     setLaunchingId(card.id);
     setError(null);
     try {
@@ -160,6 +171,7 @@ export function ArenaCardPicker({
   };
 
   const handleDiscardDraft = async (cardId: string, draft: ActiveDraftSummary) => {
+    if (discardingId || launchingId) return;
     setDiscardingId(cardId);
     setError(null);
     try {
@@ -167,8 +179,9 @@ export function ArenaCardPicker({
         expectedVersion: draft.version,
       });
       await loadCards();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to discard draft");
+    } catch {
+      setError("Draft could not be discarded. Reload to check the latest version before retrying.");
+      window.scrollTo(0,0);
     } finally {
       setDiscardingId(null);
     }
@@ -241,8 +254,8 @@ export function ArenaCardPicker({
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-8 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
+    <div className="space-y-5">
+      <div className="library-intro">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-fg-primary">{title}</h1>
           <p className="mt-1 text-sm text-fg-secondary">{subtitle}</p>
@@ -254,7 +267,7 @@ export function ArenaCardPicker({
               <button
                 key={m}
                 type="button"
-                onClick={() => setMode(m)}
+                aria-pressed={mode===m} onClick={() => setMode(m)}
                 className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
                   mode === m ? "bg-elevated text-fg-primary" : "text-fg-muted hover:text-fg-primary"
                 }`}
@@ -265,14 +278,14 @@ export function ArenaCardPicker({
           </div>
 
           {showAssistPicker ? (
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-col items-start gap-1">
               <div className="inline-flex rounded-md border border-border-subtle bg-surface p-0.5">
                 {(["L1", "L2", "L3"] as const).map((lvl) => {
                   const meta = AssistLevelMeta(lvl);
                   return (
-                    <button key={lvl} type="button" title={meta.description}
+                    <button key={lvl} aria-pressed={assistLevel===lvl} type="button" title={meta.description}
                       onClick={() => { userPickedAssistRef.current = true; setAssistLevel(lvl); }}
-                      className={`rounded px-2 py-1 font-mono text-xs transition-colors ${assistLevel === lvl ? "bg-accent/20 text-accent-hover" : "text-fg-muted hover:text-fg-primary"}`}>
+                      className={`rounded px-2 py-1 text-xs transition-colors ${assistLevel === lvl ? "bg-accent/20 text-accent-hover" : "text-fg-muted hover:text-fg-primary"}`}>
                       {meta.label}
                     </button>
                   );
@@ -288,7 +301,7 @@ export function ArenaCardPicker({
                 <button
                   key={s}
                   type="button"
-                  onClick={() => setStrictness(s)}
+                  aria-pressed={strictness===s} onClick={() => setStrictness(s)}
                   className={`rounded px-2.5 py-1 text-xs capitalize transition-colors ${
                     strictness === s
                       ? "bg-warn/20 text-warn"
@@ -307,7 +320,7 @@ export function ArenaCardPicker({
             className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
-            Quick Intake
+            Add question
           </button>
 
           <button
@@ -361,25 +374,9 @@ export function ArenaCardPicker({
       ) : null}
 
       {error ? (
-        <div className="rounded-lg border border-fail/40 bg-fail/10 px-4 py-3 text-xs text-fail">
+        <div role="alert" className="rounded-lg border border-fail/40 bg-fail/10 px-4 py-3 text-xs text-fail">
           {error}
         </div>
-      ) : null}
-
-      {!loading && topicGroups.length > 0 ? (
-        <TopicRoadmap
-          groups={topicGroups}
-          selectedTopicKey={topicKey}
-          onSelectTopic={setTopicKey}
-          title={
-            roadmapTitle ??
-            (isMixedCoding
-              ? track === "hot100" ? "Hot 100 Algorithm Roadmap" : track === "ai_coding" ? "AI Coding Roadmap" : "Combined Roadmap"
-              : isLeetcodeOnly ? "Hot 100 Algorithm Roadmap"
-                : isAiCodingOnly ? "AI Coding Roadmap"
-                  : isBagu ? "Bagu Domain Roadmap" : "Drill Roadmap")
-          }
-        />
       ) : null}
 
       <CardFilters
@@ -444,8 +441,19 @@ export function ArenaCardPicker({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filtered.map((card) => (
+        <TopicRoadmap
+          groups={topicGroups}
+          cards={filtered}
+          title={
+            roadmapTitle ??
+            (isMixedCoding
+              ? track === "hot100" ? "Hot 100 Algorithm Roadmap" : track === "ai_coding" ? "AI Coding Roadmap" : "Combined Roadmap"
+              : isLeetcodeOnly ? "Hot 100 Algorithm Roadmap"
+                : isAiCodingOnly ? "AI Coding Roadmap"
+                  : isBagu ? "Bagu Domain Roadmap" : "Drill Roadmap")
+          }
+          groupKey={card=>resolveCardTopicGroup(card).key}
+          renderCard={card=>(
             <ArenaCardItem
               key={card.id}
               card={card}
@@ -457,8 +465,8 @@ export function ArenaCardPicker({
               onLaunch={(c) => void handleLaunch(c)}
               onDiscardDraft={(id, d) => void handleDiscardDraft(id, d)}
             />
-          ))}
-        </div>
+          )}
+        />
       )}
 
       <QuickIntakeModal

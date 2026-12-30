@@ -91,6 +91,12 @@ export class DrizzleSessionRepository implements SessionRepository {
     return rows[0] ? mapSessionRow(rows[0]) : null;
   }
 
+  async activitySince(sinceIso: string) {
+    const rows = await this.db.select({ endedAt: sessions.endedAt, elapsedSeconds: sessions.elapsedSeconds })
+      .from(sessions).where(and(eq(sessions.stage, "COMPLETED"), gte(sessions.endedAt, sinceIso)));
+    return rows.flatMap(row => row.endedAt ? [{ ...row, endedAt: row.endedAt }] : []);
+  }
+
   async countCompleted(): Promise<number> {
     const [row] = await this.db.select({ total: count() }).from(sessions)
       .where(eq(sessions.stage, "COMPLETED"));

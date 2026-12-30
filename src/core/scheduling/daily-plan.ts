@@ -18,6 +18,7 @@ export interface DailyPlanTask {
   reason: DailyPlanReason;
   estimatedMinutes: number;
   subtitle?: string;
+  draftId?: string;
 }
 
 export interface BuildDailyPlanInput {

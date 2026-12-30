@@ -33,6 +33,7 @@ import type { CramSheetData } from "@/core/cram";
 import type { DailyPlanResult, DueQueueEntry } from "@/core/scheduling";
 
 export interface StartSessionInput {
+  reuseDraft?: boolean;
   cardId: string;
   reviewItemId?: string | null;
   parentSessionId?: string | null;
@@ -262,6 +263,8 @@ export interface CommandCenterOptions {
 }
 
 export interface CommandCenterData {
+  activity: Array<{ endedAt: string; elapsedSeconds: number }>;
+  tracks: Array<{ tab: string; label: string; passed: number; total: number }>;
   activeSession: {
     session: SessionRecord;
     card: CardRecord | null;

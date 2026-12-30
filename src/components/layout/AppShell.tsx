@@ -3,14 +3,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  BookOpen,
-  History,
-  Languages,
-  LayoutDashboard,
-  Settings,
-  Terminal,
-} from "lucide-react";
+import { BookOpen, History, Languages, LayoutDashboard, Settings, AudioLines } from "lucide-react";
+import { Options } from "@/components/ui/Options";
 import type { PrivacyPolicy } from "@/core/contracts";
 import type { AssistantStatus, SettingsApiResponse } from "@/core/assistant-status";
 import { apiGet } from "@/components/lib/api-client";
@@ -112,6 +106,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       ) {
         return;
       }
+      if (document.querySelector("dialog[open]")) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const now = Date.now();
@@ -151,74 +146,75 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         refreshPrivacyPolicy,
       }}
     >
-      <div className="flex min-h-screen flex-col bg-canvas text-fg-primary">
-        <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-border-subtle bg-surface/95 px-4 backdrop-blur">
-          <div className="flex items-center gap-2 xl:gap-6 min-w-0">
-            <Link
-              href="/"
-              className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-fg-primary hover:text-accent-hover transition-colors shrink-0"
+      <div className={`workspace ${/^\/(coding|drills|bagu)\//.test(pathname) ? "arena" : ""}`}>
+        <aside className="rail">
+          <Link href="/" className="wordmark" aria-label="bagu">
+            <svg
+              width="30"
+              height="30"
+              viewBox="0 0 30 30"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="4"
+              strokeLinecap="round"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-md border border-accent/40 bg-accent/15 text-accent-hover">
-                <Terminal className="h-3.5 w-3.5" />
-              </span>
-              <span>bagu</span>
-            </Link>
-
-            <nav className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => {
-                const { href, labelKey, icon: Icon, chord } = item;
-                const active = isActive(item);
-                const label = t(labelKey);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    title={`${label} (g ${chord})`}
-                    className={`flex items-center gap-1.5 rounded-md px-1 xl:px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                      active
-                        ? "bg-elevated text-fg-primary border border-border-strong"
-                        : "text-fg-secondary border border-transparent hover:bg-hover/60 hover:text-fg-primary"
-                    }`}
-                  >
-                    <Icon
-                      className={`hidden xl:block h-3.5 w-3.5 shrink-0 ${
-                        active ? "text-accent-hover" : "text-fg-muted"
-                      }`}
-                    />
-                    <span className="hidden sm:inline">{label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 pl-2">
-            <span className="hidden xl:inline-flex items-center gap-1 text-xs text-fg-muted font-mono">
-              <span className="kbd">g</span>
-              <span>+</span>
-              <span className="kbd">l</span>
-              <span>{t("nav.shortcutHint")}</span>
-            </span>
-            <Link href="/settings" title="Configure assistant model & connection">
+              <path d="M5 4v21M12 10v15M19 10a7.5 7.5 0 0 1 0 15" />
+            </svg>
+            <span>bagu</span>
+          </Link>
+          <nav>
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const label = t(item.labelKey);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive(item) ? "page" : undefined}
+                  aria-label={label}
+                  title={label + " (g " + item.chord + ")"}
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+          <button
+            className="locale-button"
+            onClick={toggleLocale}
+            title={t("locale.toggleTitle")}
+            aria-label={t("locale.toggleTitle")}
+          >
+            <Languages size={17} />
+            <span>{t("locale.toggle")}</span>
+          </button>
+          <Options
+            label="Workspace status and shortcuts"
+            trigger={
+              <>
+                <AudioLines size={17} />
+                <span>Workspace</span>
+                {assistantStatus.mode === "offline" && (
+                  <i title={assistantStatus.reason ?? "Offline"} aria-label="Offline" />
+                )}
+              </>
+            }
+          >
+            <Link href="/settings">
               <AssistantStatusBadge status={assistantStatus} />
             </Link>
-            <button
-              type="button"
-              onClick={toggleLocale}
-              title={t("locale.toggleTitle")}
-              aria-label={t("locale.toggleTitle")}
-              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-elevated px-2 py-1 text-xs font-medium text-fg-secondary hover:border-border-strong hover:text-fg-primary transition-colors"
-            >
-              <Languages className="h-3 w-3 shrink-0" />
-              <span>{t("locale.toggle")}</span>
-            </button>
-            <Link href="/settings" title="Configure privacy policy & models">
+            <Link href="/settings">
               <PrivacyBadge policy={privacyPolicy} compact />
             </Link>
-          </div>
-        </header>
-
-        <main className="flex flex-1 flex-col min-h-0">{children}</main>
+            {NAV_ITEMS.map((item) => (
+              <Link key={item.href} href={item.href}>
+                {t(item.labelKey)} <kbd>g {item.chord}</kbd>
+              </Link>
+            ))}
+          </Options>
+        </aside>
+        <main className="min-w-0 flex flex-col">{children}</main>
       </div>
     </PrivacyContext.Provider>
   );

@@ -8,7 +8,7 @@
 
 - **并行门禁调度器与扫描基础库**：`scripts/run-doc-gates.mjs`、`scripts/doc-sync-shared.mjs`、`scripts/ts-source-scan.mjs`、`scripts/translation-markdown.mjs`
 - **专项校验门禁**：`scripts/check-file-lines.mjs`、`scripts/verify-translation-pairing.mjs`、`scripts/verify-doc-links.mjs`、`scripts/verify-doc-catalog.mjs`、`scripts/verify-type-equiv.mjs`、`scripts/verify-doc-typecheck.mjs`、`scripts/verify-doc-code-coupling.mjs`
-- **归属与契约清单**：`scripts/doc-code-map.json`、`scripts/type-equiv.manifest.json`、`package.json`（含前端数学公式排版依赖 `katex`）
+- **归属与契约清单**：`scripts/doc-code-map.json`、`scripts/type-equiv.manifest.json`、`package.json`（含数学排版依赖 `katex` 和本地字体依赖 `geist`）
 - **GitHub Actions 工作流**：`.github/workflows/ci.yml`、`.github/workflows/doc-code-sync.yml`、`.github/workflows/docs-i18n.yml`
 
 ## 2. 门禁执行矩阵

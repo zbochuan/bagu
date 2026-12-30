@@ -36,19 +36,21 @@ function makeCard(overrides: Partial<CardRecord> & { id: string }): CardRecord {
 describe("computeCardMasteryMap", () => {
   const nowIso = "2026-05-10T10:00:00.000Z";
 
-  it("prioritizes weakness > draft > due > mastered > unpracticed", () => {
+  it("prioritizes weakness > draft > due > mastered > studied > unpracticed", () => {
     const cards = [
       makeCard({ id: "c_weak", skillIds: ["attention.masking"] }),
       makeCard({ id: "c_draft" }),
       makeCard({ id: "c_due" }),
       makeCard({ id: "c_mastered" }),
       makeCard({ id: "c_passed_only" }),
+      makeCard({ id: "c_studied" }),
       makeCard({ id: "c_new" }),
     ];
 
     const map = computeCardMasteryMap({
       cards,
       passedIds: ["c_weak", "c_draft", "c_due", "c_mastered", "c_passed_only"],
+      studiedIds: ["c_weak", "c_mastered", "c_studied"],
       activeSessions: [
         { id: "s_weak", cardId: "c_weak", stage: "CODING", updatedAt: nowIso },
         { id: "s_draft", cardId: "c_draft", stage: "FOLLOW_UP", updatedAt: nowIso },
@@ -96,7 +98,15 @@ describe("computeCardMasteryMap", () => {
     expect(map.c_mastered?.status).toBe("mastered");
     expect(map.c_mastered?.scheduledDays).toBe(8);
     expect(map.c_passed_only?.status).toBe("mastered");
+    expect(map.c_studied).toEqual({ status: "studied", passed: false });
     expect(map.c_new?.status).toBe("unpracticed");
+
+    const groups = buildTopicGroups(cards, map);
+    expect(groups[0]?.masteredCount).toBe(2);
+    expect(groups[0]?.studiedCount).toBe(1);
+    expect(filterCards(cards, map, { mastery: "studied" }).map((c) => c.id)).toEqual([
+      "c_studied",
+    ]);
   });
 });
 
