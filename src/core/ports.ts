@@ -142,7 +142,13 @@ export interface FsrsRepository {
   listLogsByRatings(ratings: FsrsRating[]): Promise<FsrsReviewLogRecord[]>;
 }
 
+export type TransferEvidence = Pick<AssessmentRecord,
+  "cardId" | "skillId" | "sessionId" | "required" | "verdict" | "evidenceInvalidated"
+> & { startedAt: string; taskKey: string };
+
 export interface SessionRepository {
+  listUnassistedTransferEvidence(skillIds: string[]): Promise<TransferEvidence[]>;
+  firstSolutionReveals(): Promise<Array<{ taskKey: string; revealedAt: string }>>;
   activitySince(sinceIso: string): Promise<Array<{ endedAt: string; elapsedSeconds: number }>>;
   countCompleted(): Promise<number>;
   countCompletedSince(sinceIso: string): Promise<number>;

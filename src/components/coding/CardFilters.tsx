@@ -37,7 +37,7 @@ const MASTERY_OPTIONS: Array<{ value: CardMasteryStatus; label: string }> = [
   { value: "weakness", label: "Active Weakness" },
   { value: "due", label: "Due Today" },
   { value: "draft", label: "Draft in Progress" },
-  { value: "mastered", label: "Mastered" },
+  { value: "mastered", label: "Independent pass" },
   { value: "studied", label: "Studied" },
   { value: "unpracticed", label: "Unpracticed" },
 ];

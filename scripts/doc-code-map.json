@@ -122,6 +122,7 @@
         "src/core/subscriptions.ts",
         "src/application/assistant.ts",
         "src/application/evaluation.ts",
+        "src/application/transfer.ts",
         "src/application/examiner.ts",
         "src/infrastructure/llm/**",
         "src/app/api/_lib/assistant.ts",

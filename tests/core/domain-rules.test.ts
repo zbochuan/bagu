@@ -443,7 +443,7 @@ describe("Assessment & Weakness Rules (pure domain)", () => {
 
     expect(debrief.coverageComplete).toBe(false);
     expect(debrief.requiredUnassessedIds).toEqual(["mask"]);
-    expect(debrief.suggestedRating).toBe("good");
+    expect(debrief.suggestedRating).toBeNull();
 
     const learningRating = deriveConservativeSuggestedRating({
       mode: "learning",

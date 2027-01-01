@@ -7,7 +7,7 @@ import { setupHarness } from "./harness";
 
 const SAMPLE_RUBRIC: RubricCriterion[] = [
   {
-    id: "scaling",
+    id: "correctness",
     skill_id: "attention.scaling",
     required: true,
     title: "Dot-product scaling",
@@ -59,7 +59,7 @@ describe("Deterministic debrief pre-fill suggestions (#10)", () => {
     expect(result).toEqual({});
   });
 
-  it("suggests pass for unassisted AC and partial for hinted AC", () => {
+  it("only suggests test correctness from an unaided AC with evidence", () => {
     const acRun = makeRun("AC", [
       {
         id: "fx_1",
@@ -82,16 +82,12 @@ describe("Deterministic debrief pre-fill suggestions (#10)", () => {
       solutionExposed: false,
       existingAssessments: [],
     });
-    expect(unassisted.scaling).toMatchObject({
+    expect(unassisted.correctness).toMatchObject({
       verdict: "pass",
       source: "ac_unassisted",
       evidenceIds: ["obs_ac_1"],
     });
-    expect(unassisted.mask).toMatchObject({
-      verdict: "pass",
-      source: "ac_unassisted",
-      evidenceIds: ["obs_ac_1"],
-    });
+    expect(unassisted.mask).toBeUndefined();
 
     const assisted = computeDeterministicPrefills({
       rubric: SAMPLE_RUBRIC,
@@ -101,8 +97,7 @@ describe("Deterministic debrief pre-fill suggestions (#10)", () => {
       solutionExposed: false,
       existingAssessments: [],
     });
-    expect(assisted.scaling?.verdict).toBe("partial");
-    expect(assisted.scaling?.source).toBe("ac_assisted");
+    expect(assisted).toEqual({});
   });
 
   it("targets failed criteria on explicit test failure and never overwrites verified verdicts", () => {
@@ -128,12 +123,12 @@ describe("Deterministic debrief pre-fill suggestions (#10)", () => {
       solutionExposed: false,
       existingAssessments: [],
     });
-    expect(prefills.mask).toMatchObject({
+    expect(prefills.correctness).toMatchObject({
       verdict: "fail",
       source: "test_failure",
       evidenceIds: ["obs_wa_1"],
     });
-    expect(prefills.scaling).toBeUndefined();
+    expect(prefills.mask).toBeUndefined();
 
     // Verified LLM/manual verdicts are never overwritten
     const untouched = computeDeterministicPrefills({
@@ -142,12 +137,12 @@ describe("Deterministic debrief pre-fill suggestions (#10)", () => {
       latestRunObservationId: "obs_wa_1",
       assistanceUsed: [],
       solutionExposed: false,
-      existingAssessments: [{ criterionId: "mask", verdict: "pass" }],
+      existingAssessments: [{ criterionId: "correctness", verdict: "pass" }],
     });
-    expect(untouched.mask).toBeUndefined();
+    expect(untouched.correctness).toBeUndefined();
   });
 
-  it("marks criteria fail when solution was revealed before AC and handles syntax error runs", () => {
+  it("does not infer a skill deficit from a reveal or syntax error", () => {
     const revealed = computeDeterministicPrefills({
       rubric: SAMPLE_RUBRIC,
       latestRun: null,
@@ -156,10 +151,7 @@ describe("Deterministic debrief pre-fill suggestions (#10)", () => {
       solutionExposed: true,
       existingAssessments: [],
     });
-    expect(revealed.scaling).toMatchObject({
-      verdict: "fail",
-      source: "solution_revealed",
-    });
+    expect(revealed).toEqual({});
 
     const syntaxErr = makeRun("SYNTAX_ERROR", [], "SyntaxError: invalid syntax");
     const errPrefill = computeDeterministicPrefills({
@@ -170,8 +162,7 @@ describe("Deterministic debrief pre-fill suggestions (#10)", () => {
       solutionExposed: false,
       existingAssessments: [],
     });
-    expect(errPrefill.scaling?.verdict).toBe("fail");
-    expect(errPrefill.mask?.verdict).toBe("fail");
+    expect(errPrefill).toEqual({});
   });
 });
 

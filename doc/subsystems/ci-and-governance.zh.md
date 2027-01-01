@@ -33,6 +33,8 @@ Playwright 在 1024px 和 1536px 验证导航与主操作，并用 axe 检查这
 
 ## 3. 开发者协同工作流
 
+新增应用模块时，在 `scripts/doc-code-map.json` 中按行为归属登记。例如，`src/application/transfer.ts` 的首次有效迁移检查归考官与助手子系统。提交后运行 `pnpm verify-doc-code-coupling --diff <base> HEAD` 核对整条 PR 的变更范围。
+
 ```bash
 # 1. 同步修改源码与配对的中英文文档
 # 2. 一键重签发全部 .i18n.yaml 记录与 doc/code-doc-sync.yaml 账本

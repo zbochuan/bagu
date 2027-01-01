@@ -33,6 +33,8 @@ Pushing a tag beginning with v prepares a draft GitHub Release after all applica
 
 ## 3. Contributor Workflow
 
+Register new application modules in `scripts/doc-code-map.json` under the subsystem that owns the behavior. For example, the first eligible transfer check in `src/application/transfer.ts` belongs to examiner and assistant. Verify the PR range with `pnpm verify-doc-code-coupling --diff <base> HEAD` after committing.
+
 ```bash
 # 1. Edit code and paired EN + ZH documentation together
 # 2. Re-stamp all .i18n.yaml files and doc/code-doc-sync.yaml

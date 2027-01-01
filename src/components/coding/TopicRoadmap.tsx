@@ -29,7 +29,7 @@ export function TopicRoadmap({ busy, closed, setClosed, groups, title, cards, gr
       <div className="flex justify-between mb-3 text-[13px] text-fg-muted">
         <h2>{title}</h2>
         <span>
-          {mastered} / {total} mastered
+          {mastered} / {total} {locale === "zh" ? "独立通过且无需复习" : "independent passes, up to date"}
         </span>
       </div>
       {groups.map((group) => {

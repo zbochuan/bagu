@@ -53,8 +53,8 @@ function clampBudget(minutes?: number): number {
 }
 
 function estimateDueMinutes(entry: DueQueueEntry, card: CardRecord): number {
-  if (entry.reviewItem.targetType === "skill_task") {
-    return Math.max(3, Math.min(5, card.timeBudgetMin));
+  if (entry.reviewItem.targetType === "skill_task" && card.type !== "syntax_drill") {
+    return Math.min(3, card.timeBudgetMin);
   }
   return Math.max(3, card.timeBudgetMin);
 }
@@ -193,8 +193,8 @@ export function buildDailyPlan(input: BuildDailyPlanInput): DailyPlanResult {
     if (matching.length === 0) continue;
     // Prefer 3-minute syntax drill for targeted weakness recovery
     const preferred =
-      matching.find((c) => c.type === "syntax_drill") ??
-      matching.sort((a, b) => a.timeBudgetMin - b.timeBudgetMin)[0]!;
+      matching.sort((a, b) => a.timeBudgetMin - b.timeBudgetMin).find(c => c.type === "syntax_drill") ??
+      matching[0]!;
     weaknessCandidates.push({
       id: preferred.id,
       card: preferred,

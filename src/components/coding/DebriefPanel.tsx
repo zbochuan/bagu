@@ -472,7 +472,7 @@ export function DebriefPanel({
       {!isCompleted && selectedEnrollSkills.size > 0 && mode === "practice" ? (
         <div className="rounded-md border border-accent/35 bg-accent/10 px-3 py-1.5 text-xs text-accent-hover">
           {selectedEnrollSkills.size} weak sub-point
-          {selectedEnrollSkills.size === 1 ? "" : "s"} will be queued as 3-min targeted
+          {selectedEnrollSkills.size === 1 ? "" : "s"} will be queued as targeted
           review item{selectedEnrollSkills.size === 1 ? "" : "s"} — rate the whole card
           freely without forcing <span className="font-mono">Again</span>.
         </div>

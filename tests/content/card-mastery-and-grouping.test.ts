@@ -231,3 +231,18 @@ describe("buildTopicGroups and filterCards", () => {
     expect(zhIds).toEqual(enIds);
   });
 });
+
+it("keeps task-specific weaknesses local and does not infer a pass from review spacing", () => {
+  const map = computeCardMasteryMap({
+    cards: ["depth", "width"].map(id => makeCard({ id, skillIds: ["tree"] })),
+    passedIds: [], studiedIds: ["width"], activeSessions: [],
+    weaknesses: [{ skillId: "tree", taskKey: "depth", title: "Height", status: "confirmed" }],
+    reviewItems: [{
+      id: "width", cardId: "width", targetType: "card", status: "active",
+      fsrsState: { due: "2027-02-01T00:00:00Z", reps: 1, scheduledDays: 8 },
+    }],
+    nowIso: "2027-01-24T00:00:00Z",
+  });
+  expect(map.depth?.status).toBe("weakness");
+  expect(map.width).toMatchObject({ status: "studied", passed: false });
+});

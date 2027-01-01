@@ -160,7 +160,7 @@ export function CompletedWeaknessSection({
                   {t.enrolled && t.targetCardTitle ? (
                     <div className="text-xs text-fg-secondary">
                       Queued targeted{" "}
-                      {t.targetCardType === "syntax_drill" ? "3-min drill" : "skill task"}:{" "}
+                      {t.targetCardType === "syntax_drill" ? "exercise" : "skill task"}:{" "}
                       <span className="font-medium text-fg-primary">
                         {t.targetCardTitle}
                       </span>
@@ -226,7 +226,7 @@ export function CompletedWeaknessSection({
                       ) : (
                         <Plus className="h-3 w-3" />
                       )}
-                      Add to 3m Queue
+                      {w.status === "proposed" ? "Confirm & queue" : "Add to review"}
                     </button>
                   ) : (
                     <span className="rounded border border-pass/30 bg-pass/10 px-1.5 py-0.5 font-mono text-xs text-pass">
@@ -244,7 +244,7 @@ export function CompletedWeaknessSection({
                     ) : (
                       <Target className="h-3 w-3" />
                     )}
-                    Targeted Check →
+                    {w.status === "proposed" ? "Confirm & practice →" : "Targeted Check →"}
                   </button>
                 </div>
               </div>
@@ -287,7 +287,7 @@ export function CompletedWeaknessSection({
                   <p className="text-xs text-fg-muted">{pw.prompt}</p>
                   <div className="font-mono text-xs text-fg-secondary">
                     {drillMatch
-                      ? `Links 3-min syntax drill: ${drillMatch.title}`
+                      ? `Linked exercise: ${drillMatch.title}`
                       : "Creates focused skill_task ReviewItem"}
                   </div>
                 </div>
@@ -304,7 +304,7 @@ export function CompletedWeaknessSection({
                       ) : (
                         <Plus className="h-3 w-3" />
                       )}
-                      Add to 3m Queue
+                      Confirm & queue
                     </button>
                   ) : (
                     <span className="rounded border border-pass/30 bg-pass/10 px-1.5 py-0.5 font-mono text-xs text-pass">
@@ -322,7 +322,7 @@ export function CompletedWeaknessSection({
                     ) : (
                       <Target className="h-3 w-3" />
                     )}
-                    Targeted Check →
+                    Confirm & practice →
                   </button>
                 </div>
               </div>

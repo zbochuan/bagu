@@ -88,7 +88,7 @@ export function computeCardMasteryMap(
     if (w.taskKey && !weaknessByTaskKey.has(w.taskKey)) {
       weaknessByTaskKey.set(w.taskKey, w.title);
     }
-    if (!weaknessBySkillId.has(w.skillId)) {
+    if (!w.taskKey && !weaknessBySkillId.has(w.skillId)) {
       weaknessBySkillId.set(w.skillId, w.title);
     }
   }
@@ -127,7 +127,7 @@ export function computeCardMasteryMap(
         scheduledDays,
         passed,
       };
-    } else if (passed || (scheduledDays !== undefined && scheduledDays > 0)) {
+    } else if (passed) {
       result[card.id] = {
         status: "mastered",
         scheduledDays: scheduledDays && scheduledDays > 0 ? Math.round(scheduledDays) : undefined,

@@ -311,21 +311,23 @@ export function deriveConservativeSuggestedRating(
     };
   }
 
-  const hadHints = input.assistanceUsed.some((a) =>
-    a.startsWith("hint") || a === "outline" || a === "pseudocode" || a === "key_api",
-  );
+  const required = input.assessments.filter(a => a.required);
+  if (!required.length || required.some(a => a.verdict === "unassessed")) {
+    return {
+      rating: null,
+      reason: "Required checks are incomplete. Skip the suggestion or grade manually.",
+    };
+  }
+  const hadHints = input.assistanceUsed.length > 0;
   const anyPartial = input.assessments.some((a) => a.verdict === "partial");
   if (hadHints || anyPartial) {
     return {
       rating: "hard",
-      reason: "Recall succeeded with assistance or partial coverage.",
+      reason: "Assistance or a partial result was recorded. Confirm how much you recalled.",
     };
   }
 
-  const allAssessedPass =
-    input.assessments.length > 0 &&
-    input.assessments.every((a) => a.verdict === "pass");
-  if (allAssessedPass || input.latestRunVerdict === "AC") {
+  if (!input.latestRunVerdict || input.latestRunVerdict === "AC") {
     return {
       rating: "good",
       reason: "Independent check passed; adjust to Easy if effortless or Hard if strained.",

@@ -80,8 +80,8 @@ test("AI coding → real Python runner → follow-up → manual grade → FSRS �
   await page.reload();
   const completed = await detail(page, session.id);
   expect(completed.assessments.length).toBeGreaterThanOrEqual(1);
-  expect(completed.assessments.every(a => a.verdict === "pass")).toBe(true);
-  await expect(page.getByText("PASS", { exact: true })).toHaveCount(completed.assessments.length);
+  expect(completed.assessments.slice(1).every(a => a.verdict === "unassessed")).toBe(true);
+  await expect(page.getByText("PASS", { exact: true })).toHaveCount(1);
   await expect(page.getByText("My confirmed assessment", { exact: true })).toBeVisible();
   expect(completed.debrief?.assessments).toEqual(completed.assessments);
   expect(completed.assessments[0]?.verdict).toBe("pass");
