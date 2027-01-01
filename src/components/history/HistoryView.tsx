@@ -70,6 +70,16 @@ export function HistoryView() {
     void load();
   }, [load]);
 
+  const loaded = !!data;
+  useEffect(() => {
+    if (!loaded) return;
+    const id = window.location.hash.slice(1);
+    if (!["weaknesses", "sessions", "due"].includes(id)) return;
+    // A client transition can resolve the hash before the history request.
+    const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [loaded]);
+
   const handleWeaknessAction = async (
     weaknessId: string,
     action: "confirm" | "dismiss" | "create_review_item",

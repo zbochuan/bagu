@@ -142,3 +142,20 @@ describe("Independent practice evidence", () => {
     expect(differentTask("algo.two_sum", "drill.python_count_pairs")).toBe(true);
   });
 });
+
+it("freezes practice evidence on completion, including older attempts with a later lookup", async () => {
+  const { app, repos, clock } = await setupHarness();
+  const { session } = await app.startSession({ cardId: "attention.self", mode: "practice", assistLevel: "L2" });
+  const sessionId = session.id;
+  await app.runCode({ sessionId, code: "pass" });
+  const reviewed = await app.evaluateSession({ sessionId, preferManual: true });
+  await app.completeSession({ sessionId, expectedSessionVersion: reviewed.session.version, rating: "good" });
+  clock.advanceMinutes(1);
+  await expect(app.recordObservation({ sessionId, eventType: "syntax_lookup" }))
+    .rejects.toMatchObject({ code: "INVALID_TRANSITION" });
+  await repos.observations.insert({
+    id: "previous-version-lookup", sessionId, cardId: session.cardId,
+    eventType: "syntax_lookup", payloadJson: "{}", createdAt: clock.nowIso(), deletedAt: null,
+  });
+  expect(await app.passedCardIds()).toEqual([session.cardId]);
+});

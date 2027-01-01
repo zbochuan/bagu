@@ -40,6 +40,7 @@ export function CompletionCard({
   const { origin, label } = useOrigin(sessionId);
   const zh = useLocale().locale === "zh";
   const pending = useRef(false);
+  const root = useRef<HTMLDivElement>(null);
   const [queue, setQueue] = useState<ActivePlanQueueState | null>(null);
   const [ready, setReady] = useState(false);
   const [busyAction, setBusyAction] = useState<"next" | "due" | "drill" | null>(null);
@@ -170,6 +171,8 @@ export function CompletionCard({
     if (!nextTarget) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.key !== "Enter" || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!root.current?.getClientRects().length || root.current.closest("[inert]") ||
+          document.querySelector("dialog[open]")) return;
       const target = e.target as HTMLElement | null;
       if (
         !target ||
@@ -187,7 +190,7 @@ export function CompletionCard({
   }, [handleNextDue, nextTarget]);
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
+    <div ref={root} className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-fg-primary">
           <BookmarkCheck className="h-4 w-4 shrink-0" />
@@ -221,7 +224,7 @@ export function CompletionCard({
           </div>
           {isPlanSession && progress ? (
             <Link href="/review#due" className="text-xs text-accent-hover">
-              {progress.dueRemaining} {zh ? "项待复习" : "reviews due"}
+              {progress.dueRemaining} {zh ? "项待复习" : progress.dueRemaining === 1 ? "review due" : "reviews due"}
             </Link>
           ) : null}
         </div>

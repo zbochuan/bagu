@@ -165,6 +165,15 @@ test("single exercise preserves queue, only the active plan advances once throug
   page.on("request", (req) => {
     if (req.url().endsWith("/api/sessions")) launches++;
   });
+  await page.getByRole("button", { name: "Cheatsheet", exact: true }).click();
+  await expect(page.getByText("1 left in your plan")).toBeHidden();
+  // With no focused controls, a hidden completion card must leave Enter untouched.
+  expect(await page.evaluate(() => document.body.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+  ))).toBe(true);
+  expect(launches).toBe(0);
+  await page.getByRole("button", { name: "Close cheatsheet drawer" }).click();
+  await expect(page.getByText("1 left in your plan")).toBeVisible();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   const finish = page.getByRole("link", { name: /Daily Plan Complete/ });
@@ -173,4 +182,15 @@ test("single exercise preserves queue, only the active plan advances once throug
   expect(launches).toBe(1);
   await finish.click();
   await expect(page.getByRole("heading", { name: "Daily plan complete" })).toBeVisible();
+});
+
+test("a delayed history response still scrolls to the requested section", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 520 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/history", async route => { await gate; await route.continue(); });
+  await page.goto("/review#sessions");
+  await expect(page.getByText("Loading history...")).toBeVisible();
+  release();
+  await expect(page.locator("#sessions h2")).toBeInViewport();
 });

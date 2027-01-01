@@ -16,7 +16,7 @@ import { usePracticeNavigation } from "./practice-navigation";
 import { apiGet, apiPost } from "./api-client";
 
 type Draft = Pick<SessionRecord, "draftCode" | "draftAnswer" | "assistLevel">;
-type Action = "pause" | "resume" | "give-up" | "hint" | "answer" | "evaluate" | "complete" | "run";
+type Action = "pause" | "resume" | "give-up" | "hint" | "answer" | "evaluate" | "complete" | "run" | "observe";
 
 export function usePracticeSession(sessionId: string) {
   const url = `/api/sessions/${encodeURIComponent(sessionId)}`;

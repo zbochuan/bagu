@@ -117,6 +117,7 @@ export class DrizzleSessionRepository implements SessionRepository {
       // Clearing the raw evidence does not make a guided attempt independent.
       notExists(this.db.select({ id: observations.id }).from(observations).where(and(
         eq(observations.sessionId, sessions.id),
+        or(isNull(sessions.endedAt), lte(observations.createdAt, sessions.endedAt)),
         or(inArray(observations.eventType, ["hint_request", "syntax_lookup", "solution_reveal"]),
           and(eq(observations.eventType, "assist_change"), sql`${observations.payloadJson} like '%"L1"%'`)),
       ))),

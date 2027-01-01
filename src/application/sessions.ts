@@ -1,3 +1,4 @@
+import { assistanceFlags } from "@/core/assessment";
 import type {
   ExaminerMessageRecord,
   ObservationRecord,
@@ -33,7 +34,7 @@ import { scopeSnapshotForReviewItem } from "./weakness-enrollment";
 export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
   "startSession" | "checkpointDraft" | "recordObservation" | "giveUp" | "pauseSession" | "resumeSession" | "discardDraft"
 > {
-  const { repos, unitOfWork, clock, ids, requireSession, requireSnapshot, saveUpdatedSession } = deps;
+  const { unitOfWork, clock, ids, requireSession, requireSnapshot, saveUpdatedSession } = deps;
 
   return {
     async startSession(input: StartSessionInput): Promise<StartSessionResult> {
@@ -80,17 +81,22 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
           const settings = await txRepos.settings.get();
           if (input.reuseDraft) {
             const drafts = await txRepos.sessions.listActive();
-            const session = drafts.find(draft =>
-              (input.reuseDraft !== "independent" || (
-                !draft.solutionExposed && !draft.endReason &&
-                (draft.stage === "CODING" || (draft.stage === "PAUSED" && draft.pausedFromStage === "CODING"))
-              )) &&
-              draft.cardId === card.id &&
-              draft.mode === (input.mode ?? settings.defaultMode) &&
-              draft.reviewItemId === (reviewItem?.id ?? null) &&
-              draft.parentSessionId === (input.parentSessionId ?? null)
-            );
-            if (session) {
+            for (const session of drafts) {
+              if (session.id === input.excludedDraftId) continue;
+              if (session.cardId !== card.id ||
+                session.mode !== (input.mode ?? settings.defaultMode) ||
+                session.reviewItemId !== (reviewItem?.id ?? null) ||
+                session.parentSessionId !== (input.parentSessionId ?? null)) continue;
+              if (input.reuseDraft === "independent") {
+                const stage = session.stage === "PAUSED" ? session.pausedFromStage : session.stage;
+                if (stage !== "CODING" || session.mode !== "practice" || session.endReason ||
+                  session.parentSessionId || session.solutionExposed || session.assistLevel === "L1" ||
+                  session.assistLevel !== (input.assistLevel ?? settings.defaultAssistLevel) ||
+                  session.strictness !== (input.strictness ?? settings.defaultStrictness)) continue;
+                // A cleared lookup or earlier L1 setting still counts as assistance.
+                const events = await txRepos.observations.listBySessionId(session.id, { includeDeleted: true });
+                if (Object.values(assistanceFlags(session, events)).some(Boolean)) continue;
+              }
               const saved = await txRepos.snapshots.findByDigest(session.snapshotDigest);
               if (!saved) throw new ApplicationError("NOT_FOUND", "Draft snapshot unavailable");
               return { session, card, snapshot: scopeSnapshotForReviewItem(saved, reviewItem), reviewItem };
@@ -225,30 +231,35 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
       input: RecordObservationInput,
     ): Promise<ObservationRecord> {
       try {
-        const session = await requireSession(input.sessionId);
-        const nowIso = clock.nowIso();
-        const obs: ObservationRecord = {
-          id: ids.nextId("obs"),
-          sessionId: session.id,
-          cardId: session.cardId,
-          eventType: input.eventType,
-          payloadJson: JSON.stringify(input.payload ?? {}),
-          createdAt: nowIso,
-          deletedAt: null,
-        };
-        await repos.observations.insert(obs);
-
-        if (input.eventType === "solution_reveal" && !session.solutionExposed) {
-          const next: SessionRecord = {
-            ...session,
-            solutionExposed: true,
-            version: session.version + 1,
-            updatedAt: nowIso,
+        return await unitOfWork.runInTransaction(async txRepos => {
+          const session = await requireSession(input.sessionId, txRepos);
+          if (session.stage === "COMPLETED") {
+            throw new ApplicationError("INVALID_TRANSITION", "A completed attempt cannot receive new observations.");
+          }
+          const nowIso = clock.nowIso();
+          const obs: ObservationRecord = {
+            id: ids.nextId("obs"),
+            sessionId: session.id,
+            cardId: session.cardId,
+            eventType: input.eventType,
+            payloadJson: JSON.stringify(input.payload ?? {}),
+            createdAt: nowIso,
+            deletedAt: null,
           };
-          await saveUpdatedSession(next, session.version);
-        }
+          await txRepos.observations.insert(obs);
 
-        return obs;
+          if (input.eventType === "solution_reveal" && !session.solutionExposed) {
+            const next: SessionRecord = {
+              ...session,
+              solutionExposed: true,
+              version: session.version + 1,
+              updatedAt: nowIso,
+            };
+            await saveUpdatedSession(next, session.version, txRepos);
+          }
+
+          return obs;
+        });
       } catch (err) {
         mapDomainError(err);
       }
