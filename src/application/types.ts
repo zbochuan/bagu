@@ -260,6 +260,8 @@ export interface UpdateSettingsInput {
 export interface CommandCenterOptions {
   budgetMinutes?: number;
   excludeIds?: string[];
+  resumeIds?: string[];
+  resumeSessionId?: string;
 }
 
 export interface CommandCenterData {

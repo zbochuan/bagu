@@ -13,6 +13,7 @@ import {
 import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import { useLocale } from "@/components/lib/i18n";
 import { launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
+import { rememberOrigin } from "@/components/lib/practice-origin";
 import { isActiveWeaknessStatus } from "@/components/lib/weakness-helpers";
 import { WeaknessStatusBadge } from "@/components/ui/Badges";
 
@@ -26,7 +27,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
     setLaunchingId(weaknessId);
     setLaunchError(null);
     try {
-      const route = await launchTargetedWeaknessCheck(weaknessId);
+      const route = await launchTargetedWeaknessCheck(weaknessId, "/");
       router.push(route);
     } catch (err) {
       setLaunchError(
@@ -43,7 +44,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
             {t("cc.weaknessGaps")}
           </h2>
           <Link
-            href="/history"
+            href="/review#weaknesses"
             className="text-xs text-accent-hover hover:underline"
           >
             {t("cc.manage")}
@@ -88,7 +89,9 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
                       ) : (
                         <Target className="h-2.5 w-2.5" />
                       )}
-                      {locale === "zh" ? "专项微操 →" : "Targeted Check →"}
+                      {w.status === "proposed"
+                        ? locale === "zh" ? "确认并练习" : "Confirm & practice"
+                        : locale === "zh" ? "练习薄弱点" : "Practice weak point"}
                     </button>
                   ) : null}
                 </div>
@@ -104,7 +107,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
             {t("cc.recentHistory")}
           </h2>
           <Link
-            href="/history"
+            href="/review#sessions"
             className="text-xs text-accent-hover hover:underline"
           >
             {t("cc.viewAll")}
@@ -119,6 +122,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
             data.recentSessions.slice(0, 6).map(({ session, card }) => (
               <Link
                 key={session.id}
+                onClick={() => rememberOrigin(session.id, "/")}
                 href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
                 className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-hover/40 transition-colors"
               >

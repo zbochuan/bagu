@@ -5,6 +5,7 @@ import { computeWorkspaceTransferMetric } from "./transfer";
 import { buildCramSheet } from "@/core/cram";
 import { buildDailyPlan, orderDueQueue, selectStarterExercise } from "@/core/scheduling";
 import { ApplicationError } from "./errors";
+import { attachPlanDrafts } from "./plan-drafts";
 import type {
   BaguApplication,
   CardDetailData,
@@ -98,15 +99,10 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         cards: allCards,
         passedIds: practicedCardIds,
         deferredIds: options?.excludeIds,
+        resumeIds: options?.resumeIds,
       });
 
-      await Promise.all(dailyPlan.tasks.map(async task => {
-        const candidates = drafts.filter(d => d.cardId === task.card.id && d.mode === "practice" && !d.parentSessionId);
-        if (!candidates.length) return;
-        const whole = task.reviewItemId ? null : await repos.reviewItems.findActiveByTaskKey(task.card.taskKey);
-        const target = task.reviewItemId ?? (whole?.cardId === task.card.id ? whole.id : null);
-        task.draftId = candidates.find(d => d.reviewItemId === target)?.id;
-      }));
+      await attachPlanDrafts(dailyPlan, drafts, cardById, repos, options);
       const passed = new Set(passedIds);
       const track = (tab: string, label: string, cards: typeof allCards) => ({
         tab, label, total: cards.length, passed: cards.filter(c => passed.has(c.id)).length,
@@ -255,14 +251,15 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
             fsrsState: row.fsrsState,
             card: cardById.get(row.cardId) ?? null,
           })),
-        ).filter((entry) => entry.card !== null && entry.reviewItem.id !== session.reviewItemId);
+        ).filter((entry) => entry.card !== null);
         const dueRemaining = orderedDue.length;
         queueProgress = {
           completedToday,
           dueRemaining,
           totalToday: completedToday + dueRemaining,
         };
-        const firstDue = orderedDue[0];
+        // Skipping a grade leaves this item due, but Next should still offer a different task.
+        const firstDue = orderedDue.find(entry => entry.reviewItem.id !== session.reviewItemId);
         if (firstDue && firstDue.card) {
           const dueMs = new Date(firstDue.fsrsState.due).getTime();
           const nowMs = now.getTime();

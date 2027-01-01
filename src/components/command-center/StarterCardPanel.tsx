@@ -1,32 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { rememberOrigin } from "../lib/practice-origin";
-import Link from "next/link";
 import { Play } from "lucide-react";
-import type { CardRecord, SessionMode } from "@/core/contracts";
-import {
-  cardTypeRoute,
-  formatCardTypeLabel,
-  formatShortDate,
-  type CommandCenterData,
-} from "@/components/lib/ui-types";
+import type { DailyPlanTask } from "@/core/scheduling";
+import { formatCardTypeLabel } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
 
 export function StarterCardPanel({
-  featured,
-  active,
+  task,
+  continuing,
+  position,
+  total,
   busy,
   onStart,
 }: {
-  featured: CardRecord;
-  active: CommandCenterData["activeSession"];
+  task: DailyPlanTask;
+  continuing: boolean;
+  position: number;
+  total: number;
   busy: boolean;
-  onStart: (mode: SessionMode) => void;
+  onStart: () => void;
 }) {
-  const { locale, t } = useLocale();
-  const zh = locale === "zh";
-  const [mode, setMode] = useState<SessionMode>("practice");
+  const zh = useLocale().locale === "zh";
+  const { card } = task;
   return (
     <section className="feature">
       <svg className="feature-art" aria-hidden="true" viewBox="0 0 190 160" fill="none">
@@ -49,33 +44,21 @@ export function StarterCardPanel({
           strokeLinejoin="round"
         />
       </svg>
-      <p>{active ? (zh ? "上次练习" : "Continue learning") : zh ? "推荐起点" : "Start here"}</p>
-      <h2>{featured.title}</h2>
-      <div className="text-fg-secondary text-[13px]">
-        {featured.domain === "python_basics" ? "Python 2h Course" : formatCardTypeLabel(featured.type)}
-        {active ? " · " + formatShortDate(active.session.updatedAt) : " · " + featured.timeBudgetMin + " min"}
+      <p>
+        {zh ? "下一题" : "Up next"} · {position} / {total}
+        {task.reason === "due" && (zh ? " · 到期复习" : " · Review")}
+        {task.reason === "weakness" && (zh ? " · 薄弱点" : " · Weak point")}
+      </p>
+      <h2 className="wrap-anywhere">{card.title}</h2>
+      <div className="max-w-[72%] wrap-anywhere text-fg-secondary text-[13px]">
+        {card.domain === "python_basics" ? "Python 2h Course" : formatCardTypeLabel(card.type)}
+        {" · "}{task.estimatedMinutes} {zh ? "分钟" : "min"}
+        {task.subtitle && " · " + task.subtitle}
       </div>
-      {active ? (
-        <Link onClick={()=>rememberOrigin(active.session.id,"/")} className="action bg-accent primary" href={cardTypeRoute(featured.type, active.session.id)}>
-          <Play size={15} />
-          {zh ? "继续练习" : "Continue"}
-        </Link>
-      ) : (
-        <div className="mt-5 flex gap-3">
-          <button className="action bg-accent primary" disabled={busy} onClick={() => onStart(mode)}>
-            <Play size={15} />
-            {t("cc.launchStarter")}
-          </button>
-          <select
-            aria-label="Starter mode"
-            value={mode}
-            onChange={(e) => setMode(e.target.value as SessionMode)}
-          >
-            <option value="practice">Practice</option>
-            <option value="learning">Learning</option>
-          </select>
-        </div>
-      )}
+      <button className="action bg-accent primary mt-5" disabled={busy} onClick={onStart}>
+        <Play size={15} />
+        {continuing ? (zh ? "继续计划" : "Continue plan") : zh ? "开始计划" : "Start plan"}
+      </button>
     </section>
   );
 }

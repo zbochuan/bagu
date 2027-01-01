@@ -33,6 +33,8 @@ Playwright 在 1024px 和 1536px 验证导航与主操作，并用 axe 检查这
 
 ## 3. 开发者协同工作流
 
+会话与调度子系统负责 `src/application/plan-drafts.ts`。核验续练流程时，应检查它是否仍将计划关联到复习目标一致的有效草稿。
+
 新增应用模块时，在 `scripts/doc-code-map.json` 中按行为归属登记。例如，`src/application/transfer.ts` 的首次有效迁移检查归考官与助手子系统。提交后运行 `pnpm verify-doc-code-coupling --diff <base> HEAD` 核对整条 PR 的变更范围。
 
 ```bash

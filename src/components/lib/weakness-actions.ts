@@ -7,6 +7,7 @@ import type {
 } from "@/core/contracts";
 import { apiPost } from "./api-client";
 import { cardTypeRoute } from "./ui-types";
+import { rememberOrigin } from "./practice-origin";
 
 export interface EnrollWeaknessResponse {
   weakness: WeaknessItemRecord;
@@ -24,7 +25,7 @@ export interface EnrollProposalInput {
 }
 
 /**
- * Idempotently creates or links a targeted 3-minute `skill_task` ReviewItem
+ * Idempotently creates or links a targeted `skill_task` ReviewItem
  * for the given weakness and adds it to the active review queue.
  */
 export async function enrollWeaknessInQueue(
@@ -48,6 +49,7 @@ export async function enrollSkillProposalInQueue(
 
 async function startTargetedSession(
   reviewItem: ReviewItem | null,
+  origin = "/review",
 ): Promise<string> {
   if (!reviewItem) {
     throw new Error("Could not create a targeted review item for this weakness.");
@@ -61,6 +63,7 @@ async function startTargetedSession(
     mode: "practice",
     assistLevel: "L2",
   });
+  rememberOrigin(started.session.id, origin);
   return cardTypeRoute(started.card.type, started.session.id);
 }
 
@@ -71,9 +74,10 @@ async function startTargetedSession(
  */
 export async function launchTargetedWeaknessCheck(
   weaknessId: string,
+  origin?: string,
 ): Promise<string> {
   const enrolled = await enrollWeaknessInQueue(weaknessId);
-  return startTargetedSession(enrolled.createdReviewItem);
+  return startTargetedSession(enrolled.createdReviewItem, origin);
 }
 
 /**

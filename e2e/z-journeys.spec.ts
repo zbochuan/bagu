@@ -125,6 +125,7 @@ test("single exercise preserves queue, only the active plan advances once throug
   });
   await page.goto("/");
   await expect(page.locator(".plan li")).toHaveCount(2);
+  const nextTitle = await page.locator(".plan li strong").nth(1).innerText();
   await page.evaluate(
     (k) => localStorage.setItem(k, JSON.stringify({ steps: [], lastConsumedSessionId: "old" })),
     key,
@@ -149,6 +150,16 @@ test("single exercise preserves queue, only the active plan advances once throug
   await page.reload();
   await expect(page.getByText("1 left in your plan")).toBeVisible();
   await page.reload();
+  await expect(page.getByText("1 left in your plan")).toBeVisible();
+  await expect(page.getByText("1/2 done", { exact: true })).toBeVisible();
+  const firstCompleted = page.url();
+  await page.getByRole("link", { name: "Back to Today" }).last().click();
+  await expect(page.locator(".plan li")).toHaveCount(1);
+  await expect(page.locator(".feature h2")).toHaveText(nextTitle);
+  await expect(page.locator(".feature button")).toHaveAccessibleName("Continue plan");
+  await page.reload();
+  await expect(page.locator(".plan li strong")).toHaveText(nextTitle);
+  await page.goto(firstCompleted);
   await expect(page.getByText("1 left in your plan")).toBeVisible();
   let launches = 0;
   page.on("request", (req) => {

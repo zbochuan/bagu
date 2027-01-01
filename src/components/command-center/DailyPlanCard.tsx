@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Play, RotateCcw } from "lucide-react";
+import { ChevronRight, RotateCcw } from "lucide-react";
 import { DAILY_PLAN_PRESETS, type DailyPlanResult, type DailyPlanTask } from "@/core/scheduling";
 import { formatCardTypeLabel } from "@/components/lib/ui-types";
 import { Options } from "@/components/ui/Options";
@@ -10,39 +10,43 @@ import { useLocale } from "@/components/lib/i18n";
 
 interface Props {
   plan: DailyPlanResult;
-  secondary: boolean;
+  completedCount: number;
+  completedMinutes: number;
+  boundSessionId?: string | null;
   deferred: number;
   busy: boolean;
   onBudget: (value: number) => void;
   onSwap: (task: DailyPlanTask) => void;
   onDefer: (task: DailyPlanTask) => void;
   onReset: () => void;
-  onPlan:(task:DailyPlanTask)=>void;
   onStart: (task: DailyPlanTask, fresh?: boolean) => void;
 }
 
 export function DailyPlanCard({
   plan,
-  secondary,
+  completedCount,
+  completedMinutes,
+  boundSessionId,
   deferred,
   busy,
   onBudget,
   onSwap,
   onDefer,
   onReset,
-  onPlan,onStart,
+  onStart,
 }: Props) {
   const { locale } = useLocale();
   const zh = locale === "zh";
   const [focus, setFocus] = useState(0);
-  const { tasks, totalEstimatedMinutes: minutes, budgetMinutes } = plan;
+  const { tasks, totalEstimatedMinutes, budgetMinutes } = plan;
+  const minutes = totalEstimatedMinutes + completedMinutes;
   const first = tasks[0];
   return (
     <section className="plan">
       <div className="flex items-center justify-between gap-3">
         <h2>{zh ? "今日计划" : "Daily plan"}</h2>
         <select
-          aria-label="Time budget"
+          aria-label={zh ? "计划时长" : "Time budget"}
           disabled={busy}
           value={budgetMinutes}
           onChange={(e) => onBudget(Number(e.target.value))}
@@ -57,6 +61,7 @@ export function DailyPlanCard({
       {first ? (
         <>
           <div className="timeline" aria-hidden="true">
+            {completedMinutes > 0 && <span className="opacity-50" style={{ flex: completedMinutes }} />}
             {tasks.map((task, i) => (
               <span key={task.id} style={{ flex: task.estimatedMinutes }} data-active={i === focus} />
             ))}
@@ -64,12 +69,15 @@ export function DailyPlanCard({
           </div>
           <div className="flex items-center justify-between text-[13px] text-fg-secondary">
             <span>
-              {zh
+              {completedCount > 0 ? (
+                zh ? `已完成 ${completedCount} 题 · 还剩约 ${totalEstimatedMinutes} 分钟` :
+                  `${completedCount} done · ~${totalEstimatedMinutes} min left`
+              ) : zh
                 ? tasks.length + " 道练习"
                 : tasks.length + (tasks.length === 1 ? " exercise" : " exercises")}
             </span>
             <span>
-              {minutes} / {budgetMinutes} min {minutes > budgetMinutes && (zh ? "超出预算" : "over budget")}
+              {minutes} / {budgetMinutes} {zh ? "分钟" : "min"} {minutes > budgetMinutes && (zh ? "超出预算" : "over budget")}
             </span>
           </div>
           <ol className="mt-4" onMouseLeave={() => setFocus(0)}>
@@ -86,8 +94,8 @@ export function DailyPlanCard({
                   onClick={() => onStart(task)}
                   className="group flex flex-1 items-center gap-4 text-left min-w-0"
                 >
-                  <span className="ordinal">{i + 1}</span>
-                  <span className="flex-1">
+                  <span className="ordinal">{completedCount + i + 1}</span>
+                  <span className="flex-1 min-w-0 wrap-anywhere">
                     <strong className="group-hover:text-accent-hover">{task.card.title}</strong>
                     <small>
                       {formatCardTypeLabel(task.card.type)}
@@ -103,11 +111,13 @@ export function DailyPlanCard({
                       {task.subtitle && " · " + task.subtitle}
                     </small>
                   </span>
-                  <span className="text-accent-hover text-xs">{task.draftId ? (zh?"继续":"Continue") : (zh?"单题":"Single")}</span>
-                  <span className="text-fg-secondary text-[13px]">{task.estimatedMinutes} min</span>
+                  <span className="text-accent-hover text-xs">
+                    {task.draftId && task.draftId !== boundSessionId ? (zh ? "继续" : "Continue") : (zh ? "单题" : "Single")}
+                  </span>
+                  <span className="text-fg-secondary text-[13px]">{task.estimatedMinutes} {zh ? "分钟" : "min"}</span>
                   <ChevronRight size={15} />
                 </button>
-                <Options label={"Options for " + task.card.title}>
+                <Options label={zh ? task.card.title + " 的选项" : "Options for " + task.card.title}>
                   <button disabled={busy} onClick={() => onSwap(task)}>
                     {zh ? "换一题" : "Swap"}
                   </button>
@@ -123,14 +133,12 @@ export function DailyPlanCard({
               </li>
             ))}
           </ol>
-          <button
-            className={secondary ? "action" : "action bg-accent primary"}
-            disabled={busy}
-            onClick={() => onPlan(first)}
-          >
-            <Play size={15} />
-            {first.draftId ? (zh ? "继续计划" : "Continue plan") : zh ? "开始计划" : "Start plan"}
-          </button>
+          <p className="mt-3 text-[13px] text-fg-secondary">
+            {zh ? "点题目可单独练习，不计入计划。" : "Choose a row to practice separately from the plan."}
+            {boundSessionId || completedCount > 0
+              ? zh ? " 修改时长会重排计划，保留草稿。" : " Changing the budget rebuilds the plan and keeps your drafts."
+              : null}
+          </p>
         </>
       ) : (
         <p className="my-6 text-fg-secondary">

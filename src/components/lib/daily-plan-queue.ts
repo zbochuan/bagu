@@ -21,6 +21,9 @@ export interface QueuedPlanStep {
 }
 
 export interface ActivePlanQueueState {
+  day: string;
+  budgetMinutes: number;
+  completed: Pick<QueuedPlanStep, "id" | "estimatedMinutes">[];
   steps: QueuedPlanStep[];
   activeStepId: string | null;
   activeSessionId: string | null;
@@ -61,17 +64,39 @@ export function savePlanBudget(minutes: number, storage?: StorageLike): void {
   }
 }
 
-export function readActivePlanState(storage?: StorageLike): ActivePlanQueueState | null {
+function validStep(step: QueuedPlanStep): boolean {
+  return !!step && typeof step.id === "string" && typeof step.cardId === "string" &&
+    typeof step.cardTitle === "string" &&
+    ["leetcode", "bagu", "syntax_drill", "ai_coding"].includes(step.cardType) &&
+    (step.reviewItemId === undefined || typeof step.reviewItemId === "string") &&
+    Number.isFinite(step.estimatedMinutes) && step.estimatedMinutes > 0;
+}
+
+export function readActivePlanState(storage?: StorageLike, date = new Date()): ActivePlanQueueState | null {
   const s = getStorage(storage);
   if (!s) return null;
   try {
     const raw = s.getItem(QUEUE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<ActivePlanQueueState> | null;
-    if (!parsed || !Array.isArray(parsed.steps)) return null;
+    if (!parsed || !Array.isArray(parsed.steps) || parsed.steps.length > 80 || !parsed.steps.every(validStep)) return null;
+    if (new Set(parsed.steps.map(step => step.id)).size !== parsed.steps.length) return null;
+    const day = date.toDateString();
+    const budgetMinutes = readSavedPlanBudget(storage);
+    // Legacy entries only dated the completed state. Don't resume undated work on a later day.
+    if ((parsed.day ?? parsed.completedDay) !== day) return null;
+    if (parsed.budgetMinutes !== undefined && parsed.budgetMinutes !== budgetMinutes) return null;
+    if (!parsed.steps.length && parsed.completedDay !== day) return null;
+    const completed = parsed.completed ?? [];
+    if (!Array.isArray(completed) || !completed.every(step =>
+      typeof step?.id === "string" && Number.isFinite(step.estimatedMinutes) && step.estimatedMinutes > 0
+    )) return null;
     return {
+      day,
+      budgetMinutes,
+      completed,
       completedDay: parsed.completedDay,
-      steps: parsed.steps as QueuedPlanStep[],
+      steps: parsed.steps,
       activeStepId: typeof parsed.activeStepId === "string" ? parsed.activeStepId : null,
       activeSessionId: typeof parsed.activeSessionId === "string" ? parsed.activeSessionId : null,
       lastConsumedSessionId:
@@ -96,16 +121,12 @@ function writeActivePlanState(state: ActivePlanQueueState | null, storage?: Stor
   }
 }
 
-/**
- * Saves the launched Daily Plan queue bound to the specific step and server session ID.
- */
-export function saveActivePlanSession(
-  tasks: readonly DailyPlanTask[],
-  launchedStepId: string,
-  sessionId: string,
-  storage?: StorageLike,
-): void {
-  const steps: QueuedPlanStep[] = tasks.map((t) => ({
+export function clearPlan(storage?: StorageLike) {
+  writeActivePlanState(null, storage);
+}
+
+function queuedSteps(tasks: readonly DailyPlanTask[]): QueuedPlanStep[] {
+  return tasks.map((t) => ({
     id: t.id,
     cardId: t.card.id,
     cardType: t.card.type,
@@ -114,8 +135,40 @@ export function saveActivePlanSession(
     reviewItemId: t.reviewItemId,
     estimatedMinutes: t.estimatedMinutes,
   }));
+}
+
+/** Synchronize changes to a launched queue without counting swapped or unavailable tasks as completed. */
+export function updateRemainingPlan(tasks: readonly DailyPlanTask[], storage?: StorageLike) {
+  const state = readActivePlanState(storage);
+  if (!state?.steps.length) return;
+  const steps = queuedSteps(tasks);
+  const keepActive = steps.some(step => step.id === state.activeStepId);
+  writeActivePlanState(steps.length ? {
+    ...state,
+    steps,
+    activeStepId: keepActive ? state.activeStepId : null,
+    activeSessionId: keepActive ? state.activeSessionId : null,
+  } : null, storage);
+}
+
+/** Bind only after the server has successfully opened a plan step. */
+export function saveActivePlanSession(
+  tasks: readonly DailyPlanTask[],
+  launchedStepId: string,
+  sessionId: string,
+  storage?: StorageLike,
+): void {
+  const previous = readActivePlanState(storage);
   writeActivePlanState(
-    { steps, activeStepId: launchedStepId, activeSessionId: sessionId, lastConsumedSessionId: null },
+    {
+      day: new Date().toDateString(),
+      budgetMinutes: readSavedPlanBudget(storage),
+      completed: previous?.steps.length ? previous.completed : [],
+      steps: queuedSteps(tasks),
+      activeStepId: launchedStepId,
+      activeSessionId: sessionId,
+      lastConsumedSessionId: null,
+    },
     storage,
   );
 }
@@ -169,12 +222,14 @@ export function consumePlanStepForSession(
     return { isPlanSession: false, nextStep: null };
   }
 
-  const remaining = state.activeStepId
-    ? state.steps.filter((step) => step.id !== state.activeStepId)
-    : state.steps.slice(1);
+  const current = state.steps.find(step => step.id === state.activeStepId);
+  if (!current) return { isPlanSession: false, nextStep: null };
+  const remaining = state.steps.filter((step) => step.id !== current.id);
 
   writeActivePlanState(
     {
+      ...state,
+      completed: [...state.completed, { id: current.id, estimatedMinutes: current.estimatedMinutes }],
       completedDay: remaining.length ? undefined : new Date().toDateString(),
       steps: remaining,
       activeStepId: null,
