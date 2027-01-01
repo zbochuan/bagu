@@ -41,6 +41,7 @@ async function updateWeaknessesFromSessionInTxn(params: {
   session: SessionRecord;
   assessments: AssessmentRecord[];
   observations: ObservationRecord[];
+  retryAfterReveal: boolean;
   reviewItem: ReviewItem | null;
   enrollWeaknesses?: readonly WeaknessEnrollment[];
   fsrs: FsrsPort;
@@ -79,7 +80,7 @@ async function updateWeaknessesFromSessionInTxn(params: {
     });
   };
 
-  const hadAssistance = session.mode !== "practice" ||
+  const hadAssistance = params.retryAfterReveal || session.mode !== "practice" ||
     Object.values(assistanceFlags(session, observations)).some(Boolean);
 
   const card = await repos.cards.findById(session.cardId);
@@ -336,6 +337,10 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           );
           const allEvents = await txRepos.observations.listBySessionId(current.id, { includeDeleted: true });
           const observations = allEvents.filter(o => o.deletedAt === null);
+          const retryAfterReveal = !!current.parentSessionId &&
+            !!(await txRepos.sessions.findById(current.parentSessionId))?.solutionExposed;
+          const assistanceUsed = extractAssistanceList(observations, current.assistLevel);
+          if (retryAfterReveal) assistanceUsed.push("retry after reveal");
           const messages = await txRepos.messages.listBySessionId(current.id);
           const validEvidenceIds = new Set([
             ...observations.map((o) => o.id),
@@ -355,7 +360,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
                 rubric: snapshot.payload.rubric,
                 manualAssessments: input.manualAssessments,
                 validEvidenceIds,
-                assistanceUsed: extractAssistanceList(observations),
+                assistanceUsed,
                 latestRunVerdict: extractLatestRunVerdict(observations),
                 solutionExposed: current.solutionExposed,
                 mode: current.mode,
@@ -432,6 +437,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             session: draftFinalSession,
             assessments: allSessionAssessments,
             observations: allEvents,
+            retryAfterReveal,
             reviewItem,
             enrollWeaknesses: input.enrollWeaknesses,
             fsrs,

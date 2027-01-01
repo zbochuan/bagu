@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/ci-and-governance.md"
   zh: "doc/subsystems/ci-and-governance.zh.md"
 document:
-  en_sha256: "eff971c81d7007fa75181b00c907fbad6a98b40068ce4a002aea74de30c52afa"
-  zh_sha256: "c23ed1215175888d340d56a85b4a46e167fa98be79e018c1f0631997beb45eba"
+  en_sha256: "968f6d6e713e679834eb5e53febc6a2db430897a49fb65fb658eb098f3e0adf6"
+  zh_sha256: "4aa98b4129a2b395195f135e7bd446cf8734c6771d9e4376819406767ef0cc43"
 sections:
   - index: 0
     level: 1
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Contributor Workflow"
     zh_heading: "3. 开发者协同工作流"
-    en_sha256: "f871f3715cbf3711a5fda9516421497b7c45e695403e8cf4f8f03a8d76793299"
-    zh_sha256: "0ae88ed385f531916ca4e1de8e7db6d17488406b107328f680ca4de85a6380d7"
+    en_sha256: "2aee51b52e3bb4804e369a609a70d080c57900105f94653a8cf7f70ebbf12937"
+    zh_sha256: "64a5c1b4fe2d136cb3b821cf691363099d6977a4a80d26018c8a79306549bec8"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"

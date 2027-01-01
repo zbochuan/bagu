@@ -1,5 +1,6 @@
 // @see doc/subsystems/examiner-and-assistant.md
 import type {
+  AssistLevel,
   AssessmentRecord,
   AssessmentVerdict,
   ObservationRecord,
@@ -9,8 +10,10 @@ import type {
 
 export function extractAssistanceTags(
   observations: readonly Pick<ObservationRecord, "deletedAt" | "eventType" | "payloadJson">[],
+  assistLevel?: AssistLevel,
 ): string[] {
   const tags = new Set<string>();
+  if (assistLevel === "L1") tags.add("L1");
   for (const obs of observations) {
     if (obs.deletedAt !== null) continue;
     if (obs.eventType === "hint_request") {
@@ -24,6 +27,8 @@ export function extractAssistanceTags(
       tags.add("syntax_lookup");
     } else if (obs.eventType === "solution_reveal") {
       tags.add("solution_reveal");
+    } else if (obs.eventType === "assist_change" && obs.payloadJson.includes('"L1"')) {
+      tags.add("L1");
     }
   }
   return [...tags];

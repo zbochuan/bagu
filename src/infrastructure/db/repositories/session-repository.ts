@@ -17,8 +17,9 @@ import type {
   MessageRepository,
   ObservationRepository,
   SessionRepository,
+  TransferEvidence,
 } from "@/core/ports";
-import { examinerMessages, observations, reviewItems, sessions } from "../schema";
+import { assessments, cards, examinerMessages, observations, reviewItems, sessions } from "../schema";
 import type { DbExecutor } from "./utils";
 
 function mapSessionRow(row: typeof sessions.$inferSelect): SessionRecord {
@@ -109,21 +110,52 @@ export class DrizzleSessionRepository implements SessionRepository {
     return row?.total ?? 0;
   }
 
+  private unassistedPractice() {
+    return and(
+      eq(sessions.mode, "practice"), eq(sessions.stage, "COMPLETED"),
+      eq(sessions.solutionExposed, false), ne(sessions.assistLevel, "L1"),
+      // Clearing the raw evidence does not make a guided attempt independent.
+      notExists(this.db.select({ id: observations.id }).from(observations).where(and(
+        eq(observations.sessionId, sessions.id),
+        or(inArray(observations.eventType, ["hint_request", "syntax_lookup", "solution_reveal"]),
+          and(eq(observations.eventType, "assist_change"), sql`${observations.payloadJson} like '%"L1"%'`)),
+      ))),
+      notExists(this.db.select({ id: observations.id }).from(observations).where(and(
+        eq(observations.sessionId, sessions.parentSessionId), eq(observations.eventType, "solution_reveal"),
+        lte(observations.createdAt, sessions.startedAt),
+      ))),
+    );
+  }
+
+  async firstSolutionReveals() {
+    return this.db.select({
+      taskKey: cards.taskKey,
+      revealedAt: sql<string>`min(${observations.createdAt})`,
+    }).from(observations).innerJoin(cards, eq(cards.id, observations.cardId))
+      .where(eq(observations.eventType, "solution_reveal")).groupBy(cards.taskKey);
+  }
+
+  async listUnassistedTransferEvidence(skillIds: string[]): Promise<TransferEvidence[]> {
+    if (!skillIds.length) return [];
+    const rows = await this.db.select({
+      sessionId: sessions.id, cardId: sessions.cardId, startedAt: sessions.startedAt, taskKey: cards.taskKey,
+      skillId: assessments.skillId, required: assessments.required, verdict: assessments.verdict,
+      evidenceInvalidated: assessments.evidenceInvalidated,
+    }).from(assessments)
+      .innerJoin(sessions, eq(sessions.id, assessments.sessionId))
+      .innerJoin(cards, eq(cards.id, sessions.cardId))
+      .where(and(inArray(assessments.skillId, skillIds), this.unassistedPractice()))
+      .orderBy(asc(sessions.endedAt), asc(sessions.startedAt), asc(sessions.id));
+    return rows.map(row => ({ ...row, verdict: row.verdict as TransferEvidence["verdict"] }));
+  }
+
   async passedCardIds(): Promise<string[]> {
     const rows = await this.db.selectDistinct({ cardId: sessions.cardId }).from(sessions)
       .where(and(
-        eq(sessions.mode, "practice"), eq(sessions.stage, "COMPLETED"),
-        eq(sessions.endReason, "ac"), eq(sessions.solutionExposed, false),
-        ne(sessions.assistLevel, "L1"),
+        this.unassistedPractice(), eq(sessions.endReason, "ac"),
         or(isNull(sessions.userFinalRating), ne(sessions.userFinalRating, "again")),
         notExists(this.db.select({ id: reviewItems.id }).from(reviewItems).where(and(
           eq(reviewItems.id, sessions.reviewItemId), eq(reviewItems.targetType, "skill_task"),
-        ))),
-        // Deleting a hint must not retroactively turn a guided attempt into an independent pass.
-        notExists(this.db.select({ id: observations.id }).from(observations).where(and(
-          eq(observations.sessionId, sessions.id),
-          or(inArray(observations.eventType, ["hint_request", "syntax_lookup", "solution_reveal"]),
-            and(eq(observations.eventType, "assist_change"), sql`${observations.payloadJson} like '%"L1"%'`)),
         ))),
         exists(this.db.select({ id: observations.id }).from(observations).where(and(
           eq(observations.sessionId, sessions.id), eq(observations.eventType, "code_run"),

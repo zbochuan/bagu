@@ -1,7 +1,6 @@
 // @see doc/subsystems/examiner-and-assistant.md
 import {
-  assistanceFlags, computeTransferMetric, differentTask, isEligibleTransferAttempt,
-  skillVerdict, type TransferCheckRecord,
+  computeTransferMetric, differentTask, skillVerdict, taskFamily, type TransferCheckRecord,
 } from "@/core/assessment";
 import type { RepositoryBundle } from "@/core/ports";
 
@@ -9,29 +8,37 @@ export async function computeWorkspaceTransferMetric(repos: RepositoryBundle) {
   const confirmed = await repos.weaknesses.list({
     statuses: ["confirmed", "improving", "resolved"],
   });
+  if (!confirmed.length) return computeTransferMetric([]);
+
+  // Read only the assessment columns needed here. Never load drafts or runner payloads per attempt.
+  const [rows, reveals] = await Promise.all([
+    repos.sessions.listUnassistedTransferEvidence(confirmed.map(gap => gap.skillId)),
+    repos.sessions.firstSolutionReveals(),
+  ]);
+  const seen = new Map<string, string>();
+  for (const { taskKey, revealedAt } of reveals) {
+    const family = taskFamily(taskKey);
+    const previous = seen.get(family);
+    if (!previous || revealedAt < previous) seen.set(family, revealedAt);
+  }
+
+  const bySkill = Map.groupBy(rows, row => row.skillId);
   const records: TransferCheckRecord[] = [];
   for (const gap of confirmed) {
-    const rows = await repos.assessments.listBySkillId(gap.skillId);
-    const attempts = Map.groupBy(
-      rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt)), a => a.sessionId,
-    );
+    const attempts = Map.groupBy(bySkill.get(gap.skillId) ?? [], row => row.sessionId);
     let firstEligibleAttempt: TransferCheckRecord["firstEligibleAttempt"] = null;
-    for (const [id, assessments] of attempts) {
-      const session = await repos.sessions.findById(id);
-      if (!session || session.mode !== "practice" || session.stage !== "COMPLETED" ||
-          session.startedAt <= gap.firstSeenAt) continue;
-      const card = await repos.cards.findById(session.cardId);
-      if (!card || !differentTask(gap.taskKey, card.taskKey)) continue;
-      const events = await repos.observations.listBySessionId(id, { includeDeleted: true });
-      const attempt = {
-        variantCardId: session.cardId,
-        isDifferentVariant: true,
-        ...assistanceFlags(session, events),
-        verdict: skillVerdict(assessments),
-        evidenceInvalidated: assessments.some(a => a.evidenceInvalidated),
+    for (const assessments of attempts.values()) {
+      const session = assessments[0]!;
+      if (session.startedAt <= gap.firstSeenAt || !differentTask(gap.taskKey, session.taskKey)) continue;
+      const revealedAt = seen.get(taskFamily(session.taskKey));
+      if (revealedAt && revealedAt <= session.startedAt) continue;
+      const verdict = skillVerdict(assessments);
+      if (verdict === "unassessed") continue;
+      firstEligibleAttempt = {
+        variantCardId: session.cardId, verdict, isDifferentVariant: true,
+        hadHints: false, hadLookups: false, hadAutocomplete: false, solutionExposed: false,
+        evidenceInvalidated: false,
       };
-      if (!isEligibleTransferAttempt(attempt)) continue;
-      firstEligibleAttempt = attempt;
       break;
     }
     records.push({ skillId: gap.skillId, confirmedAt: gap.firstSeenAt, firstEligibleAttempt });

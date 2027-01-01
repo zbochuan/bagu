@@ -36,11 +36,11 @@ subsystems:
       src/infrastructure/content/snapshot-resolver.ts: 04ab1d86937f402e167d78829b469435150c9964ea9688aa7103594e8d930456
       src/infrastructure/content/sync.ts: b8f6fc9443ffb7cbadc1aff2f8204374c97a2168370c6e7914a3319a513b6d7b
   session-and-scheduling:
-    doc_aggregate_sha256: 49409700c1aa416579127917448d6476636a20f8e1147f34573feec89c49823c
-    code_aggregate_sha256: 605dffa4324f6d1f8d10403cf790cb53d21450bf153e1cdf42a003c4634f76e3
+    doc_aggregate_sha256: 25920fa60a6859e3ca574aa7d1bb18e9185f57ceafb1baf88143c4c937e07f33
+    code_aggregate_sha256: 4726c85d8e6d62ef041a479613b731fdeffde5b314e3dbb01b98f4ee445f67c3
     docs:
-      doc/subsystems/session-and-scheduling.md: 7c23e1e12f91ae30d458a702b030b1faafc8b510cb66502788020f0e1dd50ac1
-      doc/subsystems/session-and-scheduling.zh.md: ab20c6c41dc0144122555a5608bb56b9f46257b2f98abd17118c7259f7f27912
+      doc/subsystems/session-and-scheduling.md: 1576533d9b3a713c5afd42e515289d8ef95802a05ee80373469bff696d13da14
+      doc/subsystems/session-and-scheduling.zh.md: 4c686fd4abcf86434a5aaa48367748a786e499ce6f0c50bc4261497f0fbabb4e
     code:
       src/app/api/_lib/adapters.ts: 1ef46561552d949d1b4e538304d0be1bc4198235dff5ffdf6ac2de43a4654ebc
       src/app/api/command-center/route.ts: a1d95d0b5eb89bcdeeb49c48c02f16fd072c202ff57c3582c6f7c99e084487ab
@@ -65,9 +65,9 @@ subsystems:
       src/app/api/takeaways/route.ts: d9352f199798bbe008cdf8669452bf50df6546f99859f7674d7643079777c3cf
       src/app/api/weaknesses/[id]/route.ts: b8f97f44bd22f429e430e1a39a5063c11d9302b3a9a87ddebe3f482050605e07
       src/app/api/weaknesses/enroll/route.ts: 528a1773470d59463cdec0257a5fdf3e0e5ab82b6fd57007741a34f6105a9454
-      src/application/completion.ts: 70f0167abd77cd2fe1d39d4b9712ea70a3f147ee1f9db7673058dc2b255845a1
+      src/application/completion.ts: b7c136da728f74b62c0e9143a8c0c02b10f80415a0e7335e4349b19266b6f634
       src/application/container.ts: 2bbdd6adff03d4903266abc54b29ba0e6680d578afd755e6b818fa862cfb5fec
-      src/application/context.ts: 86c460967f782894c54af59d79e50112216db21928284aae5a8a8610ccff3a00
+      src/application/context.ts: 4cb6eecaa17317a2c187a4d5c34947908c7bceeff2ff54e34cf9de47a0f2c4d5
       src/application/errors.ts: b333bf4df3051df85a6431ebf8450dd3181b03bae798983ac854b41e0e0fde6d
       src/application/execution.ts: 5d3e70b8f9f36cc1a3e83d5dd507424ee65f1272bf2782de064cf36eb2b98c75
       src/application/facade.ts: 9b3a85f2533a639e1cd82205b07dcfe928aba3a0c3d18d5465703e91eaac9544
@@ -83,7 +83,7 @@ subsystems:
       src/core/contracts/common.ts: 9a61236085f58e00e9b9fb99ea7939da9c7dd5825721924e88b36da30859d69b
       src/core/contracts/session.ts: 394ecea2850c4ed30d16f73c7b3ae86eaf09e98de40876b99b44de0e55c97b1c
       src/core/cram.ts: 67c5276ca7416e94e79da18116e9a3628efbe8241d8f319c8406b603a7a2d483
-      src/core/ports.ts: d1dca82886e0a6ace37389d3b51b0b110c98cacf42639b2344fabdbdda1c1399
+      src/core/ports.ts: 3d3b405dc38d67414c45e579ecd35d84456526bef2bfca94b9c12f2e3ee9a7d8
       src/core/scheduling/daily-plan.ts: 5b094dfab0ff932910bb04dec5451e7b2e81dd43450ea0db547116733a2af40c
       src/core/scheduling/index.ts: 1dcb58805f80209bcde2313c31ce15ced08ec670100bfd9606040d6b28f809a1
       src/core/scheduling/policy.ts: 517f401adb16f2067f9051b286ce04da87d1c2f9f2f0a42c2e39979424a7fafd
@@ -97,7 +97,7 @@ subsystems:
       src/infrastructure/db/repositories/card-repository.ts: 654077ea212841a6e6ed49c6955274af8ccb46207993fcc980c6c5d5de450293
       src/infrastructure/db/repositories/index.ts: 032aaf951d64ae1d6b70b92d22c473958d39d0e78aebdd195efde20237c4ab3a
       src/infrastructure/db/repositories/review-repository.ts: 7fba932daddf47d53f4261c3003aa7b0c0223802f18af13e852d8c2b161faefe
-      src/infrastructure/db/repositories/session-repository.ts: 336662acc1d7baa8100a3c642f92b2a2b21b56c8a9882906decc6320308d3a61
+      src/infrastructure/db/repositories/session-repository.ts: c52ac34fbe0078bbf96e3efd5e1c89fc9df856e911fd1ecbceab19efbffd5cb9
       src/infrastructure/db/repositories/settings-repository.ts: a26883005e9d014e12a918f427cb56291e4f5c6e0dd1969d83f068715c577228
       src/infrastructure/db/repositories/takeaway-repository.ts: c75f0da1ce85f7f6f98859bbd09c33851920ccb40810ec7eaf4bb4650482762d
       src/infrastructure/db/repositories/unit-of-work.ts: b4792b0ec8450bc826196bbbccf59af03a46d261d09b64e461a554cfd502869c
@@ -133,11 +133,11 @@ subsystems:
       src/infrastructure/runner/python-runner.ts: eea8ed561b853662523fdc930341283a5d49775c31e94cebda4fd4f888592d97
       src/infrastructure/security/request-guard.ts: 0e767031e0764d19fc93e9f87fb0226f8d7a3affa5e82154137f833243889bc7
   examiner-and-assistant:
-    doc_aggregate_sha256: f8f7a80a6cbff1e2209998e953ef5d94f126e231ee371802ddecbf35a21a01aa
-    code_aggregate_sha256: 9f966beaadf4a4d982082556332050e8bf6c59ca69d0dda4e4578ba51ed1be13
+    doc_aggregate_sha256: e556a704c4f3015c7fcc2c9988f9f471564dbf100d9c6111f87e207f9561a066
+    code_aggregate_sha256: 95110d67381ce91a2ada127058f0b5034609a8820df5c80d06509dbe955e86c0
     docs:
-      doc/subsystems/examiner-and-assistant.md: 6147164f0e791ef5fe262a9e43a20be8132d40855aec54092a8630751e59d7cb
-      doc/subsystems/examiner-and-assistant.zh.md: 301ea04ae8445847b21829e7930500bb46d206a2f8f835651ebc7878a7fcfc56
+      doc/subsystems/examiner-and-assistant.md: 4de99fee32e545001cf5e402c318fa58fcaadd432a88e23953d13e0fea2cb01b
+      doc/subsystems/examiner-and-assistant.zh.md: 88f7e5fdb3ab0b65c4441cbb41af7225b4351959d48a8c535b58d79533b64122
     code:
       src/app/api/_lib/assistant.ts: bbc4702b14988bce5fb4c419947fd00e46287b4d138cfb38e6986615473f86ea
       src/app/api/_lib/subscription.ts: 8f375f136c53a0679e2f12b08e5dd949a1b1c4d66a38790d30850074e13e9562
@@ -146,14 +146,14 @@ subsystems:
       src/app/api/settings/route.ts: d5d3e6b42c164c97052960353866e26a7c1d494d6a8dd974f3276510661c6007
       src/app/api/settings/test/route.ts: b3ef9b5dbdad36aeafac569211737962c9e6c8d1878e3a736670e839a50c9484
       src/application/assistant.ts: 22840b24b737037ee6fbc8b66e2022be5209c7b75655c33b29b8ba161caf2c2b
-      src/application/evaluation.ts: 0a89d070ae7bafe75d1ed8f91f4fcc6bc9b7aa97111dad92d76b9c8ef87247d6
+      src/application/evaluation.ts: 86a6ef8eccad21e75ab4682b8163d0a1cdb2b3961965be75ece4b13d55115267
       src/application/examiner.ts: 863c94b5316aba05a6ccee5ae702de6b5a0efc673651dec81686214c5e8c0507
-      src/application/transfer.ts: 735cfa968b81cab371c5e139dbc95a95b52d6cfe83fecc027c1bf659c49611b2
+      src/application/transfer.ts: 7fcae81ef2496570f432cd78b85d2f0f4b0fc7725745f767eb392a20252c1bf2
       src/core/assessment/expression.ts: 4af7fbb07553422aeac2a9dd57130f84904ddbbd593c8062d52770439c462e56
-      src/core/assessment/independence.ts: 22e417e3a9776587b76c812b18a2ec9111859cc7093f7d0a6f82cd1e6670faeb
+      src/core/assessment/independence.ts: cb20d4d4b48e66a0e17115855c5cf9ea061c18afee1b21ee3f6b03d220148967
       src/core/assessment/index.ts: e9f9a905661c6b0e1a7867d7825ca6537b27e81765c2d68f2a9c0d0031240da6
-      src/core/assessment/prefill.ts: 1e750c888a67bb4e211f460215c8d7120d7f86d0f30f851e82f2239ead39ff5e
-      src/core/assessment/rubric.ts: 3159c6a838e444c2becabfe8a4ff98c42b53ba350185c23de4eb49f25377a0fc
+      src/core/assessment/prefill.ts: ddaa682998d4505fddd008d3adcfe7397124a9c44ad09f3c50e61cbb952711c3
+      src/core/assessment/rubric.ts: 4c711f0d4bf4e5bd3ec03b69de44bc8aa0ed0cbc7c444a072f2d984177288330
       src/core/assessment/weakness.ts: c47a8d89f5b499a87f2ada19805d8373eec596814802486ab6c3853e318bbe6f
       src/core/assistant-status.ts: 95b57f42a7854790fcc676b7841172929c523808b794b4c7c121773c058465ea
       src/core/contracts/llm.ts: 5efa9350488b4fb91baa11ca2d6ccc1c441638571af1b9302f87ecff151d2dd5
@@ -176,11 +176,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 315f6d3936d2f6083623fade97d3349c47cc583b0568a9b16d39cb9084438b40
-    code_aggregate_sha256: db066b7bf2dc13581897fbde9dafbf6cc6b54ba95aeb12d71fe267b5be30cab2
+    doc_aggregate_sha256: ad5718784e70e34b4c05c85ec5d3f2dcfa8a77dcfb5aad13200634d115971539
+    code_aggregate_sha256: 426c4db6117916a79a42f631c01408c17192f55b40f558becf5a7bbd199c56ab
     docs:
-      doc/subsystems/web-arenas.md: 1e28652dc80d3a934e3d614434fafd186274a16e28beebc7fbe585901400728a
-      doc/subsystems/web-arenas.zh.md: 7f819e63d39f887ec0136932e647a67e56a68b9917c00e3f4fbf0bfe8130d52e
+      doc/subsystems/web-arenas.md: 702c5087b36d5dbbc6e06d4ee605481c31d828dc38dc21eea399e07d4e5f7d1e
+      doc/subsystems/web-arenas.zh.md: 9df2507527b0a7fad23f813e0bd39d86524b2ac0b2321e0f6ebfee4364feea78
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -242,7 +242,7 @@ subsystems:
       src/components/history/CramModeView.tsx: 6842575ce893eab17e305babc9054375e8d986eac7523c5406c3a4b7f31fa451
       src/components/history/DueReviews.tsx: bd05000c185777545ab02f551d05f36d0fb62b0cfbb07bdb63cd0a269e07504e
       src/components/history/HistoryConfirmModals.tsx: 340928d157aeecffa8de10f899b5447b3e8b2480e64ca6d461d25fb2b3fe9a45
-      src/components/history/HistoryView.tsx: c420edadfe351e8b017847ccab3e309b329dec74d8de05b357a5e973e3823a94
+      src/components/history/HistoryView.tsx: 6422e1b033a577bb04832adb882171eb7b0dc4a9b70cde3b934a6e311542cc00
       src/components/layout/AppShell.tsx: dd326bd1a0426d40b515da3a5b886dc0149dd4b7605bef5e3e4d8a9fc93e7184
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
@@ -266,11 +266,11 @@ subsystems:
       src/components/ui/Options.tsx: 49952d5cbc334c17ae725b44515382eeedf0022c110a59540ca61491f67f27cc
       src/components/ui/markdown-math.ts: 8c08c0114470ca6b6344c824515fa13efa988d744560d041d6ffc3b80a26e1d4
   ci-and-governance:
-    doc_aggregate_sha256: 27374a86c701a7d22326e31a02fe5e8393ef5a721c48732dd751fbbaa62e23a3
+    doc_aggregate_sha256: 5c4b1d85365bf6a2320460deb3068e02def6e17f7281fa73b485f1dc733d531c
     code_aggregate_sha256: 5b3154ff4a2cb2e5c67f7094f68be5579b90019f82359e8837eb40eaa222a600
     docs:
-      doc/subsystems/ci-and-governance.md: 4873d7ad906fa95042a947d040c1cf60a76e2862215e68aa66a91354a0c37137
-      doc/subsystems/ci-and-governance.zh.md: 363375e48e1ae17a064cac390bf0d546fddfecea6aedb60e5dc42c0af23f950d
+      doc/subsystems/ci-and-governance.md: 60a18eebc9a98f347898c564beca090bddff89442cb04b4136fc41ac76142a61
+      doc/subsystems/ci-and-governance.zh.md: 4a9ca6bbf939c693dde366890aa74908f085cdf7ab8da41f67fdf8c9802f0b40
     code:
       .github/actions/setup-js/action.yml: 1fb681c3c4d03d65a22255865bf2d1c62f90f78b676e2f9a49234181d9a854ff
       .github/workflows/ci.yml: 46a2df6d385f2f56e42790ea7d0013ebf84bf313d481b161cf5d7109e06d088e

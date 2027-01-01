@@ -352,6 +352,13 @@ export function HistoryView() {
               : t("history.insufficientData")}
           </span>
         </div>
+        {data && data.transferMetric.confirmedCount > 0 && (
+          <p className="text-xs text-fg-secondary">
+            {locale === "zh"
+              ? `已检验 ${data.transferMetric.checkedCount}/${data.transferMetric.confirmedCount} 个已确认薄弱点。每项只计首次记录后，第一次独立作答且未看过答案的变式。`
+              : `${data.transferMetric.checkedCount}/${data.transferMetric.confirmedCount} confirmed gaps checked. Each counts the first independent variant after the gap was recorded, excluding previously revealed solutions.`}
+          </p>
+        )}
 
         <div className="space-y-3">
           {!data || data.sessions.length === 0 ? (

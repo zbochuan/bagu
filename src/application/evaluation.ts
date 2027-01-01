@@ -4,6 +4,7 @@ import type { DebriefSummary, SessionRecord } from "@/core/contracts";
 import { isOperationReplyFresh, validateCommandGuard } from "@/core/session";
 import {
   buildStaticRubricDebrief,
+  deriveConservativeSuggestedRating,
   validateAssessmentsAgainstRubric,
 } from "@/core/assessment";
 import type { LlmEvaluatorPort } from "@/core/ports";
@@ -56,7 +57,10 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
         const observations = await repos.observations.listBySessionId(session.id);
         const messages = await repos.messages.listBySessionId(session.id);
         const settings = await repos.settings.get();
-        const assistanceUsed = extractAssistanceList(observations);
+        const assistanceUsed = extractAssistanceList(observations, session.assistLevel);
+        if (session.parentSessionId && (await repos.sessions.findById(session.parentSessionId))?.solutionExposed) {
+          assistanceUsed.push("retry after reveal");
+        }
         const latestRunVerdict = extractLatestRunVerdict(observations);
         const validEvidenceIds = new Set<string>([
           ...observations.map((o) => o.id),
@@ -263,6 +267,19 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
                   successCondition: t.success_condition,
                 });
               }
+              const local = deriveConservativeSuggestedRating({
+                mode: latest.mode,
+                hasTargetReviewItem: latest.reviewItemId !== null,
+                solutionExposed: latest.solutionExposed,
+                assistanceUsed,
+                latestRunVerdict,
+                assessments: validated.assessments,
+              });
+              // A model may abstain or be more cautious. It cannot override missing or assisted evidence.
+              const limitSuggestion = !local.rating || (
+                evalResult.suggested_rating !== null && evalResult.suggested_rating !== "again" &&
+                local.rating !== "good"
+              );
               debrief = {
                 sessionId: latest.id,
                 cardId: latest.cardId,
@@ -271,14 +288,8 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
                 requiredUnassessedIds: validated.requiredUnassessedIds,
                 assessments: validated.assessments,
                 interviewFeedback: evalResult.interview_feedback,
-                suggestedRating:
-                  latest.mode === "learning" || latest.reviewItemId === null
-                    ? null
-                    : evalResult.suggested_rating,
-                suggestedRatingReason:
-                  latest.mode === "learning"
-                    ? "Learning mode does not grade FSRS."
-                    : evalResult.suggested_rating_reason,
+                suggestedRating: limitSuggestion ? local.rating : evalResult.suggested_rating,
+                suggestedRatingReason: limitSuggestion ? local.reason : evalResult.suggested_rating_reason,
                 proposedWeaknesses: validProposed,
                 evaluatorType: "llm",
                 warnings: [...validated.warnings, ...proposalWarnings],

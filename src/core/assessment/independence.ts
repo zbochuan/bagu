@@ -13,7 +13,7 @@ export function assistanceFlags(session: Pick<SessionRecord, "assistLevel" | "so
 }
 
 // The guided Python exercise and the interview problem use the same pair search.
-function taskFamily(key: string) {
+export function taskFamily(key: string) {
   return key === "pycourse.04_dicts_lookup" ? "algo.two_sum" : key;
 }
 
@@ -22,7 +22,7 @@ export function differentTask(origin: string | null, next: string) {
 }
 
 /** Aggregate one skill per attempt. A single passed row cannot hide a gap. */
-export function skillVerdict(rows: readonly AssessmentRecord[]): AssessmentRecord["verdict"] {
+export function skillVerdict(rows: readonly Pick<AssessmentRecord, "verdict" | "required" | "evidenceInvalidated">[]): AssessmentRecord["verdict"] {
   if (!rows.length || rows.some(a => a.evidenceInvalidated)) return "unassessed";
   if (rows.some(a => a.verdict === "fail")) return "fail";
   if (rows.some(a => a.verdict === "partial")) return "partial";

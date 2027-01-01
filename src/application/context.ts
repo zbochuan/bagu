@@ -59,25 +59,7 @@ export function collectUserAnswers(
   return userAnswers;
 }
 
-export function extractAssistanceList(observations: readonly ObservationRecord[]): string[] {
-  const used = new Set<string>();
-  for (const obs of observations) {
-    if (obs.deletedAt !== null) continue;
-    if (obs.eventType === "hint_request") {
-      try {
-        const p = JSON.parse(obs.payloadJson) as { tier?: string };
-        used.add(p.tier ? `hint:${p.tier}` : "hint");
-      } catch {
-        used.add("hint");
-      }
-    } else if (obs.eventType === "syntax_lookup") {
-      used.add("syntax_lookup");
-    } else if (obs.eventType === "solution_reveal") {
-      used.add("solution_reveal");
-    }
-  }
-  return [...used];
-}
+export { extractAssistanceTags as extractAssistanceList } from "@/core/assessment";
 
 export function extractLatestRunVerdict(
   observations: readonly ObservationRecord[],
