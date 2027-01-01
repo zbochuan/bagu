@@ -6,7 +6,7 @@ title: "Maximum Depth of Binary Tree"
 domain: algorithms
 difficulty: easy
 tags: ["hot-100", "lc-104", "二叉树", "二叉树的最大深度", "maximum-depth-of-binary-tree", "tree", "depth-first-search", "breadth-first-search", "binary-tree"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.tree]
@@ -98,7 +98,7 @@ rubric:
     criteria:
       - "An empty subtree contributes zero. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Maximum Depth of Binary Tree on the second example. Which step ensures correctness?"
+  - "For [3, 1, 5, null, 2], which path sets the depth? What value must a missing child contribute so that a single node has depth one?"
 hints:
   - tier: intuition
     content: "An empty subtree contributes zero."

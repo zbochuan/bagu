@@ -6,7 +6,7 @@ title: "Reverse Linked List"
 domain: algorithms
 difficulty: easy
 tags: ["hot-100", "lc-206", "链表", "反转链表", "reverse-linked-list", "recursion", "linked-list"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.linked_list]
@@ -93,7 +93,7 @@ rubric:
     criteria:
       - "Save the next link before redirecting the current link. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Reverse Linked List on the second example. Which step ensures correctness?"
+  - "For 2 → 4 → 1, what do you need to remember when reversing the link out of 4 so that 1 stays reachable?"
 hints:
   - tier: intuition
     content: "Save the next link before redirecting the current link."

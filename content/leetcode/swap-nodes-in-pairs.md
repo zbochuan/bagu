@@ -6,7 +6,7 @@ title: "Swap Nodes in Pairs"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-24", "链表", "两两交换链表中的节点", "swap-nodes-in-pairs", "recursion", "linked-list"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.linked_list]
@@ -96,7 +96,7 @@ rubric:
     criteria:
       - "Track the node immediately before each pair. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Swap Nodes in Pairs on the second example. Which step ensures correctness?"
+  - "For 1 → 2 → 3, how do you reconnect the swapped pair to 3? Why does the final node stay in place?"
 hints:
   - tier: intuition
     content: "Track the node immediately before each pair."

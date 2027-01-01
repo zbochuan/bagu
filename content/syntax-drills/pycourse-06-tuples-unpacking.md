@@ -6,7 +6,7 @@ title: "06 · Tuples, Unpacking & Functions"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-06]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -18,13 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def summarize_records(records, min_score=0, seen=None):
-      """Filter (name, score) pairs with score >= min_score and not in seen.
-
-      Return [best_name, best_score, count] where best is the highest score
-      (tie-break by lexicographically smallest name).
-      If no record matches, return ["", 0, 0].
-      Use None default safely instead of mutable defaults.
-      """
       raise NotImplementedError
 solution_code: |
   def summarize_records(records, min_score=0, seen=None):
@@ -104,4 +97,6 @@ def f(items, seen=None):          # SAFE default! Never use seen=set() or seen=[
 
 ## Task
 
-Implement `summarize_records(records, min_score=0, seen=None)` returning `[best_name, best_score, count]` for eligible records (or `["", 0, 0]` if none match). Ties break by smallest `name`.
+Implement `summarize_records(records, min_score=0, seen=None)`. Each record is a name and a score. Include scores at least `min_score` and exclude names in `seen` (no exclusions for `None`). Return `[best_name, best_score, count]`. Count every qualifying record. For equal top scores pick the alphabetically first name. Return `["", 0, 0]` if none qualify.
+
+**Example** `([["zoe", 4], ["ada", 4], ["max", 9]], 4, ["max"])` → `["ada", 4, 2]`.

@@ -57,6 +57,10 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
 6. **2 小时 Python 3.12 语法速成课程**：`content/syntax-drills/pycourse-01-*.md` 至 `pycourse-12-*.md`（12 张可运行 `syntax_drill` 题卡，`domain: python_basics`，每节 10 分钟共 120 分钟）配套 `content/cheatsheets/python-syntax-crash-course.md` 速查表。`src/core/content/mastery.ts` 中的 `resolveCardTopicGroup` 将 `lesson-01`..`lesson-12` 聚合为 4 个有序的 30 分钟学习模块（`Part 1`–`Part 4`）。
 7. **独立通过。** 完成后可记为已学习。内部 `mastered` 标记要求完成整题练习、有有效的测试通过记录，且未使用提示、查表、参考解、L1 或评为 Again。排期间隔不代表独立通过。有任务标识的薄弱点只标记对应任务，优先级保持为 `weakness > draft > due > mastered > studied > unpracticed`。
 
+129 张种子题卡包括 12 节 Python 课和 5 张独立短练题。每节课把语法示例放在 `## Task` 前面，任务区单独说明函数契约和具体输入输出，便于独立作答。第 04 课与 Two Sum 练习同一种查找任务。另一张题卡 `drill.python_count_pairs` 要求统计不同下标配对的数量，覆盖重复值、正负数和空输入。评分时分别检查配对是否正确、频次是否得到利用。
+
+Two Sum 新增 `python.dicts_lookup` 评分。第 09、11、12 课分别把分组排序、堆选值和计算树深度从其他技能中单列评分。已安装旧题包时，这四张技能映射有变化的题卡会按照 [ADR-0008](../ADR/0008-content-revisions-and-index-sync.zh.md) 进入兼容性复核。历史练习继续引用原快照。
+
 ## 4. 可编译调用示例
 
 ```ts check

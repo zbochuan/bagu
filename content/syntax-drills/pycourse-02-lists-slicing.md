@@ -6,7 +6,7 @@ title: "02 · Lists, Indexing & Slicing"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-02]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -18,11 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def rotate_and_trim(nums, k, reverse=False):
-      """Rotate nums right by k steps without mutating input.
-
-      If reverse is True, reverse the rotated list.
-      Handle empty lists and k >= len(nums).
-      """
       raise NotImplementedError
 solution_code: |
   def rotate_and_trim(nums, k, reverse=False):
@@ -102,4 +97,6 @@ a[:]           # shallow copy
 
 ## Task
 
-Implement `rotate_and_trim(nums, k, reverse=False)` to rotate `nums` **right** by `k` steps and optionally reverse it, without mutating `nums`.
+Implement `rotate_and_trim(nums, k, reverse=False)`. Rotate right by `k` positions, then reverse the result if requested. Leave the original list unchanged. The list may be empty and `k` may exceed its length.
+
+**Example** `([1, 2, 3], 4, True)` → `[2, 1, 3]`.

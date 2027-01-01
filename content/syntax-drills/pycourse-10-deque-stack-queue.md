@@ -6,7 +6,7 @@ title: "10 · Stacks (list) & Queues (deque)"
 domain: python_basics
 difficulty: medium
 tags: [python-course, python-syntax, lesson-10]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -17,14 +17,7 @@ time_budget_min: 10
 cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
-  from collections import defaultdict, deque
-
   def bfs_shortest_steps(n, edges, start, target):
-      """Return the shortest unweighted distance from start to target, or -1.
-
-      Graph has nodes 0..n-1 and undirected edges [u, v].
-      Use collections.deque for O(1) popleft().
-      """
       raise NotImplementedError
 solution_code: |
   from collections import defaultdict, deque
@@ -117,4 +110,6 @@ visited = {start}          # set literal with initial item
 
 ## Task
 
-Implement `bfs_shortest_steps(n, edges, start, target)` returning the minimum number of undirected edges from `start` to `target`, or `-1` if unreachable.
+Implement `bfs_shortest_steps(n, edges, start, target)`. The nodes are numbered from `0` to `n - 1` and each `[u, v]` is an undirected edge. Return the fewest edges needed to reach the target, or `-1` if unreachable. If the start is the target, return `0`.
+
+**Example** `(4, [[0, 1], [1, 2], [2, 3], [0, 2]], 0, 3)` → `2`.

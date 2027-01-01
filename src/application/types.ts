@@ -33,7 +33,7 @@ import type { CramSheetData } from "@/core/cram";
 import type { DailyPlanResult, DueQueueEntry } from "@/core/scheduling";
 
 export interface StartSessionInput {
-  reuseDraft?: boolean;
+  reuseDraft?: boolean | "independent";
   cardId: string;
   reviewItemId?: string | null;
   parentSessionId?: string | null;

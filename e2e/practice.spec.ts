@@ -215,7 +215,7 @@ test("Hot 100 filters and full workspace restore", async ({ page }) => {
   await page.getByRole("link", { name: "Export all records" }).click();
   const file = await (await download).path();
   const backup = JSON.parse(readFileSync(file, "utf8"));
-  expect(backup.cards).toHaveLength(128);
+  expect(backup.cards).toHaveLength(129);
   expect(backup.messages.length).toBeGreaterThan(0);
   expect(backup.observations.length).toBeGreaterThan(0);
   await page.locator('input[type="file"]').setInputFiles(file);

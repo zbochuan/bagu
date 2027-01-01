@@ -6,7 +6,7 @@ title: "01 · Variables, Types & Strings"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-01]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -18,13 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def format_normalized_ratio(label, total, parts):
-      """Clean label and format integer quotient and remainder.
-
-      Rules:
-      - If total is None or parts is None or parts == 0, return "invalid".
-      - Strip whitespace, lowercase label, and collapse internal spaces with "-".
-      - Return f"{slug}:{q}r{r}" where q = total // parts and r = total % parts.
-      """
       raise NotImplementedError
 solution_code: |
   def format_normalized_ratio(label, total, parts):
@@ -104,7 +97,6 @@ msg = f"{slug}:{q}r{r}"         # "hi-all:3r2"
 
 ## Task
 
-Implement `format_normalized_ratio(label, total, parts)`:
-1. If `total` is `None`, `parts` is `None`, or `parts == 0`, return `"invalid"`.
-2. Strip surrounding whitespace from `label`, lowercase it, collapse whitespace runs to single `-`.
-3. Return `f"{slug}:{q}r{r}"` using integer quotient `//` and remainder `%`.
+Implement `format_normalized_ratio(label, total, parts)`. Return `"invalid"` if either number is `None` or `parts` is zero. Trim and lowercase `label`, replacing each run of whitespace with a single hyphen. Return the cleaned label, a colon, the floor quotient, the letter `r`, and the remainder.
+
+**Example** `("  Batch   Size ", 17, 5)` → `"batch-size:3r2"`.

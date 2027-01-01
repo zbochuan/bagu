@@ -6,7 +6,7 @@ title: "Merge k Sorted Lists"
 domain: algorithms
 difficulty: hard
 tags: ["hot-100", "lc-23", "链表", "合并 K 个升序链表", "merge-k-sorted-lists", "linked-list", "divide-and-conquer", "heap-priority-queue", "merge-sort", "tournament-sort"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.linked_list]
@@ -100,7 +100,7 @@ rubric:
     criteria:
       - "Keep one candidate per nonempty list in a heap, breaking ties with its list index. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Merge k Sorted Lists on the second example. Which step ensures correctness?"
+  - "When merging [[1, 3], [1, 2], []], how does your code keep both copies of 1 and choose the next node after a list runs out?"
 hints:
   - tier: intuition
     content: "Keep one candidate per nonempty list in a heap, breaking ties with its list index."

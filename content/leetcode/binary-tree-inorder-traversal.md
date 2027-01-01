@@ -6,7 +6,7 @@ title: "Binary Tree Inorder Traversal"
 domain: algorithms
 difficulty: easy
 tags: ["hot-100", "lc-94", "二叉树", "二叉树的中序遍历", "binary-tree-inorder-traversal", "stack", "tree", "depth-first-search", "binary-tree"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.tree]
@@ -105,7 +105,7 @@ rubric:
     criteria:
       - "Push the left spine before processing the next root. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Binary Tree Inorder Traversal on the second example. Which step ensures correctness?"
+  - "In [3, 1, 5, null, 2], why does 2 appear before 3 even though it is a right child? Show where your traversal returns to 3."
 hints:
   - tier: intuition
     content: "Push the left spine before processing the next root."

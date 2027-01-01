@@ -6,7 +6,7 @@ title: "05 · Sets, Uniqueness & Set Math"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-05]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -18,13 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def analyze_tags(a, b):
-      """Compare two tag lists using Python sets.
-
-      Return a dict with sorted unique lists:
-      - "common": tags in both a and b
-      - "only_a": tags only in a
-      - "union": all unique tags across a and b
-      """
       raise NotImplementedError
 solution_code: |
   def analyze_tags(a, b):
@@ -101,4 +94,6 @@ sorted(a & b)        # returns a sorted list
 
 ## Task
 
-Implement `analyze_tags(a, b)` returning `{"common": [...], "only_a": [...], "union": [...]}` where each value is a **sorted** list of unique tags.
+Implement `analyze_tags(a, b)`. Return a dictionary of three alphabetically sorted lists with no duplicates. `common` contains tags in both lists, `only_a` contains tags unique to the first list, and `union` contains every tag.
+
+**Example** `(["b", "a", "b"], ["b"])` → `{"common": ["b"], "only_a": ["a"], "union": ["a", "b"]}`.

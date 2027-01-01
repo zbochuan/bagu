@@ -10,6 +10,10 @@ import type {
 import type { FsrsPort, RepositoryBundle } from "@/core/ports";
 import { ApplicationError } from "./errors";
 
+function isShortDrill(card: CardRecord) {
+  return card.type === "syntax_drill" && card.timeBudgetMin <= 3;
+}
+
 export interface DrillMatch {
   cardId: string;
   title: string;
@@ -31,7 +35,7 @@ export function findPreferredCardForSkill(
     return cards.find((c) => c.id === explicitCardId) ?? null;
   }
   const matching = cards.filter((c) => c.skillIds.includes(skillId));
-  return matching.find((c) => c.type === "syntax_drill") ?? matching[0] ?? null;
+  return matching.find(isShortDrill) ?? matching[0] ?? null;
 }
 
 /**
@@ -41,7 +45,7 @@ export function resolveDrillMatchesForSkills(
   cards: readonly CardRecord[],
   skillIds: Iterable<string>,
 ): Record<string, DrillMatch> {
-  const drills = cards.filter((c) => c.type === "syntax_drill");
+  const drills = cards.filter(isShortDrill);
   const matches: Record<string, DrillMatch> = {};
   for (const skillId of skillIds) {
     if (matches[skillId]) continue;
@@ -103,13 +107,33 @@ export function scopeSnapshotForReviewItem(
           },
         ];
 
+  // A runnable drill needs the original function contract, examples and
+  // budget even when only one of its skills is up for review.
+  if (snapshot.payload.type === "syntax_drill") {
+    return {
+      ...snapshot,
+      payload: {
+        ...snapshot.payload,
+        skill_ids: [skillId],
+        rubric: focusedRubric,
+        follow_up_prompts: [],
+      },
+    };
+  }
+
   const promptMarkdown = [
     `# Targeted Check: \`${skillId}\``,
     "",
     reviewItem.prompt,
     "",
-    "## Success Condition",
-    reviewItem.successCondition,
+    ...(snapshot.payload.type === "bagu"
+      ? ["## Success Condition", reviewItem.successCondition]
+      : [
+          "Focus on the step above. You do not need to rewrite the full solution.",
+          "",
+          "## Original task for context",
+          snapshot.payload.prompt_markdown,
+        ]),
   ].join("\n");
 
   return {

@@ -12,6 +12,7 @@ import type { RunnerResult } from "@/core/contracts";
 import { useLocale } from "@/components/lib/i18n";
 import { type SessionDetailData } from "@/components/lib/ui-types";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { CourseContinuation } from "./CourseContinuation";
 import { formatSkillLabel } from "./evidence-labels";
 import { ScratchpadPanel, type ScratchpadState } from "./ScratchpadPanel";
 import { TestRunPanel } from "./TestCaseViews";
@@ -43,7 +44,7 @@ export function ProblemPanel({
   onClearInspectedRun?: () => void;
   highlightRun?: boolean;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { session, snapshot, latestRun } = data;
   const problem = hot100.get(session.cardId);
   const isCompleted = session.stage === "COMPLETED";
@@ -78,6 +79,8 @@ export function ProblemPanel({
           </button>
         ))}
       </div>
+
+      {isCompleted && <CourseContinuation session={session} />}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {leftTab === "problem" ? (
@@ -138,7 +141,13 @@ export function ProblemPanel({
           </div>
         ) : null}
 
-        {leftTab === "rubric" ? (
+        {leftTab === "rubric" && snapshot.payload.rubric.length === 0 && !isLearning ? (
+          <p className="text-sm leading-relaxed text-fg-secondary">
+            {locale === "zh"
+              ? "先独立完成练习。进入复盘后可以查看详细评分项。"
+              : "Try the problem on your own. Detailed criteria appear in the debrief."}
+          </p>
+        ) : leftTab === "rubric" ? (
           <div className="space-y-2.5">
             <p className="font-mono text-xs uppercase tracking-wider text-fg-muted">
               {t("arena.checklistTitle")}

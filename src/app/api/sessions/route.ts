@@ -1,4 +1,4 @@
-import { sessionSnapshot } from "@/app/api/_lib/adapters";
+import { sessionReviewItem, sessionSnapshot } from "@/app/api/_lib/adapters";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAppContainer } from "@/application";
@@ -17,7 +17,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const StartSessionBodySchema = z.object({
-  reuseDraft: z.boolean().optional(),
+  reuseDraft: z.union([z.boolean(), z.literal("independent")]).optional(),
   cardId: SafeIdentifierSchema,
   reviewItemId: z.string().min(1).nullable().optional(),
   parentSessionId: z.string().min(1).nullable().optional(),
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
     const result = await app.startSession(body);
     return NextResponse.json({
       ...result,
+      reviewItem: sessionReviewItem(result.session, result.snapshot, result.reviewItem),
       snapshot: sessionSnapshot(result.session, result.snapshot),
     }, { status: 201 });
   } catch (err) {

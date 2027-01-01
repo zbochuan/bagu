@@ -1,0 +1,108 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { parse } from "yaml";
+import type { SessionDetailData } from "../src/components/lib/ui-types";
+
+function card(file: string) {
+  return parse(readFileSync("content/" + file + ".md", "utf8").split("---")[1]!);
+}
+
+async function post(page: Page, path: string, data: object) {
+  const csrf = await (await page.request.get("/api/csrf")).json();
+  const response = await page.request.post("/api/sessions" + path, {
+    headers: { "x-bagu-csrf": csrf.csrfToken, origin: new URL(page.url()).origin },
+    data,
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  return response.json();
+}
+
+async function launch(page: Page, button: Locator, keyboard = false): Promise<SessionDetailData> {
+  const started = page.waitForResponse(r => r.url().endsWith("/api/sessions") && r.status() === 201);
+  if (keyboard) await button.press("Enter");
+  else await button.click();
+  const result = await (await started).json();
+  await expect(page).toHaveURL(new RegExp("/" + result.session.id + "$"));
+  return result;
+}
+
+// Complete through the same APIs as the editor. Keep the assertions here focused
+// on which session and materials the learner actually sees after each handoff.
+async function complete(page: Page, id: string, file: string) {
+  const source = card(file);
+  const action = (name: string, data: object) => post(page, "/" + id + "/" + name, data);
+  const run = await action("run", { code: source.solution_code });
+  expect(run.runnerResult.verdict).toBe("AC");
+  if (run.session.stage === "FOLLOW_UP") {
+    const detail = await (await page.request.get("/api/sessions/" + id)).json();
+    expect(detail.snapshot.payload.rubric).toEqual([]);
+    await action("answer", {
+      answer: "Look up only earlier positions. Each new position needs one expected constant-time lookup.",
+      skipRemainingProbes: true,
+    });
+  }
+  const grade = await action("evaluate", {
+    preferManual: true,
+    manualAssessments: source.rubric.map(({ id }: { id: string }) => ({ criterionId: id, verdict: "pass" })),
+  });
+  const done = await action("complete", { expectedSessionVersion: grade.session.version, rating: null });
+  expect(done.session.stage).toBe("COMPLETED");
+  await page.reload();
+}
+
+test("lesson 04 → existing Two Sum practice draft → runnable three-minute variation", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/library?tab=python-course");
+  const draft = await post(page, "", { cardId: "algo.two_sum", mode: "practice", assistLevel: "L2" });
+  await post(page, "/" + draft.session.id + "/checkpoint", {
+    expectedVersion: draft.session.version,
+    draftCode: "# keep my work\ndef two_sum(nums, target):\n    pass",
+  });
+  // A more recent revealed draft must never replace an independent attempt.
+  const revealed = await post(page, "", { cardId: "algo.two_sum", mode: "practice" });
+  await post(page, "/" + revealed.session.id + "/give-up", { expectedVersion: revealed.session.version });
+
+  const row = page.locator('[id="question-pycourse.04_dicts_lookup"]');
+  const lesson = await launch(page, row.getByRole("button", { name: "Start", exact: true }));
+  expect(lesson.session).toMatchObject({ mode: "learning", assistLevel: "L1" });
+  await expect(page.getByText("Walk through a pair", { exact: true })).toBeVisible();
+  await complete(page, lesson.session.id, "syntax-drills/pycourse-04-dicts-lookup");
+
+  const next = page.getByRole("button", { name: /Try Two Sum independently/ });
+  await expect(next).toHaveCount(1);
+  await page.route("**/api/sessions", route => route.fulfill({
+    status: 503,
+    json: { error: "Try opening the next exercise again." },
+  }), { times: 1 });
+  await next.click();
+  await expect(page.getByText("Try opening the next exercise again.")).toBeVisible();
+  const practice = await launch(page, next, true);
+  expect(practice.session).toMatchObject({ id: draft.session.id, mode: "practice", assistLevel: "L2" });
+  expect(practice.snapshot.payload.rubric).toEqual([]);
+  await expect(page.locator(".cm-content").first()).toContainText("keep my work");
+  await page.getByRole("button", { name: "Rubric", exact: true }).click();
+  await expect(page.getByText(/Detailed criteria appear in the debrief/)).toBeVisible();
+  await complete(page, practice.session.id, "leetcode/two-sum");
+
+  const variation = await launch(page, page.getByRole("button", { name: /Try a variation · Count pairs/ }));
+  expect(variation.session).toMatchObject({ cardId: "drill.python_count_pairs", mode: "practice", assistLevel: "L2" });
+  await expect(page).toHaveURL(/\/drills\//);
+  await expect(page.getByTitle("Drill countdown")).toContainText(/03:00|02:5\d/);
+  await expect(page.getByText("Count Pairs With a Target Sum", { exact: true }).first()).toBeVisible();
+  await complete(page, variation.session.id, "syntax-drills/python-count-pairs");
+  await expect(page.getByText("Track the number of matching positions", { exact: true }).first()).toBeVisible();
+});
+
+test("Python Practice keeps the task and example across reload, deferring worked steps", async ({ page }) => {
+  await page.goto("/library?tab=python-course");
+  await page.getByRole("button", { name: /^practice$/i }).click();
+  const row = page.locator('[id="question-pycourse.11_heapq_bisect"]');
+  const practice = await launch(page, row.getByRole("button", { name: "Start", exact: true }));
+  expect(practice.session).toMatchObject({ mode: "practice", assistLevel: "L2" });
+  expect(practice.session.draftCode).not.toMatch(/bisect|heapq/);
+  expect(practice.snapshot.payload.rubric).toEqual([]);
+  await page.reload();
+  await expect(page.locator(".problem-pane")).toContainText("Example");
+  await expect(page.locator(".problem-pane")).not.toContainText("Syntax Quick Reference");
+  await expect(page.locator(".problem-pane")).not.toContainText("bisect_left");
+});

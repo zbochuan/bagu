@@ -6,11 +6,12 @@ title: "12 · Classes, Nodes & Recursion (nonlocal)"
 domain: python_basics
 difficulty: medium
 tags: [python-course, python-syntax, lesson-12]
-content_revision: 1
-rubric_revision: 1
+content_revision: 2
+rubric_revision: 2
 source: seed
 skill_ids:
   - python.classes_recursion
+  - algo.tree
 task_key: pycourse.12_classes_recursion
 entrypoint: tree_height_and_max
 time_budget_min: 10
@@ -24,11 +25,6 @@ starter_code: |
           self.right = right
 
   def tree_height_and_max(values):
-      """Build a binary tree from level-order list (None for missing nodes).
-
-      Return [height, max_val]. For an empty tree (or [None]), return [0, None].
-      Use nested DFS with `nonlocal` to track the maximum node value.
-      """
       raise NotImplementedError
 solution_code: |
   class TreeNode:
@@ -91,9 +87,14 @@ rubric:
   - id: classes_recursion_core
     skill_id: python.classes_recursion
     required: true
-    title: Class instantiation and nested DFS with nonlocal
+    title: Build nodes and track the maximum
     criteria:
-      - Instantiate `TreeNode` objects, link children `2*i+1` / `2*i+2`, track `best` with `nonlocal` initialized to `float("-inf")`, and handle empty tree.
+      - Link the supplied node objects by index. Track the largest reachable value even when all values are negative, and handle the empty tree.
+  - id: tree_depth
+    skill_id: algo.tree
+    title: Compute the height of a tree
+    criteria:
+      - Give a missing child height zero. Explain why a node adds one to the deeper child’s height, including when only one child exists.
 hints:
   - tier: intuition
     content: Build the `TreeNode` list first, wire up left/right children by index, then run a simple recursive DFS that updates an outer `best` variable.
@@ -131,4 +132,6 @@ def solve(root):
 
 ## Task
 
-Implement `tree_height_and_max(values)` using the provided `TreeNode` class to build a tree from level-order indices (`2*i+1`, `2*i+2`) and return `[height, max_val]`.
+Implement `tree_height_and_max(values)` using the supplied `TreeNode`. The root is at index `0` and children of `i` are at `2*i+1` and `2*i+2`. A missing node is `None`. Return `[height, max_val]`, counting nodes along the longest root-to-leaf path. An empty tree returns `[0, None]`.
+
+**Example** `[-5, -2, -8]` → `[2, -2]`.

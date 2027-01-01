@@ -6,25 +6,19 @@ title: "09 · Counter & defaultdict"
 domain: python_basics
 difficulty: medium
 tags: [python-course, python-syntax, lesson-09]
-content_revision: 1
-rubric_revision: 1
+content_revision: 2
+rubric_revision: 2
 source: seed
 skill_ids:
   - python.collections_mapping
+  - python.sorting_lambda
 task_key: pycourse.09_collections_counter
 entrypoint: group_anagrams_sorted
 time_budget_min: 10
 cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
-  from collections import defaultdict
-
   def group_anagrams_sorted(words):
-      """Group anagrams together in deterministic sorted order.
-
-      - Sort words inside each group alphabetically.
-      - Sort groups by their first word alphabetically.
-      """
       raise NotImplementedError
 solution_code: |
   from collections import defaultdict
@@ -64,9 +58,14 @@ rubric:
   - id: collections_core
     skill_id: python.collections_mapping
     required: true
-    title: defaultdict(list) grouping with canonical sorted key
+    title: Group words by letter counts
     criteria:
-      - Use `defaultdict(list)` keyed by `"".join(sorted(word))` and return deterministically sorted groups.
+      - Each group contains only anagrams. Every duplicate is preserved. Explain how the key distinguishes words with different letter counts.
+  - id: group_order
+    skill_id: python.sorting_lambda
+    title: Order groups and their members
+    criteria:
+      - Sort within each group, then compare groups by their first word. Verify that changing the order of the input leaves the result unchanged.
 hints:
   - tier: intuition
     content: Two strings are anagrams if and only if sorting their characters produces the same canonical string key.
@@ -99,4 +98,6 @@ canon = "".join(sorted("tea"))  # "aet"
 
 ## Task
 
-Implement `group_anagrams_sorted(words)` using `defaultdict(list)`. Sort each group alphabetically and sort the outer list by each group's first word.
+Implement `group_anagrams_sorted(words)`. Group words with exactly the same letters, counting repeats. Keep duplicate words. Sort each group alphabetically and order the groups by their first word.
+
+**Example** `["tea", "bat", "eat", "tea"]` → `[["bat"], ["eat", "tea", "tea"]]`.

@@ -28,7 +28,7 @@ const RUNNER_PYTHON = path.join(REPO_ROOT, "runner", ".venv", "bin", "python");
 const RUNNER_SCRIPT = path.join(REPO_ROOT, "runner", "execute.py");
 
 describe("Hot 100 Seed Pack, Cheatsheets & Eval Fixtures", () => {
-  it("syncs all 128 curated seed cards and 4+ cheatsheets cleanly", async () => {
+  it("syncs all 129 curated seed cards and 4+ cheatsheets cleanly", async () => {
     const handle = await createInitializedDb(":memory:");
     handles.push(handle);
 
@@ -39,10 +39,10 @@ describe("Hot 100 Seed Pack, Cheatsheets & Eval Fixtures", () => {
 
     expect(report.errors).toEqual([]);
     expect(report.ok).toBe(true);
-    expect(report.added).toBe(128);
+    expect(report.added).toBe(129);
 
     const allCards = await handle.db.select().from(cards);
-    expect(allCards).toHaveLength(128);
+    expect(allCards).toHaveLength(129);
 
     const countByType = allCards.reduce<Record<string, number>>((acc, card) => {
       acc[card.type] = (acc[card.type] ?? 0) + 1;
@@ -52,7 +52,7 @@ describe("Hot 100 Seed Pack, Cheatsheets & Eval Fixtures", () => {
       ai_coding: 6,
       leetcode: 100,
       bagu: 6,
-      syntax_drill: 16,
+      syntax_drill: 17,
     });
 
     const pyCourseCards = allCards.filter(
@@ -75,7 +75,7 @@ describe("Hot 100 Seed Pack, Cheatsheets & Eval Fixtures", () => {
     expect(attnSnap?.payload.follow_up_prompts.length).toBeGreaterThanOrEqual(1);
 
     const ris = await handle.db.select().from(reviewItems);
-    expect(ris).toHaveLength(128);
+    expect(ris).toHaveLength(129);
 
     const sheets = loadCheatsheets(CONTENT_ROOT);
     expect(sheets.length).toBeGreaterThanOrEqual(4);
@@ -91,7 +91,7 @@ describe("Hot 100 Seed Pack, Cheatsheets & Eval Fixtures", () => {
       nowIso: "2026-12-28T06:00:00.000Z",
     });
     expect(rescan.ok).toBe(true);
-    expect(rescan.unchanged).toBe(128);
+    expect(rescan.unchanged).toBe(129);
     expect(rescan.added + rescan.updated + rescan.moved + rescan.archived + rescan.restored).toBe(0);
   });
 
@@ -154,8 +154,8 @@ describe("Hot 100 Seed Pack, Cheatsheets & Eval Fixtures", () => {
       }
     }
 
-    // 6 AI coding + 100 LeetCode + 4 Syntax drills + 12 Python 2h course lessons = 122 runnable cards
-    expect(testedCount).toBe(122);
+    // 6 AI coding + 100 LeetCode + 5 Syntax drills + 12 Python 2h course lessons = 123 runnable cards
+    expect(testedCount).toBe(123);
   }, 180_000);
 
   it("includes all required ADR-0007 evaluation regression fixtures", () => {

@@ -6,7 +6,7 @@ title: "08 · Sorting, key=lambda & Multi-Key Ties"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-08]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -18,15 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def rank_tasks(tasks):
-      """Sort [name, priority, duration] lists without mutating input.
-
-      Order by:
-      1. priority DESCENDING
-      2. duration ASCENDING
-      3. name ASCENDING
-
-      Return the list of task names in ranked order.
-      """
       raise NotImplementedError
 solution_code: |
   def rank_tasks(tasks):
@@ -91,4 +82,6 @@ items.sort(key=lambda x: x[0], reverse=True)
 
 ## Task
 
-Implement `rank_tasks(tasks)` where each task is `[name, priority, duration]`. Sort by highest `priority`, then lowest `duration`, then alphabetically smallest `name`, and return just the task names.
+Implement `rank_tasks(tasks)`. Each task is `[name, priority, duration]`. Rank by highest priority, then shortest duration, then alphabetical name. Return only the names, leaving the input unchanged.
+
+**Example** `[["ship", 3, 4], ["lint", 3, 2], ["test", 1, 1]]` → `["lint", "ship", "test"]`.

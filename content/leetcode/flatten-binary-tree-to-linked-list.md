@@ -6,7 +6,7 @@ title: "Flatten Binary Tree to Linked List"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-114", "二叉树", "二叉树展开为链表", "flatten-binary-tree-to-linked-list", "stack", "tree", "depth-first-search", "linked-list", "binary-tree"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.tree]
@@ -128,7 +128,7 @@ rubric:
     criteria:
       - "Attach the former right subtree after the rightmost node in the left subtree. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Flatten Binary Tree to Linked List on the second example. Which step ensures correctness?"
+  - "For [3, 1, 5, null, 2], which node should point to 5 after flattening? Explain how you avoid losing the original right subtree."
 hints:
   - tier: intuition
     content: "Attach the former right subtree after the rightmost node in the left subtree."

@@ -81,6 +81,10 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
           if (input.reuseDraft) {
             const drafts = await txRepos.sessions.listActive();
             const session = drafts.find(draft =>
+              (input.reuseDraft !== "independent" || (
+                !draft.solutionExposed && !draft.endReason &&
+                (draft.stage === "CODING" || (draft.stage === "PAUSED" && draft.pausedFromStage === "CODING"))
+              )) &&
               draft.cardId === card.id &&
               draft.mode === (input.mode ?? settings.defaultMode) &&
               draft.reviewItemId === (reviewItem?.id ?? null) &&

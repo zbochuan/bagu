@@ -6,10 +6,10 @@ title: "Two Sum"
 domain: algorithms
 difficulty: easy
 tags: ["hot-100", "lc-1", "哈希", "两数之和", "two-sum", "array", "hash-table"]
-content_revision: 1
-rubric_revision: 1
+content_revision: 2
+rubric_revision: 2
 source: seed
-skill_ids: [algo.hash]
+skill_ids: [algo.hash, python.dicts_lookup]
 task_key: algo.two_sum
 entrypoint: two_sum
 time_budget_min: 12
@@ -47,12 +47,12 @@ rubric:
     criteria:
       - "Find two different indices whose values sum to target. There is one pair. Return both zero-based indices in either order."
   - id: reasoning
-    skill_id: algo.hash
+    skill_id: python.dicts_lookup
     title: Explain the invariant and cost
     criteria:
       - "Keep earlier positions keyed by value. Look for the complement before inserting the current value. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Two Sum on the second example. Which step ensures correctness?"
+  - "For [3, 3] and target 6, how do you prevent the first 3 from matching itself? Explain the time and space costs of your check."
 hints:
   - tier: intuition
     content: "Keep earlier positions keyed by value. Look for the complement before inserting the current value."
@@ -62,7 +62,7 @@ hints:
 
 Find two different indices whose values sum to target. There is one pair. Return both zero-based indices in either order.
 
-Implement `two_sum(nums, target)`.
+Implement `two_sum(nums, target)`. Aim for linear time and be ready to explain how you keep the two positions distinct.
 
 ## Examples
 

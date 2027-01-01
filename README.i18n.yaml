@@ -6,15 +6,15 @@ pair:
   en: "README.md"
   zh: "README.zh.md"
 document:
-  en_sha256: "f67100c907b8e67195348996076d47919c8ac10d575df132a168b3b059dea104"
-  zh_sha256: "0d505205d79b929b0e25b5d7cf6a0d53bebeac68c09d1a74e5b910096ba64f73"
+  en_sha256: "5ac87e878e6826ba95d33e979f9c3bc2603e10dae614d20910d753f5af3e3cf2"
+  zh_sha256: "6983e72fb270cf66099f679f5fc61210ef80f7f0c5d364d7ad04fe238f637e60"
 sections:
   - index: 0
     level: 1
     en_heading: "bagu"
     zh_heading: "bagu"
-    en_sha256: "b5312bfe0fde52761ab99f2977b860b61f4358b11a7f3d59e1a274e6ed6f8e75"
-    zh_sha256: "7ae1bc7b07cf757138d5bd66f6cbd0e284281e9c44f155735225b30bd7c7388c"
+    en_sha256: "623ea6b7c9e2bd51759f7e27392bc200c63e1f482e0b6898a5bbf9ed8abfbc48"
+    zh_sha256: "5cacd563df51698ca917b380c2ae9175f56bcba0343b77b1bd8c17f44ceff28c"
   - index: 1
     level: 2
     en_heading: "Quick start"
@@ -37,8 +37,8 @@ sections:
     level: 2
     en_heading: "Current scope and roadmap"
     zh_heading: "当前功能与版本规划"
-    en_sha256: "63644a8437234b2fa2e70f0e2820fa15dfa84a12fd504223dbac5643f2e90a4d"
-    zh_sha256: "01841b97696409e75d55b0ff600afe14e9f36922225471d669b33a3f5edd8425"
+    en_sha256: "f958be54102c125f92d3bc1131edde10a8901c403e8a515555c5f1a26b7d49e9"
+    zh_sha256: "35ac52edf7a7b630f3450f586afafd01fcc3510e976ab818fe9db6ad39fa2589"
   - index: 5
     level: 2
     en_heading: "Architecture and decisions"

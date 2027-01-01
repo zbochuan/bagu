@@ -4,6 +4,7 @@ import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Code2, Flame, GraduationCap, MessageSquareCode, Sparkles } from "lucide-react";
 import type { AssistLevel, CardType, SessionMode } from "@/core/contracts";
+import { useLocale } from "@/components/lib/i18n";
 import { ArenaCardPicker } from "@/components/coding/ArenaCardPicker";
 
 export type LibraryTab = "algorithms" | "ai-coding" | "theory" | "drills" | "python-course";
@@ -51,10 +52,10 @@ const LIBRARY_TABS: ReadonlyArray<LibraryTabSpec> = [
     label: "Python 2h Course",
     icon: GraduationCap,
     title: "2-Hour Python Syntax Review Course",
-    subtitle: "Twelve 10-minute lessons, from Python basics to heaps and classes.",
+    subtitle: "Learning includes worked examples. Practice hides the steps so you can try each task on your own.",
     cardTypes: ["syntax_drill"],
     fixedDomain: "python_basics",
-    defaultMode: "practice",
+    defaultMode: "learning",
     defaultAssistLevel: "L1",
     useSavedAssistDefault: false,
     showAssistPicker: true,
@@ -99,6 +100,7 @@ export function resolveLibraryTab(raw: string | null): LibraryTab {
 
 export function LibraryView() {
   const router = useRouter();
+  const zh = useLocale().locale === "zh";
   const searchParams = useSearchParams();
   const activeTabId = resolveLibraryTab(searchParams.get("tab"));
   const activeTab = LIBRARY_TABS.find((t) => t.id === activeTabId) ?? LIBRARY_TABS[0]!;
@@ -136,7 +138,9 @@ export function LibraryView() {
         key={activeTab.id}
         tab={activeTab.id}
         title={activeTab.title}
-        subtitle={activeTab.subtitle}
+        subtitle={zh && activeTab.id === "python-course"
+          ? "学习模式提供示例。练习模式收起解题步骤，方便独立作答。"
+          : activeTab.subtitle}
         cardTypes={activeTab.cardTypes}
         fixedDomain={activeTab.fixedDomain}
         excludeDomains={activeTab.excludeDomains}

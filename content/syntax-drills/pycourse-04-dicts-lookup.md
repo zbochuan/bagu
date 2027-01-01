@@ -6,8 +6,8 @@ title: "04 · Dictionaries & Fast Lookup (Two Sum)"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-04]
-content_revision: 1
-rubric_revision: 1
+content_revision: 2
+rubric_revision: 2
 source: seed
 skill_ids:
   - python.dicts_lookup
@@ -18,11 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def find_pair_indices(nums, target):
-      """Return [i, j] (i < j) such that nums[i] + nums[j] == target, or [].
-
-      Use a dict to store previously seen value -> index.
-      Check membership BEFORE inserting the current number.
-      """
       raise NotImplementedError
 solution_code: |
   def find_pair_indices(nums, target):
@@ -63,6 +58,11 @@ fixtures:
     expected: []
     comparator_id: exact_equal
 rubric:
+  - id: correctness
+    skill_id: python.dicts_lookup
+    title: Return a valid pair or an empty list
+    criteria:
+      - Return two distinct indices in order, including for repeated numbers, or an empty list if there is no solution.
   - id: dict_lookup_core
     skill_id: python.dicts_lookup
     required: true
@@ -96,8 +96,14 @@ if key in seen:                 # O(1) key lookup (NOT value lookup)
 safe = seen.get(key, -1)        # return -1 if key is missing
 ```
 
-> Critical pattern: **check `complement in seen` BEFORE `seen[num] = i`**, otherwise `[3, 3]` with `target = 6` could match index `0` with itself.
+### Walk through a pair
+
+For `[4, 1, 7]` and target `8`, after the first two positions you have `{4: 0, 1: 1}`. At `7` you need `1`, so return `[1, 2]`.
+
+Predict what happens for `[3]` with target `6` if you store the current position **before** the lookup. Which index would be used twice?
 
 ## Task
 
-Implement `find_pair_indices(nums, target)` returning `[earlier_idx, current_idx]` for the first valid pair summing to `target`, or `[]` if none exists.
+Implement `find_pair_indices(nums, target)`. Return two different indices `[i, j]` with `i < j` and `nums[i] + nums[j] == target`. Choose the earliest possible `j`. If several pairs end there, choose the largest valid `i`. Return `[]` if there is no match. Aim for linear time.
+
+**Example** `([2, 7, 11, 15], 9)` → `[0, 1]`. A single `3` cannot form a pair with itself.

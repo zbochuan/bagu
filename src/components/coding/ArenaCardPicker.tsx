@@ -264,7 +264,13 @@ export function ArenaCardPicker({
               <button
                 key={m}
                 type="button"
-                aria-pressed={mode===m} onClick={() => setMode(m)}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  if (tab === "python-course" && !userPickedAssistRef.current) {
+                    setAssistLevel(m === "learning" ? "L1" : "L2");
+                  }
+                }}
                 className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
                   mode === m ? "bg-elevated text-fg-primary" : "text-fg-muted hover:text-fg-primary"
                 }`}
