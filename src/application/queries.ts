@@ -1,10 +1,9 @@
 import { hot100 } from "@/core/hot100";
 import type { AssessmentRecord } from "@/core/contracts";
 import { canRevealSolution, computeCrashRecoveryState } from "@/core/session";
-import { computeTransferMetric, type TransferCheckRecord } from "@/core/assessment";
+import { computeWorkspaceTransferMetric } from "./transfer";
 import { buildCramSheet } from "@/core/cram";
 import { buildDailyPlan, orderDueQueue, selectStarterExercise } from "@/core/scheduling";
-import type { RepositoryBundle } from "@/core/ports";
 import { ApplicationError } from "./errors";
 import type {
   BaguApplication,
@@ -19,52 +18,6 @@ import {
   resolveDrillMatchesForSkills,
   scopeSnapshotForReviewItem,
 } from "./weakness-enrollment";
-
-async function computeWorkspaceTransferMetric(
-  repos: RepositoryBundle,
-): Promise<ReturnType<typeof computeTransferMetric>> {
-  const confirmed = await repos.weaknesses.list({
-    statuses: ["confirmed", "improving", "resolved"],
-  });
-  const records: TransferCheckRecord[] = [];
-
-  for (const w of confirmed) {
-    const skillAssessments = await repos.assessments.listBySkillId(w.skillId);
-    const supportingIds = new Set(w.supportingAssessmentIds);
-    const later = skillAssessments
-      .filter((a) => a.createdAt > w.firstSeenAt && !supportingIds.has(a.id))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-
-    let firstEligible: TransferCheckRecord["firstEligibleAttempt"] = null;
-    for (const a of later) {
-      const sess = await repos.sessions.findById(a.sessionId);
-      if (!sess) continue;
-      const obs = await repos.observations.listBySessionId(sess.id);
-      const hadHints = obs.some((o) => o.eventType === "hint_request");
-      const hadLookups = obs.some((o) => o.eventType === "syntax_lookup");
-      const isDifferentVariant = sess.cardId !== w.taskKey && a.cardId !== w.taskKey;
-      firstEligible = {
-        variantCardId: sess.cardId,
-        isDifferentVariant,
-        hadHints,
-        hadLookups,
-        hadAutocomplete: sess.assistLevel === "L1",
-        solutionExposed: sess.solutionExposed,
-        verdict: a.verdict,
-        evidenceInvalidated: a.evidenceInvalidated,
-      };
-      break;
-    }
-
-    records.push({
-      skillId: w.skillId,
-      confirmedAt: w.firstSeenAt,
-      firstEligibleAttempt: firstEligible,
-    });
-  }
-
-  return computeTransferMetric(records);
-}
 
 export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication,
   "passedCardIds" | "listActiveDrafts" | "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail" | "getHistory" | "getSettings"

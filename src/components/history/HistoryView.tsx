@@ -81,13 +81,13 @@ export function HistoryView() {
       if (action === "create_review_item") {
         await enrollWeaknessInQueue(weaknessId);
         setStatusMsg(
-          "Targeted 3-minute skill_task added to your Due Review Queue.",
+          "Targeted practice added to your Due Review Queue.",
         );
       } else {
         await apiPost(`/api/weaknesses/${encodeURIComponent(weaknessId)}`, { action });
         setStatusMsg(
           action === "confirm"
-            ? "Weakness confirmed. Add it to your 3-min queue or launch Targeted Check."
+            ? "Weakness confirmed. Add it to your review queue or launch Targeted Check."
             : "Weakness dismissed.",
         );
       }
@@ -233,7 +233,7 @@ export function HistoryView() {
       <DueReviews key={data?.weaknesses.map(w=>w.proposedReviewItemId).join(",")}/>
       <a className="inline-block text-accent-hover text-[13px]" href="#sessions">{locale==="zh"?"跳到历史记录":"Jump to history"}</a>
       {/* Weakness Management */}
-      <section className="space-y-3">
+      <section id="weaknesses" className="space-y-3">
         <h2 className="text-sm font-semibold text-fg-primary">
           {t("history.weaknessProfile")} ({data?.weaknesses.length ?? 0})
         </h2>
@@ -282,7 +282,7 @@ export function HistoryView() {
                         ) : (
                           <Plus className="h-3 w-3" />
                         )}
-                        Add to 3m Queue
+                        {w.status === "proposed" ? "Confirm & queue" : "Add to review"}
                       </button>
                     ) : (
                       <span className="rounded-md border border-pass/30 bg-pass/10 px-2 py-1 font-mono text-xs text-pass">
@@ -300,7 +300,7 @@ export function HistoryView() {
                       ) : (
                         <Target className="h-3 w-3" />
                       )}
-                      Targeted Check →
+                      {w.status === "proposed" ? "Confirm & practice →" : "Targeted Check →"}
                     </button>
                     {w.status === "proposed" ? (
                       <button

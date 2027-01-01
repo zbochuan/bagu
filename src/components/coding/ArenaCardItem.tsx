@@ -53,11 +53,12 @@ export function ArenaCardItem({
   const zh = useLocale().locale === "zh";
   const status = draft ? "draft" : mastery.status;
   const Icon = icons[status];
+  const label = status === "mastered" ? (zh ? "独立通过" : "Independent pass") : status;
   const busy = launching || discarding;
   return (
     <div id={"question-" + card.id} className="question" data-status={status}>
-      <span className="state" title={mastery.weaknessTitle ?? status}>
-        <Icon size={16} aria-label={status} />
+      <span className="state" title={mastery.weaknessTitle ?? label}>
+        <Icon size={16} aria-label={label} />
       </span>
       <span className="question-name">
         {problem && <span className="text-fg-muted mr-2">#{problem.number}</span>}
@@ -82,7 +83,7 @@ export function ArenaCardItem({
       <Options label={"Details for " + card.title}>
         <p>{card.skillIds.map(formatSkillLabel).join(", ")}</p>
         <p className="capitalize">
-          {mastery.status}
+          {label}
           {mastery.weaknessTitle && " · " + mastery.weaknessTitle}
         </p>
         {problem && (

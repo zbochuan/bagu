@@ -81,7 +81,7 @@ type Connection = {
 4. **隔离密钥、连通性自检与严苛度动态追问**：用户填写的 API Key 仅以 `0600` 权限保存在 `data/llm-secrets.json` 并绑定 `(providerId, normalizedBaseUrl)`，绝不在 `/api/settings` 或 `/api/export` 备份中返回或写入日志。`POST /api/settings/test` 在强制遵守 HTTPS、显式授权与隐私策略边界的前提下检测连通性、鉴权状态与响应延迟。`src/application/examiner.ts` 按会话严苛度动态驱动追问轮次（`gentle=2`、`standard=3`、`pressure=4`），并尊重考官返回的 `suggestedAction`（支持 `[[READY_FOR_CHECKLIST]]` 提前收敛），避免进入复盘或清单对比时仍误发追问消息。
 5. **仅含框架维度的八股大纲提示**：对 `bagu` 题卡请求 `tier: "outline"` 时直接返回仅含主题标签的精选 `outline` 提示（缺失时回退为中性框架提示），不调用大模型、不泄露结论或公式，如实写入 `hint_request` 观测并在 `deriveConservativeSuggestedRating` 中计入辅助回忆；在 `card_prompt` 开场后，离线追问从 `follow_up_prompts[0]` 开始，并在达到严苛度对应追问轮次前保持 `DRILL_DOWN` 锁定状态，切换时不再附带未回答的追问。
 6. **确定性表达结构反馈**：`src/core/assessment/expression.ts`（`analyzeExpressionStructure`、`formatExpressionFeedback`、`mergeExpressionFeedback`）对中英文作答进行结论先行、层次结构与 90s 篇幅冗长度启发式分析；`buildStaticRubricDebrief` 与 `EvaluatorAdapter`（系统提示词、离线回退与 LLM 输出合并）均会将具体表达改进建议写入 `interview_feedback.expression`。
-7. **确定性证据智能预填建议**：在离线/静态复盘模式下，`computeDeterministicPrefills`（`src/core/assessment/prefill.ts`）仅依据确定性运行结果（无辅助 `AC` → `pass`、有辅助 `AC` → `partial`、匹配的失败测例或未 `AC` 前查看答案 → `fail`）生成可编辑、明确标注 `SUGGESTED` 的建议判定并引用真实会话观测 ID；绝不覆盖已核验判定，也绝不在缺少证据时编造结论。
+7. **证据与迁移。** 离线 `computeDeterministicPrefills` 仅在无辅助、有测例和观察记录的 AC 或 WA 时，对尚未评分的 `correctness` 提出建议。解释和复杂度需独立证据。建议 Good 要求所有必评项都通过。`src/application/transfer.ts` 按技能和会话汇总，在首次记录薄弱点后寻找第一次符合条件的独立变式练习。之后的成功不能覆盖首次失败。
 
 ## 4. 可编译调用示例
 

@@ -120,7 +120,7 @@ export function executionCommands(deps: ApplicationContext): Pick<BaguApplicatio
             ...latest,
             stage: nextStage,
             endReason:
-              runnerResult.verdict === "AC" ? "ac" : latest.endReason,
+              runnerResult.verdict === "AC" ? "ac" : latest.endReason === "ac" ? null : latest.endReason,
             pendingOperationId: null,
             version: latest.version + 1,
             updatedAt: endIso,

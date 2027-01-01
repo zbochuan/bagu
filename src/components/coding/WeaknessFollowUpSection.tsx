@@ -121,7 +121,7 @@ export function WeaknessFollowUpSection({
           <Sparkles className="h-3.5 w-3.5" />
           {isLearning
             ? "Suggested Weak Sub-Points (queue after finishing)"
-            : "Enroll Weak Sub-Points (3-min Targeted Review)"}
+            : "Confirm and queue for review"}
         </div>
         {!isLearning ? (
           <span className="font-mono text-xs text-fg-muted">
@@ -182,7 +182,7 @@ export function WeaknessFollowUpSection({
                 ) : null}
                 <div className="font-mono text-xs text-fg-secondary">
                   {item.drillMatch
-                    ? `Links 3-min syntax drill: ${item.drillMatch.title}`
+                    ? `Linked exercise: ${item.drillMatch.title}`
                     : "Creates focused skill_task ReviewItem in your Due Queue"}
                 </div>
               </div>

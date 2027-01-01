@@ -220,6 +220,12 @@ export interface TransferCheckRecord {
   } | null;
 }
 
+export function isEligibleTransferAttempt(attempt: NonNullable<TransferCheckRecord["firstEligibleAttempt"]>) {
+  return attempt.isDifferentVariant && !attempt.hadHints && !attempt.hadLookups &&
+    !attempt.hadAutocomplete && !attempt.solutionExposed && !attempt.evidenceInvalidated &&
+    attempt.verdict !== "unassessed";
+}
+
 export interface TransferMetric {
   confirmedGapsCount: number;
   checkedGapsCount: number;
@@ -247,16 +253,7 @@ export function computeTransferMetric(
   for (const gap of confirmedGaps) {
     const attempt = gap.firstEligibleAttempt;
     if (!attempt) continue;
-    const eligible =
-      attempt.isDifferentVariant &&
-      !attempt.hadHints &&
-      !attempt.hadLookups &&
-      !attempt.hadAutocomplete &&
-      !attempt.solutionExposed &&
-      !attempt.evidenceInvalidated &&
-      attempt.verdict !== "unassessed";
-
-    if (!eligible) continue;
+    if (!isEligibleTransferAttempt(attempt)) continue;
     checkedGapsCount += 1;
     if (attempt.verdict === "pass") {
       passedChecksCount += 1;

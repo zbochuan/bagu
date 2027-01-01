@@ -1,4 +1,4 @@
-import { count, gte, lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
+import { inArray, exists, notExists, sql, or, count, gte, lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
 import type {
   AssistLevel,
   EndReason,
@@ -18,7 +18,7 @@ import type {
   ObservationRepository,
   SessionRepository,
 } from "@/core/ports";
-import { examinerMessages, observations, sessions } from "../schema";
+import { examinerMessages, observations, reviewItems, sessions } from "../schema";
 import type { DbExecutor } from "./utils";
 
 function mapSessionRow(row: typeof sessions.$inferSelect): SessionRecord {
@@ -111,7 +111,28 @@ export class DrizzleSessionRepository implements SessionRepository {
 
   async passedCardIds(): Promise<string[]> {
     const rows = await this.db.selectDistinct({ cardId: sessions.cardId }).from(sessions)
-      .where(and(eq(sessions.mode, "practice"), eq(sessions.endReason, "ac")));
+      .where(and(
+        eq(sessions.mode, "practice"), eq(sessions.stage, "COMPLETED"),
+        eq(sessions.endReason, "ac"), eq(sessions.solutionExposed, false),
+        ne(sessions.assistLevel, "L1"),
+        or(isNull(sessions.userFinalRating), ne(sessions.userFinalRating, "again")),
+        notExists(this.db.select({ id: reviewItems.id }).from(reviewItems).where(and(
+          eq(reviewItems.id, sessions.reviewItemId), eq(reviewItems.targetType, "skill_task"),
+        ))),
+        // Deleting a hint must not retroactively turn a guided attempt into an independent pass.
+        notExists(this.db.select({ id: observations.id }).from(observations).where(and(
+          eq(observations.sessionId, sessions.id),
+          or(inArray(observations.eventType, ["hint_request", "syntax_lookup", "solution_reveal"]),
+            and(eq(observations.eventType, "assist_change"), sql`${observations.payloadJson} like '%"L1"%'`)),
+        ))),
+        exists(this.db.select({ id: observations.id }).from(observations).where(and(
+          eq(observations.sessionId, sessions.id), eq(observations.eventType, "code_run"),
+          isNull(observations.deletedAt),
+          sql`case when json_valid(${observations.payloadJson}) then
+            json_extract(${observations.payloadJson}, '$.verdict') = 'AC' and
+            json_extract(${observations.payloadJson}, '$.totalCount') > 0 end`,
+        ))),
+      ));
     return rows.map(row => row.cardId);
   }
 

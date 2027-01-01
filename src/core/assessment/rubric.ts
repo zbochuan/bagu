@@ -311,9 +311,7 @@ export function deriveConservativeSuggestedRating(
     };
   }
 
-  const hadHints = input.assistanceUsed.some((a) =>
-    a.startsWith("hint") || a === "outline" || a === "pseudocode" || a === "key_api",
-  );
+  const hadHints = input.assistanceUsed.length > 0;
   const anyPartial = input.assessments.some((a) => a.verdict === "partial");
   if (hadHints || anyPartial) {
     return {
@@ -322,10 +320,9 @@ export function deriveConservativeSuggestedRating(
     };
   }
 
-  const allAssessedPass =
-    input.assessments.length > 0 &&
-    input.assessments.every((a) => a.verdict === "pass");
-  if (allAssessedPass || input.latestRunVerdict === "AC") {
+  const required = input.assessments.filter(a => a.required);
+  if (required.length && required.every(a => a.verdict === "pass") &&
+      (!input.latestRunVerdict || input.latestRunVerdict === "AC")) {
     return {
       rating: "good",
       reason: "Independent check passed; adjust to Easy if effortless or Hard if strained.",

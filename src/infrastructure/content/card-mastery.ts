@@ -29,7 +29,7 @@ export async function loadCardMasteryMap(
     db
       .selectDistinct({ cardId: sessions.cardId })
       .from(sessions)
-      .where(and(eq(sessions.stage, "COMPLETED"), eq(sessions.mode, "learning"))),
+      .where(eq(sessions.stage, "COMPLETED")),
     db
       .select({
         id: reviewItems.id,

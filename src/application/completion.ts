@@ -13,6 +13,7 @@ import type {
 import { assertTransition, validateCommandGuard } from "@/core/session";
 import {
   applyIndependentPassToWeakness,
+  assistanceFlags, differentTask, skillVerdict,
   applyWeaknessCandidate,
   buildStaticRubricDebrief,
   extractWeaknessCandidatesFromSession,
@@ -78,13 +79,8 @@ async function updateWeaknessesFromSessionInTxn(params: {
     });
   };
 
-  const hadAssistance =
-    session.solutionExposed ||
-    observations.some(
-      (o) =>
-        o.deletedAt === null &&
-        (o.eventType === "hint_request" || o.eventType === "solution_reveal"),
-    );
+  const hadAssistance = session.mode !== "practice" ||
+    Object.values(assistanceFlags(session, observations)).some(Boolean);
 
   const card = await repos.cards.findById(session.cardId);
   const candidates = extractWeaknessCandidatesFromSession({
@@ -132,15 +128,8 @@ async function updateWeaknessesFromSessionInTxn(params: {
 
   // Handle independent passes advancing confirmed -> improving -> resolved
   if (!hadAssistance) {
-    const passedSkills = new Set(
-      assessments
-        .filter((a) => !a.evidenceInvalidated && a.verdict === "pass")
-        .map((a) => a.skillId),
-    );
-    const failedSkills = new Set(candidates.map((c) => c.skillId));
-
-    for (const skillId of passedSkills) {
-      if (failedSkills.has(skillId)) continue;
+    for (const [skillId, rows] of Map.groupBy(assessments, a => a.skillId)) {
+      if (skillVerdict(rows) !== "pass") continue;
       const existing = await repos.weaknesses.findBySkillId(skillId);
       if (!existing) continue;
       if (existing.status !== "confirmed" && existing.status !== "improving") {
@@ -148,7 +137,7 @@ async function updateWeaknessesFromSessionInTxn(params: {
       }
       const isDifferentVariant =
         existing.latestSessionId !== session.id &&
-        existing.taskKey !== (card?.taskKey ?? session.cardId);
+        differentTask(existing.taskKey, card?.taskKey ?? session.cardId);
       const updated = applyIndependentPassToWeakness(
         existing,
         isDifferentVariant,
@@ -345,7 +334,8 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             await requireSnapshot(current.snapshotDigest, txRepos),
             reviewItem,
           );
-          const observations = await txRepos.observations.listBySessionId(current.id);
+          const allEvents = await txRepos.observations.listBySessionId(current.id, { includeDeleted: true });
+          const observations = allEvents.filter(o => o.deletedAt === null);
           const messages = await txRepos.messages.listBySessionId(current.id);
           const validEvidenceIds = new Set([
             ...observations.map((o) => o.id),
@@ -441,7 +431,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             repos: txRepos,
             session: draftFinalSession,
             assessments: allSessionAssessments,
-            observations,
+            observations: allEvents,
             reviewItem,
             enrollWeaknesses: input.enrollWeaknesses,
             fsrs,
