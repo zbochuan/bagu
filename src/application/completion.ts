@@ -288,7 +288,12 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
             expectedVersion: input.expectedSessionVersion,
           });
 
-          if (current.stage !== "DEBRIEF") {
+          // Study sessions can finish from an open checklist. Build the static
+          // debrief in this transaction without requiring an evaluator request.
+          if (current.mode === "learning" && current.stage !== "PAUSED") {
+            assertTransition(current.stage, "DEBRIEF");
+            assertTransition("DEBRIEF", "COMPLETED");
+          } else {
             assertTransition(current.stage, "COMPLETED");
           }
 
