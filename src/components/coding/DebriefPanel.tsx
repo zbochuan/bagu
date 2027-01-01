@@ -1,7 +1,7 @@
 "use client";
 // @see doc/subsystems/web-arenas.md
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -54,6 +54,8 @@ export interface ManualAssessmentDraft {
 }
 
 export interface DebriefPanelProps {
+  reviewReady?: boolean;
+  assistLevel?: "L1" | "L2" | "L3";
   mode: SessionMode;
   rubric: RubricCriterion[];
   debrief: DebriefSummary | null;
@@ -93,6 +95,7 @@ export interface DebriefPanelProps {
 }
 
 export function DebriefPanel({
+  reviewReady = true, assistLevel,
   mode,
   rubric,
   debrief,
@@ -126,16 +129,13 @@ export function DebriefPanel({
 }: DebriefPanelProps) {
   const { assistantStatus: contextAssistantStatus } = usePrivacyPolicy();
   const assistantStatus = assistantStatusProp ?? contextAssistantStatus;
+  const root = useRef<HTMLDivElement>(null);
   const aiOnline = assistantStatus.mode === "online";
   const { locale, t } = useLocale();
-  const [selectedRating, setSelectedRating] = useState<FsrsRating | null>(
-    userFinalRating ?? suggestedRating,
-  );
+  const [selectedRating, setSelectedRating] = useState<FsrsRating | null>(userFinalRating);
   const [edits, setEdits] = useState<Record<string, ManualAssessmentDraft>>({});
   const [prefillsCleared, setPrefillsCleared] = useState(false);
-  const [selectedEnrollSkills, setSelectedEnrollSkills] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [selectedEnrollSkills, setSelectedEnrollSkills] = useState(() => new Set<string>());
   const [showManualOverrides, setShowManualOverrides] = useState(
     debrief?.evaluatorType !== "llm",
   );
@@ -149,8 +149,8 @@ export function DebriefPanel({
     [observations, messages, locale],
   );
   const assistanceUsed = useMemo(
-    () => extractAssistanceTags(observations),
-    [observations],
+    () => extractAssistanceTags(observations, assistLevel),
+    [observations, assistLevel],
   );
   const prefills = useMemo(() => {
     if (isCompleted || debrief?.evaluatorType === "llm" || prefillsCleared) {
@@ -215,14 +215,6 @@ export function DebriefPanel({
     knownSkillIds,
   });
 
-  useEffect(() => {
-    if (userFinalRating) {
-      setSelectedRating(userFinalRating);
-    } else if (suggestedRating && !selectedRating) {
-      setSelectedRating(suggestedRating);
-    }
-  }, [suggestedRating, userFinalRating, selectedRating]);
-
   const debriefKey = debrief
     ? `${debrief.sessionId}:${debrief.evaluatorType}:${debrief.rubricRevision}:${debrief.assessments.map((a) => `${a.id}:${a.verdict}`).join(",")}`
     : "";
@@ -274,11 +266,12 @@ export function DebriefPanel({
   );
 
   useEffect(() => {
-    if (isCompleted || mode !== "practice") return;
+    if (!reviewReady || isCompleted || mode !== "practice") return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
-        !target ||
+        e.defaultPrevented || document.querySelector("dialog[open]") || target?.closest('[role="separator"]') ||
+        !target || !root.current?.getClientRects().length || root.current.closest("[inert]") ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
         target.isContentEditable ||
         target.closest(".cm-editor") ||
@@ -304,12 +297,12 @@ export function DebriefPanel({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isCompleted, mode, completing, selectedRating, handleConfirm]);
+  }, [reviewReady, isCompleted, mode, completing, selectedRating, handleConfirm]);
 
   const activePrefillCount = Object.keys(prefills).filter((id) => !editedIds.has(id)).length;
 
   return (
-    <div className="space-y-4">
+    <div ref={root} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-elevated/50 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-4 w-4 text-accent-hover" />
@@ -318,7 +311,7 @@ export function DebriefPanel({
               {t("debrief.title")}
             </div>
             <div className="text-xs text-fg-muted">
-              {evaluating
+              {!reviewReady ? (locale === "zh" ? "选择评估方式将结束作答并打开复盘。" : "Choose an evaluation to end this attempt and open the checklist.") : evaluating
                 ? "Auto-evaluating session evidence..."
                 : debrief
                   ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} checklist`
@@ -374,16 +367,15 @@ export function DebriefPanel({
         )}
       </div>
 
-      {isCompleted ? (
-        <CompletionCard
+      {(reviewReady || mode === "learning") && <>
+      {isCompleted && <CompletionCard
           completionSummary={completionSummary}
           sessionId={sessionId}
           weaknessTransitions={debrief?.weaknessTransitions}
           weaknesses={weaknesses}
           fallbackRoute={fallbackRoute}
           fallbackLabel={fallbackLabel}
-        />
-      ) : null}
+        />}
 
       {!isCompleted && activePrefillCount > 0 ? (
         <div className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-hover">
@@ -432,8 +424,8 @@ export function DebriefPanel({
         prefills={prefills}
         editedIds={editedIds}
         evidenceMap={evidenceMap}
-        showManualOverrides={showManualOverrides}
-        isCompleted={isCompleted}
+        showManualOverrides={reviewReady && showManualOverrides}
+        isCompleted={isCompleted || !reviewReady}
         onToggleManualOverrides={() => setShowManualOverrides((v) => !v)}
         onClearSuggestions={() => {
           setPrefillsCleared(true);
@@ -445,6 +437,8 @@ export function DebriefPanel({
         onJumpToEvidence={onJumpToEvidence}
       />
 
+      </>}
+      {reviewReady && <>
       <WeaknessFollowUpSection
         mode={mode}
         isCompleted={isCompleted}
@@ -478,8 +472,10 @@ export function DebriefPanel({
         </div>
       ) : null}
 
-      <RatingPanel
-        mode={mode}
+      {solutionExposed && mode === "practice" && !isCompleted && <p className="text-xs text-warn">
+        {locale === "zh" ? "已查看答案。建议选择 Again 或跳过评分，稍后独立再试。" : "Solution viewed. Choose Again or skip grading and try independently later."}
+      </p>}
+      <RatingPanel mode={mode}
         isCompleted={isCompleted}
         completing={completing}
         suggestedRating={suggestedRating}
@@ -495,6 +491,7 @@ export function DebriefPanel({
       {showRedo && onRedo ? (
         <DebriefRedoBanner redoing={redoing} onRedo={onRedo} />
       ) : null}
+      </>}
     </div>
   );
 }

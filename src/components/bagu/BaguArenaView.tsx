@@ -342,7 +342,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         <AssistantProgress {...progress} />
 
         {/* Answer Input: Freeform / Bullet Schema + Push-to-Talk + 90s Golden Window */}
-        {!isCompleted ? (
+        {!isCompleted && stage !== "DEBRIEF" ? (
           <BaguAnswerComposer
             answer={answer}
             turnKey={turnKey}
@@ -386,9 +386,10 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
           />
         ) : null}
 
-        {showDebrief && isChecklistUnlocked ? (
-          <div inert={busy} className="rounded-xl border border-border-subtle bg-surface p-5">
+        {isChecklistUnlocked && (!isCompleted || showDebrief) ? (
+          <div hidden={!showDebrief} inert={busy || isPaused || !showDebrief} className="rounded-xl border border-border-subtle bg-surface p-5">
             <DebriefPanel
+              reviewReady={isCompleted || stage === "DEBRIEF" || stage === "GUIDED_REVIEW"}
               mode={session.mode}
               rubric={snapshot.payload.rubric}
               debrief={data.debrief}

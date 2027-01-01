@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { PracticeNavigation } from "@/components/lib/practice-navigation";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, History, Languages, LayoutDashboard, Settings, AudioLines } from "lucide-react";
 import { Options } from "@/components/ui/Options";
@@ -69,6 +70,15 @@ const NAV_ITEMS: ReadonlyArray<{
 function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const guard = useRef<(() => Promise<boolean>) | null>(null);
+  const navigate = useCallback(async (href: string) => {
+    if (!guard.current || await guard.current()) router.push(href);
+  }, [router]);
+  const beforeNavigation = (href: string) => (event: { preventDefault(): void }) => {
+    if (!guard.current) return;
+    event.preventDefault();
+    void navigate(href);
+  };
   const { toggleLocale, t } = useLocale();
   const [privacyPolicy, setPrivacyPolicy] = useState<PrivacyPolicy>("local_only");
   const [assistantStatus, setAssistantStatus] = useState<AssistantStatus>(DEFAULT_OFFLINE_STATUS);
@@ -116,7 +126,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         if (match) {
           e.preventDefault();
           gPressedRef.current = null;
-          router.push(match.href);
+          void navigate(match.href);
         } else {
           gPressedRef.current = null;
         }
@@ -128,7 +138,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [router]);
+  }, [navigate]);
 
   const isActive = (item: (typeof NAV_ITEMS)[number]) => {
     if (item.href === "/") return pathname === "/";
@@ -148,7 +158,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     >
       <div className={`workspace ${/^\/(coding|drills|bagu)\//.test(pathname) ? "arena" : ""}`}>
         <aside className="rail">
-          <Link href="/" className="wordmark" aria-label="bagu">
+          <Link href="/" onNavigate={beforeNavigation("/")} className="wordmark" aria-label="bagu">
             <svg
               width="30"
               height="30"
@@ -170,6 +180,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onNavigate={beforeNavigation(item.href)}
                   aria-current={isActive(item) ? "page" : undefined}
                   aria-label={label}
                   title={label + " (g " + item.chord + ")"}
@@ -201,20 +212,20 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               </>
             }
           >
-            <Link href="/settings">
+            <Link href="/settings" onNavigate={beforeNavigation("/settings")}>
               <AssistantStatusBadge status={assistantStatus} />
             </Link>
-            <Link href="/settings">
+            <Link href="/settings" onNavigate={beforeNavigation("/settings")}>
               <PrivacyBadge policy={privacyPolicy} compact />
             </Link>
             {NAV_ITEMS.map((item) => (
-              <Link key={item.href} href={item.href}>
+              <Link key={item.href} href={item.href} onNavigate={beforeNavigation(item.href)}>
                 {t(item.labelKey)} <kbd>g {item.chord}</kbd>
               </Link>
             ))}
           </Options>
         </aside>
-        <main className="min-w-0 flex flex-col">{children}</main>
+        <main className="min-w-0 flex flex-col"><PracticeNavigation.Provider value={guard}>{children}</PracticeNavigation.Provider></main>
       </div>
     </PrivacyContext.Provider>
   );
