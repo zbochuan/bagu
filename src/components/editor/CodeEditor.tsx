@@ -292,6 +292,7 @@ export function CodeEditor({
       data-assist-level={assistLevel}
       data-vim-enabled={vimEnabled ? "true" : "false"}
       data-vim-mode={vimMode}
+      data-read-only={readOnly}
     >
       <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden" />
       <div className="flex min-h-6 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-border-subtle bg-surface px-3 py-1 font-mono text-xs text-fg-muted">
@@ -318,11 +319,13 @@ export function CodeEditor({
                 : "L3 · Whiteboard (highlight only)"}
           </span>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        {readOnly ? (
+          <span className="text-warn">Read-only</span>
+        ) : onRun && (
           <span className="whitespace-nowrap">
-            <span className="kbd mr-1">⌘↵</span>Run
+            <span className="kbd mr-1">Ctrl/⌘ ↵</span>Run
           </span>
-        </div>
+        )}
       </div>
     </div>
   );

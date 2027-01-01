@@ -5,6 +5,7 @@ import React, { useMemo, useState } from "react";
 import { Loader2, Pin, Trash2 } from "lucide-react";
 import type { PersonalTakeawayRecord } from "@/core/contracts";
 import { apiDelete, apiPost } from "@/components/lib/api-client";
+import { useLocale } from "@/components/lib/i18n";
 
 export interface PersonalTakeawayInputProps {
   cardId: string;
@@ -23,6 +24,7 @@ export function PersonalTakeawayInput({
   takeaways,
   onChanged,
 }: PersonalTakeawayInputProps) {
+  const zh = useLocale().locale === "zh";
   const uniqueSkills = useMemo(() => {
     const set = new Set<string>(skillIds);
     if (preferredSkillId) set.add(preferredSkillId);
@@ -73,12 +75,12 @@ export function PersonalTakeawayInput({
   };
 
   return (
-    <div className="rounded-lg border border-border-subtle bg-canvas/60 p-3 space-y-2.5">
+    <div className="@container rounded-lg border border-border-subtle bg-canvas/60 p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Pin className="h-3.5 w-3.5 text-accent-cyan" />
           <h4 className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-            Personal Takeaway (Optional)
+            {zh ? "个人笔记（可选）" : "Personal Takeaway (Optional)"}
           </h4>
         </div>
         <span className="font-mono text-xs text-fg-muted">
@@ -87,18 +89,36 @@ export function PersonalTakeawayInput({
       </div>
 
       <p className="text-xs text-fg-secondary">
-        Capture a one-line pitfall reminder for pre-interview Cram Mode.
+        {zh ? "写下下次要提醒自己的一件事。" : "What would you remind yourself next time?"}
       </p>
 
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-wrap gap-2">
+        <input
+          type="text"
+          aria-label={zh ? "个人笔记" : "Personal takeaway"}
+          disabled={saving}
+          maxLength={280}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void handleSave();
+            }
+          }}
+          placeholder={zh ? "下次记得…" : "Next time, remember…"}
+          className="basis-full @xl:flex-1 min-w-0 rounded border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
+        />
+
         {uniqueSkills.length > 0 ? (
           <select
-            aria-label="Associate takeaway with skill"
+            aria-label={zh ? "关联技能" : "Associate takeaway with skill"}
+            disabled={saving}
             value={selectedSkillId}
             onChange={(e) => setSelectedSkillId(e.target.value)}
-            className="rounded border border-border-subtle bg-surface px-2 py-1.5 font-mono text-xs text-accent-cyan focus:border-accent-focus focus:outline-none sm:max-w-[180px]"
+            className="min-w-0 flex-1 @xl:max-w-[180px] rounded border border-border-subtle bg-surface px-2 py-1.5 font-mono text-xs text-accent-cyan focus:border-accent-focus focus:outline-none"
           >
-            <option value="">Whole card</option>
+            <option value="">{zh ? "整道题" : "Whole card"}</option>
             {uniqueSkills.map((sid) => (
               <option key={sid} value={sid}>
                 {sid}
@@ -107,21 +127,6 @@ export function PersonalTakeawayInput({
           </select>
         ) : null}
 
-        <input
-          type="text"
-          maxLength={280}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              void handleSave();
-            }
-          }}
-          placeholder="e.g. Guard all-masked softmax rows to prevent NaN..."
-          className="flex-1 min-w-0 rounded border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
-        />
-
         <button
           type="button"
           disabled={saving || !note.trim()}
@@ -129,7 +134,7 @@ export function PersonalTakeawayInput({
           className="inline-flex items-center justify-center gap-1 rounded border border-accent/40 bg-accent/15 px-3 py-1.5 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50 shrink-0"
         >
           {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-          Save
+          {zh ? "保存" : "Save"}
         </button>
       </div>
 
@@ -142,7 +147,7 @@ export function PersonalTakeawayInput({
               key={t.id}
               className="flex items-start justify-between gap-2 rounded border border-border-subtle bg-surface/80 px-2.5 py-1.5 text-xs"
             >
-              <div className="min-w-0 space-y-0.5">
+              <div className="min-w-0 space-y-0.5 [overflow-wrap:anywhere]">
                 <p className="text-fg-primary leading-snug break-words">{t.note}</p>
                 {t.skillId ? (
                   <span className="inline-block font-mono text-xs text-accent-cyan">

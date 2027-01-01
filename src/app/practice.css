@@ -226,16 +226,44 @@
   font-size: 13px;
   background: var(--bg-elevated);
 }
-.coding-panes > .cheat-pane {
-  width: 30%;
-  min-width: 275px;
-  max-width: 440px;
+.coding-panes .problem-pane {
+  width: var(--left-size);
+}
+.coding-panes :is(.examiner-pane, .cheat-pane) {
+  width: var(--right-size);
+}
+.pane-divider {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--divider-size);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  background: var(--bg-surface);
+}
+.pane-divider::after {
+  content: "";
+  width: 3px;
+  height: 36px;
+  border-radius: 3px;
+  background: var(--border-strong);
+}
+.pane-divider:is(:hover, :active, :focus-visible) {
+  outline-offset: -2px;
+  background: var(--bg-hover);
+}
+.pane-divider:is(:hover, :active, :focus-visible)::after {
+  background: var(--accent-focus);
 }
 .coding-panes > section {
   min-height: 0;
   overflow: hidden;
 }
 .coding-panes :is(.examiner-pane, .problem-pane, .cheat-pane) {
+  container: pane / inline-size;
+  min-width: 0;
+  max-width: none;
+  flex-shrink: 0;
   overflow-wrap: anywhere;
 }
 .coding-panes :is(.examiner-pane, .problem-pane) > div:first-child {
@@ -248,7 +276,7 @@
 .coding-panes :is(.examiner-pane, .problem-pane) > div:first-child .border-accent {
   border-color: var(--accent-focus);
 }
-.coding-panes :is(.examiner-pane, .problem-pane) pre {
+.coding-panes :is(.examiner-pane, .problem-pane, .cheat-pane) pre {
   max-width: 100%;
   overflow: auto;
 }
@@ -257,6 +285,7 @@
   overflow: auto;
 }
 .coding-panes .editor-extras {
+  container-type: inline-size;
   max-height: 42%;
   overflow-y: auto;
   flex-shrink: 0;
@@ -270,24 +299,46 @@
   background: #2c251b;
   font-size: 13px;
 }
-@media (max-width: 1150px) {
+@container pane (width < 370px) {
   .coding-panes :is(.examiner-pane, .problem-pane) > div:first-child button {
-    padding-inline: 7px;
+    padding-inline: 6px;
+    font-size: 12px;
   }
   .problem-pane > div:first-child svg {
     display: none;
   }
+}
+@media (max-width: 1150px) {
   .coding-tools {
     flex-wrap: wrap;
   }
-  .coding-tools .ml-auto {
-    display: none;
-  }
-  .coding-tools .options + span {
-    margin-right: auto;
+  .coding-tools [data-testid="assist-level-description"] {
+    order: 1;
+    width: 100%;
   }
   .settings-body .grid > button {
     padding: 12px;
+  }
+}
+/* Below the desktop minimum, keep the three work areas vertically reachable. */
+@media (max-width: 977px) {
+  .coding-heading {
+    flex-wrap: wrap;
+  }
+  .coding-heading h1 {
+    flex: 1 1 150px;
+  }
+  .coding-panes {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .coding-panes > section,
+  .coding-panes :is(.examiner-pane, .problem-pane, .cheat-pane) {
+    flex: 0 0 62vh;
+    width: 100%;
+  }
+  .pane-divider {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -101,7 +101,7 @@ export function ProblemPanel({
                 </span>
               </div>
             ) : null}
-            {!isCompleted && !isPaused && !session.solutionExposed ? (
+            {(session.stage === "CODING" || session.stage === "FOLLOW_UP") && !session.solutionExposed ? (
               <div className="pt-2 border-t border-border-subtle">
                 <button
                   type="button"

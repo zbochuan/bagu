@@ -96,9 +96,9 @@ export function DebriefChecklist({
             return (
               <div
                 key={crit.id}
-                className={`p-3 space-y-2 ${isSuggested ? "bg-accent/5" : ""}`}
+                className={`@container p-3 space-y-2 ${isSuggested ? "bg-accent/5" : ""}`}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col @xs:flex-row items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-medium text-fg-primary">
@@ -158,8 +158,8 @@ export function DebriefChecklist({
                 ) : null}
 
                 {showManualOverrides && !isCompleted ? (
-                  <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                    <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex flex-col @lg:flex-row gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-1 shrink-0">
                       {(["pass", "partial", "fail", "unassessed"] as AssessmentVerdict[]).map(
                         (v) => (
                           <button
@@ -186,7 +186,8 @@ export function DebriefChecklist({
                         onEditCriterion(crit.id, { ...draft, rationale: e.target.value })
                       }
                       placeholder={t("debrief.notePlaceholder")}
-                      className="flex-1 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
+                      aria-label={t("debrief.notePlaceholder")}
+                      className="min-w-0 @lg:flex-1 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
                     />
                   </div>
                 ) : null}

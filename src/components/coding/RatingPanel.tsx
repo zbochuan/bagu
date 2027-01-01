@@ -2,6 +2,7 @@
 
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { FsrsRating } from "@/core/contracts";
+import { useLocale } from "@/components/lib/i18n";
 import { formatIntervalDays } from "@/components/lib/ui-types";
 
 import type { DebriefPanelProps } from "./DebriefPanel";
@@ -50,10 +51,16 @@ export function RatingPanel({
   mode, isCompleted, completing, suggestedRating, userFinalRating, debrief,
   fsrsPreview, selectedRating, setSelectedRating, secondaryFinishAction = false, handleConfirm,
 }: RatingProps) {
+  const zh = useLocale().locale === "zh";
+  const source = debrief?.evaluatorType === "llm"
+    ? (zh ? "AI 建议" : "AI suggests")
+    : debrief?.evaluatorType === "static"
+      ? (zh ? "离线建议" : "Offline suggestion")
+      : (zh ? "参考评级" : "Suggested rating");
   return (
-    <div className="rounded-lg border border-border-subtle bg-elevated/40 p-3.5 space-y-3">
+    <div className="@container rounded-lg border border-border-subtle bg-elevated/40 p-3.5 space-y-3">
       {mode === "learning" ? (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col items-start justify-between gap-3 @lg:flex-row">
           <div className="flex items-start gap-2">
             <ShieldCheck className="h-4 w-4 text-info mt-0.5 shrink-0" />
             <div>
@@ -83,20 +90,18 @@ export function RatingPanel({
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col items-start justify-between gap-2 @lg:flex-row">
             <div>
               <div className="text-xs font-semibold text-fg-primary">
-                Confirm FSRS Recall Rating
+                {zh ? "这次能独立想起来吗？" : "How well did you recall it?"}
               </div>
-              <p className="text-xs text-fg-muted">
-                Human-in-the-loop: checklist verdicts never map directly to FSRS. Press{" "}
-                <span className="kbd">1</span>–<span className="kbd">4</span> to pick,{" "}
-                <span className="kbd">Enter</span> to confirm.
-              </p>
+              {!isCompleted && <p className="text-xs text-fg-muted">
+                {zh ? "你选择的评级决定复习间隔。按 1–4 选择，Enter 确认。" : "Your choice sets the next review. Press 1–4 to select and Enter to confirm."}
+              </p>}
             </div>
             {suggestedRating ? (
-              <span className="rounded border border-accent/35 bg-accent/10 px-2 py-0.5 font-mono text-xs text-accent-hover">
-                AI suggests: {suggestedRating.toUpperCase()}
+              <span className="shrink-0 rounded border border-accent/35 bg-accent/10 px-2 py-0.5 text-xs text-accent-hover">
+                {source} · {suggestedRating.toUpperCase()}
               </span>
             ) : null}
           </div>
@@ -107,7 +112,7 @@ export function RatingPanel({
             </p>
           ) : null}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 @md:grid-cols-4 gap-2">
             {RATING_OPTIONS.map(({ rating, key, label, color }) => {
               const selected = selectedRating === rating;
               const preview = fsrsPreview?.[rating];
@@ -115,9 +120,10 @@ export function RatingPanel({
                 <button
                   key={rating}
                   type="button"
-                  disabled={isCompleted}
+                  disabled={isCompleted || completing}
+                  aria-pressed={selected}
                   onClick={() => setSelectedRating(rating)}
-                  className={`flex flex-col items-start rounded-lg border px-3 py-2 text-left transition-all ${
+                  className={`flex min-w-0 flex-col items-start rounded-lg border px-2 py-2 text-left transition-colors ${
                     selected
                       ? `${color} ring-2 ring-accent/50`
                       : "border-border-subtle bg-canvas text-fg-secondary hover:border-border-strong hover:text-fg-primary"
@@ -128,7 +134,7 @@ export function RatingPanel({
                     <span className="kbd">{key}</span>
                   </div>
                   <span className="mt-1 font-mono text-xs opacity-80">
-                    {preview ? `next: ${formatIntervalDays(preview.scheduledDays)}` : "schedule"}
+                    {preview ? (zh ? "下次 " : "next ") + formatIntervalDays(preview.scheduledDays) : null}
                   </span>
                 </button>
               );

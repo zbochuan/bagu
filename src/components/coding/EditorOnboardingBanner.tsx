@@ -1,127 +1,114 @@
 "use client";
 
 import React, { useState } from "react";
-import { Keyboard, X } from "lucide-react";
+import { ChevronDown, Keyboard, X } from "lucide-react";
 import type { AssistLevel } from "@/core/contracts";
+import { useLocale } from "@/components/lib/i18n";
 import { AssistLevelMeta } from "@/components/ui/Badges";
 
 export interface EditorOnboardingBannerProps {
   initialAssistLevel: AssistLevel;
-  onApply: (prefs: { vimEnabled: boolean; defaultAssistLevel: AssistLevel }) => void;
-  onDismiss: (prefs: { vimEnabled: boolean; defaultAssistLevel: AssistLevel }) => void;
+  initialVimEnabled: boolean;
+  onApply: (prefs: { vimEnabled: boolean; defaultAssistLevel: AssistLevel }) => Promise<void>;
+  onDismiss: () => void;
 }
 
 export function EditorOnboardingBanner({
   initialAssistLevel,
+  initialVimEnabled,
   onApply,
   onDismiss,
 }: EditorOnboardingBannerProps) {
-  const [selectedVim, setSelectedVim] = useState(false);
-  const [selectedAssist, setSelectedAssist] = useState<AssistLevel>(initialAssistLevel);
+  const zh = useLocale().locale === "zh";
+  const [open, setOpen] = useState(false);
+  const [selectedVim, setSelectedVim] = useState(initialVimEnabled);
+  const [selectedAssist, setSelectedAssist] = useState(initialAssistLevel);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
 
+  async function save() {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await onApply({ vimEnabled: selectedVim, defaultAssistLevel: selectedAssist });
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  }
   return (
     <div
       role="region"
-      aria-label="Editor preference onboarding"
-      className="shrink-0 border-b border-accent/35 bg-accent/10 px-3 py-2 text-xs text-fg-primary"
+      aria-label={zh ? "首次编辑器设置" : "Editor preference onboarding"}
+      className="border-b border-border-subtle bg-accent/5 px-3 py-1 text-xs text-fg-secondary"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <Keyboard className="h-3.5 w-3.5 text-accent-hover shrink-0" />
-          <span className="font-medium text-fg-primary">
-            First time in the editor?
-          </span>
-          <span className="text-fg-secondary hidden sm:inline">
-            Standard keymap is active so typing works immediately.
-          </span>
-        </div>
-
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          aria-label="Dismiss editor setup banner"
-          onClick={() =>
-            onDismiss({ vimEnabled: selectedVim, defaultAssistLevel: selectedAssist })
-          }
-          className="shrink-0 rounded p-0.5 text-fg-muted hover:bg-hover hover:text-fg-primary"
+          aria-expanded={open}
+          onClick={() => {
+            if (!open) {
+              setSelectedAssist(initialAssistLevel);
+              setSelectedVim(initialVimEnabled);
+              setFailed(false);
+            }
+            setOpen(!open);
+          }}
+          disabled={saving}
+          className="flex items-center gap-2 py-1 hover:text-fg-primary"
         >
-          <X className="h-3.5 w-3.5" />
+          <Keyboard size={14} />
+          {zh ? "设置默认键位和辅助级别" : "Set keymap and assist defaults"}
+          <ChevronDown size={14} className={open ? "rotate-180" : ""} />
         </button>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5">
-          <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-            Keymap
-          </span>
-          <div className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
-            <button
-              type="button"
-              aria-pressed={!selectedVim}
-              onClick={() => setSelectedVim(false)}
-              className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
-                !selectedVim
-                  ? "bg-elevated text-accent-hover"
-                  : "text-fg-muted hover:text-fg-primary"
-              }`}
-            >
-              Standard (VS Code)
-            </button>
-            <button
-              type="button"
-              aria-pressed={selectedVim}
-              onClick={() => setSelectedVim(true)}
-              className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
-                selectedVim
-                  ? "bg-elevated text-accent-hover"
-                  : "text-fg-muted hover:text-fg-primary"
-              }`}
-            >
-              Vim
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-            Default Assist
-          </span>
-          <div className="inline-flex rounded-md border border-border-strong bg-surface p-0.5">
-            {(["L1", "L2", "L3"] as const).map((lvl) => {
-              const meta = AssistLevelMeta(lvl);
-              const active = selectedAssist === lvl;
-              return (
-                <button
-                  key={lvl}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelectedAssist(lvl)}
-                  title={meta.description}
-                  className={`rounded px-2 py-0.5 font-mono text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-elevated text-fg-primary border border-border-strong"
-                      : "text-fg-muted hover:text-fg-primary border border-transparent"
-                  }`}
-                >
-                  {meta.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         <button
           type="button"
-          onClick={() =>
-            onApply({ vimEnabled: selectedVim, defaultAssistLevel: selectedAssist })
-          }
-          className="ml-auto rounded-md bg-elevated px-2.5 py-1 text-xs font-semibold text-accent-hover hover:bg-hover transition-colors"
+          aria-label={zh ? "关闭编辑器设置提示" : "Dismiss editor setup banner"}
+          onClick={onDismiss}
+          disabled={saving}
+          className="shrink-0 rounded p-1.5 hover:bg-hover hover:text-fg-primary"
         >
-          Save Preference
+          <X size={14} />
         </button>
       </div>
-      <p className="text-xs text-fg-muted">
-        {AssistLevelMeta(selectedAssist).description}
-      </p>
+      {open && (
+        <fieldset disabled={saving} className="space-y-2 pb-2 pt-1">
+          <div className="flex flex-wrap gap-2">
+            <label className="flex min-w-0 flex-1 flex-col gap-1">
+              {zh ? "键位" : "Keymap"}
+              <select
+                value={selectedVim ? "vim" : "standard"}
+                onChange={(event) => setSelectedVim(event.target.value === "vim")}
+                className="rounded border border-border-strong bg-surface p-1.5"
+              >
+                <option value="standard">Standard (VS Code)</option>
+                <option value="vim">Vim</option>
+              </select>
+            </label>
+            <label className="flex min-w-0 flex-1 flex-col gap-1">
+              {zh ? "辅助级别" : "Assist level"}
+              <select
+                value={selectedAssist}
+                onChange={(event) => setSelectedAssist(event.target.value as AssistLevel)}
+                className="rounded border border-border-strong bg-surface p-1.5"
+              >
+                {(["L1", "L2", "L3"] as const).map((level) => (
+                  <option key={level} value={level}>{AssistLevelMeta(level).label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p>{AssistLevelMeta(selectedAssist).description}</p>
+          {failed && <p role="alert" className="text-fail">{zh ? "未保存设置，请重试。" : "Preferences were not saved. Try again."}</p>}
+          <button
+            type="button"
+            onClick={() => void save()}
+            className="rounded-md bg-elevated px-2.5 py-1.5 font-semibold text-accent-hover hover:bg-hover"
+          >
+            {saving ? "…" : zh ? "应用并保存为默认值" : "Apply and save defaults"}
+          </button>
+        </fieldset>
+      )}
     </div>
   );
 }
