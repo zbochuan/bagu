@@ -85,6 +85,11 @@ export function ExaminerPane({
   }, [lastMessage, rightTab, highlightedMsgId]);
 
   const { session, snapshot } = data;
+  const stage = isPaused ? session.pausedFromStage : session.stage;
+  const ready = isCompleted || stage === "GUIDED_REVIEW" || stage === "DEBRIEF";
+  const canReview = ready || session.mode === "learning" || !!data.latestRun ||
+    data.messages.some(message => message.role === "user");
+  const reviewing = canReview && rightTab === "debrief";
 
   return (
     <section className="examiner-pane flex w-[28%] min-w-[270px] max-w-[420px] flex-col border-l border-border-subtle bg-surface min-h-0">
@@ -107,6 +112,7 @@ export function ExaminerPane({
           </button>
           <button
             type="button"
+            disabled={!canReview}
             onClick={() => setRightTab("debrief")}
             className={`flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
               rightTab === "debrief"
@@ -121,10 +127,10 @@ export function ExaminerPane({
       </div>
 
       <AssistantProgress {...progress} />
-      {rightTab === "examiner" ? (
+      {!reviewing ? (
         <div inert={busy} className="flex flex-1 min-h-0 flex-col">
           {/* Hint Buttons */}
-          {!isCompleted ? (
+          {!isCompleted && stage !== "DEBRIEF" ? (
             <div className="flex flex-wrap items-center gap-1.5 border-b border-border-subtle bg-elevated/30 px-3 py-2 shrink-0">
               <Lightbulb className="h-3.5 w-3.5 text-warn mr-0.5" />
               {(
@@ -184,7 +190,7 @@ export function ExaminerPane({
           </div>
 
           {/* Reply Input */}
-          {!isCompleted ? (
+          {!isCompleted && stage !== "DEBRIEF" ? (
             <form
               onSubmit={onSendAnswer}
               className="shrink-0 border-t border-border-subtle bg-canvas/50 p-2.5 space-y-2"
@@ -206,6 +212,7 @@ export function ExaminerPane({
               <div className="flex items-center justify-between">
                 <button
                   type="button"
+                  disabled={!canReview || isPaused}
                   onClick={() => setRightTab("debrief")}
                   className="text-xs text-accent-hover hover:underline"
                 >
@@ -227,9 +234,12 @@ export function ExaminerPane({
             </form>
           ) : null}
         </div>
-      ) : (
-        <div inert={busy} className="min-h-0 flex-1 overflow-y-auto p-3">
+      ) : null}
+      {canReview && (!isCompleted || reviewing) && (
+        <div hidden={!reviewing} inert={busy || isPaused || !reviewing} className="min-h-0 flex-1 overflow-y-auto p-3">
           <DebriefPanel
+            reviewReady={ready}
+            assistLevel={session.assistLevel}
             mode={session.mode}
             rubric={snapshot.payload.rubric}
             debrief={data.debrief}

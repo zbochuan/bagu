@@ -71,8 +71,15 @@ test("AI coding → real Python runner → follow-up → manual grade → FSRS �
   await button(page, "Reply").click();
   await button(page, "Offline / Static Rubric").click();
   await expect(page.getByText(/Evaluated via STATIC/)).toBeVisible();
+  await expect(button(page, /Confirm & Complete/)).toBeDisabled();
   await button(page, /^pass$/i).first().click();
   await page.getByPlaceholder(/Optional note/).first().fill("My confirmed assessment");
+  await button(page, "Examiner").click();
+  await page.keyboard.press("3");
+  await page.keyboard.press("Enter");
+  await button(page, "Debrief").click();
+  await expect(page.getByPlaceholder(/Optional note/).first()).toHaveValue("My confirmed assessment");
+  await expect(button(page, /Confirm & Complete/)).toBeDisabled();
   await button(page, "Hide manual grading").click();
   await button(page, /Good/).click();
   await button(page, /Confirm & Complete/).click();
@@ -106,6 +113,7 @@ test("AI coding → real Python runner → follow-up → manual grade → FSRS �
 
 test("code and follow-up drafts survive immediate pause, reload and give-up", async ({ page }) => {
   const id = await launch(page, "attention.self");
+  await expect(button(page, "Debrief")).toBeDisabled();
   await replaceCode(page, "# keep me");
   await page.getByPlaceholder(/Answer follow-up/).fill("pending explanation");
   await button(page, "Pause").click();
@@ -122,6 +130,10 @@ test("code and follow-up drafts survive immediate pause, reload and give-up", as
   const result = await detail(page, id);
   expect(result.session.draftCode).toBe("# last edit before reveal");
   expect(result.snapshot.payload.solution_code.trim()).toBe(solution.trim());
+  await button(page, /^Again/).click();
+  await button(page, /Confirm & Complete/).click();
+  await expect(page.getByText(/Saved final rating: AGAIN/)).toBeVisible();
+  expect((await detail(page, id)).session.stage).toBe("COMPLETED");
 });
 
 test("theory drafts autosave, serialize with pause and clear only after submit", async ({ page }) => {
@@ -276,6 +288,7 @@ test("Claude subscription streams before commit, cancels, retries and validates 
   await expect(preview).toBeHidden();
   expect((await detail(page, id)).messages.filter(m => m.role === "user")).toHaveLength(1);
   await button(page, "Debrief").click();
+  await expect(button(page, /Confirm & Complete/)).toHaveCount(0);
   await button(page, "Evaluate (AI)").click();
   await expect(page.getByText(/Grading against rubric/)).toBeVisible();
   await expect(preview).toBeHidden();
@@ -307,4 +320,30 @@ test("Python 2h course roadmap and lesson countdown", async ({ page }) => {
   await expect(page).toHaveURL(/\/drills\//);
   await expect(page.getByTitle("Drill countdown")).toContainText("10:00");
 
+});
+
+test("sidebar and navigation chords checkpoint a theory draft before exit", async ({ page }) => {
+  const id = await launch(page, "bagu.flash_attention");
+  const answer = page.getByPlaceholder(/Write your explanation/);
+  const review = page.locator(".rail nav").getByRole("link", { name: "Review" });
+  await page.route("**/checkpoint", route => route.fulfill({ status: 503, json: {} }));
+  await answer.fill("last thought");
+  await review.click();
+  await expect(page.getByText(/Draft not saved/)).toBeVisible();
+  await expect(answer).toHaveValue("last thought");
+  await page.unroute("**/checkpoint");
+  await review.click();
+  await expect(page).toHaveURL(/\/review$/);
+  expect((await detail(page, id)).session.draftAnswer).toBe("last thought");
+  await page.goto("/bagu/" + id);
+  await expect(answer).toHaveValue("last thought");
+  await page.waitForTimeout(1100);
+  await answer.fill("saved via keyboard");
+  await answer.blur();
+  await page.keyboard.press("g");
+  await page.keyboard.press("l");
+  await expect(page).toHaveURL(/\/library/);
+  const { session } = await detail(page, id);
+  expect(session.draftAnswer).toBe("saved via keyboard");
+  expect(session.elapsedSeconds).toBeGreaterThan(0);
 });

@@ -43,7 +43,7 @@ const ALLOWED_TRANSITIONS: Record<SessionStage, readonly SessionStage[]> = {
   PROMPT: ["PROMPT", "DRILL_DOWN", "CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
   DRILL_DOWN: ["DRILL_DOWN", "CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
   CHECKLIST_DIFF: ["CHECKLIST_DIFF", "GUIDED_REVIEW", "DEBRIEF", "PAUSED"],
-  GUIDED_REVIEW: ["GUIDED_REVIEW", "CODING", "PROMPT", "DEBRIEF", "PAUSED"],
+  GUIDED_REVIEW: ["GUIDED_REVIEW", "CODING", "PROMPT", "DEBRIEF", "COMPLETED", "PAUSED"],
   DEBRIEF: ["DEBRIEF", "GUIDED_REVIEW", "COMPLETED", "PAUSED"],
   PAUSED: [
     "CODING",
@@ -105,7 +105,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 ## 3. 生命周期、排期与备份规则
 
 1. **乐观并发与异步结果保鲜**：每次写入会话状态均递增 `sessions.version`；事务外运行的评测器与模型调用绑定 `(pending_operation_id, version)`，过期响应自动丢弃。`resolveTransitionAfterSubmit` 接受按严苛度计算的 `targetProbes`（`targetProbesForStrictness`）以及可选的考官 `suggestedAction` 以支持提前收敛。
-2. **幂等单次结算**：`completeSession` 在 `UnitOfWorkPort.runInTransaction` 单事务中提交；唯一索引 `uq_fsrs_review_logs_session_item` 保证同一 `(session_id, review_item_id)` 最多只写入一次 FSRS 排期。因手动修改评分重建复盘时，`completeSession` 复用 `collectUserAnswers`（`src/application/context.ts`）以保留表达结构反馈；`src/core/scheduling/policy.ts` 禁止学习模式或已查看答案的会话冒充无辅助回忆成功。
+2. **幂等单次结算**：`completeSession` 在 `UnitOfWorkPort.runInTransaction` 单事务中提交；唯一索引 `uq_fsrs_review_logs_session_item` 保证同一 `(session_id, review_item_id)` 最多只写入一次 FSRS 排期。因手动修改评分重建复盘时，`completeSession` 复用 `collectUserAnswers`（`src/application/context.ts`）以保留表达结构反馈；`src/core/scheduling/policy.ts` 禁止学习模式或已查看答案的会话冒充无辅助回忆成功。 引导复习可以直接完成，沿用复盘的静态评分回退、事务和单次写入保护。 从学习清单结束会话时，同一事务生成静态复盘，跳过排期。处于暂停状态的会话需先恢复。
 3. **原子整库备份与恢复**：导出生成包含题卡快照的 `bagu-workspace` v1 JSON；导入在单事务替换前校验引用完整性，并将云端面试助手重置回 `local_only`。
 4. **不计分试跑隔离**：`POST /api/sessions/[id]/scratchpad` 仅校验会话存在性并将自定义 Python 片段交由受控 `RunnerPort` 执行，不会推进会话阶段、写入观测记录或影响 FSRS 排期。
 5. **八股练习模式单一焦点开场**：`src/core/session/bagu-prompt.ts` 会从八股题面剥离 H1 标题与 `### Key Concepts to Cover` 大纲，`startSession` 在练习模式下仅插入开放式总题作为开场首问（`source: "card_prompt"`），在无 `follow_up_prompts` 的学习模式下也不泄露大纲要点（回退至提取的问题或 `NEUTRAL_LEARNING_OPENING`），并提供 `resolveLearningOutlineVisible` / `resolveBaguPromptDisplay` 管理折叠状态；`canExpandBaguChecklist` 则在进入 `CHECKLIST_DIFF`、`DEBRIEF`、`GUIDED_REVIEW` 或 `COMPLETED` 前锁定评分要点。

@@ -12,6 +12,7 @@ import type {
 import type { ManualAssessmentDraft } from "@/components/coding/DebriefPanel";
 import type { AssistantTask } from "./AssistantProgress";
 import type { SessionDetailData } from "./ui-types";
+import { usePracticeNavigation } from "./practice-navigation";
 import { apiGet, apiPost } from "./api-client";
 
 type Draft = Pick<SessionRecord, "draftCode" | "draftAnswer" | "assistLevel">;
@@ -31,6 +32,8 @@ export function usePracticeSession(sessionId: string) {
   const dirty = useRef<Draft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const version = useRef(0);
+  const elapsed = useRef(0);
+  const savedElapsed = useRef(0);
   const [leaving, setLeaving] = useState(false);
   const locked = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null);
@@ -50,6 +53,7 @@ export function usePracticeSession(sessionId: string) {
   function restore(detail: SessionDetailData) {
     const { draftCode, draftAnswer, assistLevel, version: current, elapsedSeconds } = detail.session;
     version.current = current;
+    elapsed.current = savedElapsed.current = elapsedSeconds;
     setDraft({ draftCode, draftAnswer, assistLevel });
     setElapsedSeconds(elapsedSeconds);
     setData(detail);
@@ -71,7 +75,10 @@ export function usePracticeSession(sessionId: string) {
 
   useEffect(() => {
     if (!stage || stage === "PAUSED" || stage === "COMPLETED") return;
-    const interval = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
+    const interval = setInterval(() => {
+      elapsed.current += 1;
+      setElapsedSeconds(elapsed.current);
+    }, 1000);
     return () => clearInterval(interval);
   }, [stage]);
 
@@ -94,25 +101,28 @@ export function usePracticeSession(sessionId: string) {
 
   // One writer owns the session version. If edits arrive while saving, the
   // next checkpoint must use the version returned by the previous write.
-  async function flush() {
+  async function flush(includeTime = false) {
     clearTimeout(timer.current);
     if (inFlight.current) await inFlight.current;
-    if (!dirty.current) return;
+    const needsTime = () => includeTime && stage && stage !== "PAUSED" &&
+      stage !== "COMPLETED" && elapsed.current > savedElapsed.current;
+    if (!dirty.current && !needsTime()) return;
     const save = async () => {
       setSavingDraft(true);
-      while (dirty.current) {
+      do {
         const snapshot = dirty.current;
         const { session } = await apiPost<{ session: SessionRecord }>(url + "/checkpoint", {
           ...snapshot,
           expectedVersion: version.current,
-          elapsedSeconds,
+          elapsedSeconds: elapsed.current,
         });
         version.current = session.version;
+        savedElapsed.current = session.elapsedSeconds;
         if (snapshot === dirty.current) dirty.current = null;
         setData((prev) => prev && { ...prev, session });
         setSaveError(null);
         if (!dirty.current) setLastSavedAt(new Date().toLocaleTimeString());
-      }
+      } while (dirty.current);
     };
     inFlight.current = save().finally(() => {
       inFlight.current = null;
@@ -149,7 +159,7 @@ export function usePracticeSession(sessionId: string) {
     setError(null);
     if (action === "hint") setHintLoading(fields.tier as HintTier);
     try {
-      await flush();
+      await flush(action !== "pause");
       expected = version.current;
       if (assistant) {
         start = performance.now();
@@ -217,7 +227,7 @@ export function usePracticeSession(sessionId: string) {
     locked.current = true;
     setLeaving(true);
     try {
-      await flush();
+      await flush(true);
       return true;
     } catch {
       setSaveError("Draft not saved. Try again before leaving.");
@@ -227,6 +237,8 @@ export function usePracticeSession(sessionId: string) {
       setLeaving(false);
     }
   }
+
+  usePracticeNavigation(saveBeforeLeaving, () => !!dirty.current || !!inFlight.current);
 
   return {
     saveBeforeLeaving,

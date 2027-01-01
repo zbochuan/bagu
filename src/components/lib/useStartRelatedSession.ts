@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CardType, SessionRecord } from "@/core/contracts";
+import { PracticeNavigation } from "./practice-navigation";
 import { apiPost } from "./api-client";
 import { cardTypeRoute, type StartSessionPayload } from "./ui-types";
 
@@ -11,6 +12,7 @@ export function useStartRelatedSession(
   cardType: CardType | undefined,
 ) {
   const router = useRouter();
+  const guard = useContext(PracticeNavigation);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -19,6 +21,10 @@ export function useStartRelatedSession(
     setStarting(true);
     setStartError(null);
     try {
+      if (guard?.current && !(await guard.current())) {
+        setStarting(false);
+        return;
+      }
       const payload: StartSessionPayload = {
         cardId: session.cardId,
         mode: "practice",
