@@ -127,9 +127,16 @@ export function markPlanStepLaunched(
   stepId: string,
   sessionId: string,
   storage?: StorageLike,
+  previousSessionId?: string | null,
 ): void {
   const current = readActivePlanState(storage);
-  if (!current) return;
+  if (
+    !current ||
+    current.steps[0]?.id !== stepId ||
+    current.activeSessionId ||
+    (previousSessionId && current.lastConsumedSessionId !== previousSessionId)
+  )
+    return;
   writeActivePlanState(
     {
       ...current,
@@ -185,8 +192,11 @@ export function readDeferred(date = new Date(), storage?: StorageLike): string[]
   try {
     const saved = JSON.parse(getStorage(storage)?.getItem(DEFER_KEY) ?? "null");
     return saved?.day === date.toDateString() && Array.isArray(saved.ids)
-      ? saved.ids.filter((id: unknown) => typeof id === "string") : [];
-  } catch { return []; }
+      ? saved.ids.filter((id: unknown) => typeof id === "string")
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 export function saveDeferred(ids: string[], date = new Date(), storage?: StorageLike) {
@@ -195,5 +205,7 @@ export function saveDeferred(ids: string[], date = new Date(), storage?: Storage
     if (!target) return false;
     target.setItem(DEFER_KEY, JSON.stringify({ day: date.toDateString(), ids }));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }

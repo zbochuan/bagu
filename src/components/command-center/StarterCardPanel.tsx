@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { rememberOrigin } from "../lib/practice-origin";
 import Link from "next/link";
 import { Play } from "lucide-react";
 import type { CardRecord, SessionMode } from "@/core/contracts";
@@ -55,7 +56,7 @@ export function StarterCardPanel({
         {active ? " · " + formatShortDate(active.session.updatedAt) : " · " + featured.timeBudgetMin + " min"}
       </div>
       {active ? (
-        <Link className="action bg-accent primary" href={cardTypeRoute(featured.type, active.session.id)}>
+        <Link onClick={()=>rememberOrigin(active.session.id,"/")} className="action bg-accent primary" href={cardTypeRoute(featured.type, active.session.id)}>
           <Play size={15} />
           {zh ? "继续练习" : "Continue"}
         </Link>

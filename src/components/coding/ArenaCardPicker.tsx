@@ -8,7 +8,6 @@ import type {
   AssistLevel,
   CardRecord,
   CardType,
-  Difficulty,
   SessionMode,
   Strictness,
 } from "@/core/contracts";
@@ -17,7 +16,6 @@ import {
   resolveCardTopicGroup,
   filterCards,
   type CardMasteryInfo,
-  type CardMasteryStatus,
   type TrackFilter,
 } from "@/core/content/mastery";
 import { apiGet, apiPost } from "@/components/lib/api-client";
@@ -28,9 +26,11 @@ import { ArenaCardItem } from "./ArenaCardItem";
 import { CardFilters } from "./CardFilters";
 import { QuickIntakeModal } from "./QuickIntakeModal";
 import { resolveLaunchAssistLevel } from "./editor-preferences";
+import { usePickerState } from "../library/usePickerState";
 import { TopicRoadmap } from "./TopicRoadmap";
 
 export interface ArenaCardPickerProps {
+  tab?: string;
   title: string;
   subtitle: string;
   cardTypes: CardType[];
@@ -47,6 +47,7 @@ export interface ArenaCardPickerProps {
 const DEFAULT_MASTERY: CardMasteryInfo = { status: "unpracticed", passed: false };
 
 export function ArenaCardPicker({
+  tab = "ai-coding",
   title,
   subtitle,
   cardTypes,
@@ -72,14 +73,10 @@ export function ArenaCardPicker({
   const isLeetcodeOnly = cardTypes.length === 1 && cardTypes[0] === "leetcode";
   const isBagu = cardTypes.includes("bagu");
   const [track, setTrack] = useState<TrackFilter>(isMixedCoding ? "ai_coding" : "all");
-  const [topicKey, setTopicKey] = useState("");
-  const [domain, setDomain] = useState("");
-  const [difficulty, setDifficulty] = useState<Difficulty | "">("");
-  const [mastery, setMastery] = useState<CardMasteryStatus | "">("");
-  const [cardTypeFilter, setCardTypeFilter] = useState<CardType | "">("");
-  const [maxMinutes, setMaxMinutes] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
-
+  const [loadFailed, setLoadFailed] = useState(false);
+  const { topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search, closed, expanded, field, openSession, clearFilters } =
+    usePickerState(tab, !loading && !loadFailed);
+  const request=useRef<AbortController | null>(null);
   const [mode, setMode] = useState<SessionMode>(defaultMode);
   const [strictness, setStrictness] = useState<Strictness>("standard");
   const [assistLevel, setAssistLevel] = useState<AssistLevel>(defaultAssistLevel);
@@ -101,6 +98,10 @@ export function ArenaCardPicker({
   const [intakeOpen, setIntakeOpen] = useState(false);
 
   const loadCards = useCallback(async () => {
+    request.current?.abort();
+    const controller=new AbortController();
+    request.current=controller;
+    setLoadFailed(false);
     setLoading(true);
     setError(null);
     try {
@@ -111,9 +112,10 @@ export function ArenaCardPicker({
             passedIds: string[];
             masteryByCardId?: Record<string, CardMasteryInfo>;
             activeDraftsByCardId?: Record<string, ActiveDraftSummary>;
-          }>(`/api/cards?type=${encodeURIComponent(type)}`),
+          }>(`/api/cards?type=${encodeURIComponent(type)}`, controller.signal),
         ),
       );
+      if(controller.signal.aborted) return;
       const excludedSet = excludeDomains ? new Set(excludeDomains) : null;
       const mergedCards = results
         .flatMap((r) => r.cards)
@@ -142,14 +144,17 @@ export function ArenaCardPicker({
         ),
       );
     } catch (err) {
+      if(controller.signal.aborted) return;
+      setLoadFailed(true);
       setError(err instanceof Error ? err.message : "Failed to load cards");
     } finally {
-      setLoading(false);
+      if(!controller.signal.aborted) setLoading(false);
     }
   }, [cardTypes, fixedDomain, excludeDomains]);
 
   useEffect(() => {
     void loadCards();
+    return ()=>request.current?.abort();
   }, [loadCards]);
 
   const handleLaunch = async (card: CardRecord) => {
@@ -163,10 +168,12 @@ export function ArenaCardPicker({
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
         cardId: card.id, mode, strictness, ...(launchAssistLevel ? { assistLevel: launchAssistLevel } : {}),
       });
+      openSession(res.session.id,card.id);
       router.push(cardTypeRoute(card.type, res.session.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start session");
       setLaunchingId(null);
+      window.scrollTo(0,0);
     }
   };
 
@@ -224,16 +231,6 @@ export function ArenaCardPicker({
     [cards, masteryByCardId, isMixedCoding, track, topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search],
   );
 
-  const clearFilters = () => {
-    setTopicKey("");
-    setDomain("");
-    setDifficulty("");
-    setMastery("");
-    setCardTypeFilter("");
-    setMaxMinutes(null);
-    setSearch("");
-  };
-
   const hasActiveFilters = Boolean(
     topicKey || domain || difficulty || mastery || cardTypeFilter || maxMinutes || search.trim(),
   );
@@ -248,9 +245,9 @@ export function ArenaCardPicker({
 
   const switchTrack = (next: TrackFilter) => {
     setTrack(next);
-    setTopicKey("");
-    setDomain("");
-    setCardTypeFilter("");
+    field("topicKey")("");
+    field("domain")("");
+    field("cardTypeFilter")("");
   };
 
   return (
@@ -316,7 +313,7 @@ export function ArenaCardPicker({
 
           <button
             type="button"
-            onClick={() => setIntakeOpen(true)}
+            disabled={loading || syncing} onClick={() => setIntakeOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-fg-secondary hover:bg-hover hover:text-fg-primary transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -326,7 +323,7 @@ export function ArenaCardPicker({
           <button
             type="button"
             onClick={() => void handleSync()}
-            disabled={syncing}
+            disabled={syncing || loading}
             className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-secondary hover:bg-hover hover:text-fg-primary disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
@@ -358,7 +355,7 @@ export function ArenaCardPicker({
             <button
               type="button"
               onClick={() => void handleSync()}
-              disabled={syncing}
+              disabled={syncing || loading}
               className="ml-auto text-xs text-accent-cyan hover:underline"
             >
               Sync to load Hot 100 · {hotCount} indexed
@@ -379,24 +376,24 @@ export function ArenaCardPicker({
         </div>
       ) : null}
 
-      <CardFilters
+      <CardFilters open={expanded} setOpen={field("expanded")}
         topics={topicGroups}
         domains={domains}
         availableTypes={cardTypes}
         topicKey={topicKey}
-        onTopicChange={setTopicKey}
+        onTopicChange={field("topicKey")}
         domain={domain}
-        onDomainChange={setDomain}
+        onDomainChange={field("domain")}
         difficulty={difficulty}
-        onDifficultyChange={setDifficulty}
+        onDifficultyChange={field("difficulty")}
         mastery={mastery}
-        onMasteryChange={setMastery}
+        onMasteryChange={field("mastery")}
         cardType={cardTypeFilter}
-        onCardTypeChange={setCardTypeFilter}
+        onCardTypeChange={field("cardTypeFilter")}
         maxMinutes={maxMinutes}
-        onMaxMinutesChange={setMaxMinutes}
+        onMaxMinutesChange={field("maxMinutes")}
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={field("search")}
         resultCount={filtered.length}
         hasActiveFilters={hasActiveFilters}
         onClear={clearFilters}
@@ -407,7 +404,7 @@ export function ArenaCardPicker({
         }
       />
 
-      {loading ? (
+      {loadFailed ? <button className="action" onClick={()=>void loadCards()}>Retry</button> : loading ? (
         <div className="flex items-center justify-center py-16 text-sm text-fg-muted">
           <Loader2 className="h-4 w-4 animate-spin mr-2" />
           Loading cards...
@@ -432,7 +429,7 @@ export function ArenaCardPicker({
             <button
               type="button"
               onClick={() => void handleSync()}
-              disabled={syncing}
+              disabled={syncing || loading}
               className="inline-flex items-center gap-2 rounded-md bg-accent px-3.5 py-2 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
@@ -442,6 +439,8 @@ export function ArenaCardPicker({
         </div>
       ) : (
         <TopicRoadmap
+          busy={syncing || !!launchingId || !!discardingId}
+          closed={closed} setClosed={field("closed")}
           groups={topicGroups}
           cards={filtered}
           title={
@@ -462,6 +461,7 @@ export function ArenaCardPicker({
               isPrimaryDraft={card.id === primaryDraftCardId}
               launching={launchingId === card.id}
               discarding={discardingId === card.id}
+              onResume={openSession}
               onLaunch={(c) => void handleLaunch(c)}
               onDiscardDraft={(id, d) => void handleDiscardDraft(id, d)}
             />

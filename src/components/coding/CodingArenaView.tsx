@@ -2,6 +2,7 @@
 // @see doc/subsystems/web-arenas.md
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import type { AssistLevel, RunnerResult } from "@/core/contracts";
@@ -35,10 +36,12 @@ export function CodingArenaView({
   sessionId: string;
   variant?: "coding" | "drill";
 }) {
+  const router=useRouter();
+  const [focus,setFocus]=useState(false);
   const isDrill = variant === "drill";
   const backHref = isDrill ? "/drills" : "/coding";
   const {
-    data, draft, edit, command, error, loading, busy, progress, elapsedSeconds,
+    saveBeforeLeaving,data, draft, edit, command, error, loading, busy, progress, elapsedSeconds,
     savingDraft, lastSavedAt, running, sending: sendingAnswer, evaluating,
     completing, hintLoading, submit: handleSendAnswer, handlePauseResume,
     handleHint, handleEvaluate, handleComplete, refresh, refreshTakeaways,
@@ -107,6 +110,7 @@ export function CodingArenaView({
 
   const stage = data?.session.stage;
   useEffect(() => {
+    if (stage !== "CODING") {setFocus(false);setCheatsheetOpen(false);}
     if (stage === "DEBRIEF" || stage === "COMPLETED" || stage === "GUIDED_REVIEW") {
       setRightTab("debrief");
     }
@@ -140,12 +144,13 @@ export function CodingArenaView({
   }
 
   const handleJumpToEvidence = useCallback((target: EvidenceTarget) => {
+    setFocus(false);
     if (target.kind === "message") {
       setRightTab("examiner");
       setHighlightedMsgId(target.id);
       window.setTimeout(() => {
         document.querySelector(`[data-message-id="${CSS.escape(target.id)}"]`)
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          ?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
       }, 60);
       window.setTimeout(() => setHighlightedMsgId((cur) => (cur === target.id ? null : cur)), 2400);
     } else if (target.kind === "run") {
@@ -154,7 +159,7 @@ export function CodingArenaView({
       setHighlightRun(true);
       window.setTimeout(() => {
         document.querySelector('[data-evidence-run="true"]')
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          ?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
       }, 60);
       window.setTimeout(() => setHighlightRun(false), 2400);
     }
@@ -200,6 +205,7 @@ export function CodingArenaView({
     return (
       <div className="mx-auto max-w-lg py-20 px-6 text-center space-y-3">
         <p className="text-sm text-fail">{error ?? "Session not found"}</p>
+        <button className="action" onClick={()=>window.location.reload()}>Retry</button>
         <Link
           href={backHref}
           className="inline-flex items-center gap-1.5 text-xs text-accent-hover hover:underline"
@@ -231,8 +237,11 @@ export function CodingArenaView({
     onboardingHydrated && shouldShowEditorOnboarding(onboardingState) && !isCompleted;
 
   return (
-    <div className="flex h-screen max-h-screen shrink-0 flex-col overflow-hidden">
+    <div className="coding-workspace flex h-screen max-h-screen shrink-0 flex-col overflow-hidden">
       <CodingToolbar
+        focus={focus}
+        onFocusToggle={stage==="CODING"?()=>{setFocus(!focus);setCheatsheetOpen(false);}:undefined}
+        onBack={async path=>{if(await saveBeforeLeaving())router.push(path);}}
         title={snapshot.payload.title}
         difficulty={snapshot.payload.difficulty}
         session={session}
@@ -257,12 +266,13 @@ export function CodingArenaView({
       />
 
       {displayError ? (
-        <div className="shrink-0 border-b border-fail/35 bg-fail/10 px-4 py-1.5 text-xs text-fail">
+        <div role="alert" className="max-h-24 overflow-auto break-words shrink-0 border-b border-fail/35 bg-fail/10 px-4 py-1.5 text-xs text-fail">
           {displayError}
         </div>
       ) : null}
 
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      {isPaused && <p className="paused-line">{session.mode==="learning"?"Learning":"Practice"} paused. Resume to edit your draft.</p>}
+      <div className="coding-panes flex flex-1 min-h-0 overflow-hidden">
         <div className="contents" inert={busy}>
           <ProblemPanel
             data={data}
@@ -295,6 +305,7 @@ export function CodingArenaView({
 
         {/* Center Pane: Onboarding + Pre-Coding Alignment + CodeMirror 6 */}
         <section className="flex flex-1 min-w-0 flex-col bg-[#0d0d10]">
+          <div className="editor-extras">
           {showOnboarding ? (
             <EditorOnboardingBanner
               initialAssistLevel={assistLevel}
@@ -306,6 +317,7 @@ export function CodingArenaView({
             sessionId={session.id}
             readOnly={isCompleted || isPaused}
           />
+          </div>
           <CodeEditor
             value={code}
             onChange={(draftCode) => edit({ draftCode })}
@@ -317,6 +329,7 @@ export function CodingArenaView({
           />
         </section>
 
+        <div className={focus || cheatsheetOpen?"hidden":"contents"}>
         <ExaminerPane
           data={data}
           isDrill={isDrill}
@@ -345,6 +358,7 @@ export function CodingArenaView({
           onJumpToEvidence={handleJumpToEvidence}
         />
 
+        </div>
         <CheatsheetDrawer
           open={cheatsheetOpen}
           onClose={() => setCheatsheetOpen(false)}

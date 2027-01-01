@@ -331,7 +331,12 @@ describe("daily-plan-queue session binding", () => {
     expect(readActivePlanState(storage)?.steps.map((s) => s.id)).toEqual(["ri_skill_a", "card.b"]);
 
     // Launching and completing step 2 -> step 3 -> complete
-    markPlanStepLaunched("ri_skill_a", "sess_plan_2", storage);
+    markPlanStepLaunched("card.b", "skipped", storage);
+    markPlanStepLaunched("ri_skill_a", "stale", storage, "other_session");
+    expect(readActivePlanState(storage)?.activeSessionId).toBeNull();
+    markPlanStepLaunched("ri_skill_a", "sess_plan_2", storage, "sess_plan_1");
+    markPlanStepLaunched("ri_skill_a", "duplicate", storage);
+    expect(readActivePlanState(storage)?.activeSessionId).toBe("sess_plan_2");
     const second = consumePlanStepForSession("sess_plan_2", storage);
     expect(second.isPlanSession).toBe(true);
     expect(second.nextStep?.id).toBe("card.b");

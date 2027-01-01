@@ -58,7 +58,7 @@ export function SubscriptionConnection({ kind, model, onModel }: {
     }
   }
 
-  const action = "rounded-md bg-accent px-3 py-2 text-white disabled:opacity-60";
+  const action = "rounded-md border border-border-strong bg-elevated px-3 py-2 text-fg-primary disabled:opacity-60";
   return (
     <div className="rounded-lg bg-canvas p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">

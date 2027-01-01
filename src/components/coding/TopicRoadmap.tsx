@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { TopicGroupSummary } from "@/core/content/mastery";
 import type { CardRecord } from "@/core/contracts";
@@ -8,6 +8,9 @@ import { formatHot100Topic } from "@/core/hot100";
 import { useLocale } from "@/components/lib/i18n";
 
 interface Props {
+  busy: boolean;
+  closed: string[];
+  setClosed: (keys: string[]) => void;
   groups: TopicGroupSummary[];
   title: string;
   cards: CardRecord[];
@@ -15,14 +18,14 @@ interface Props {
   renderCard: (card: CardRecord) => ReactNode;
 }
 
-export function TopicRoadmap({ groups, title, cards, groupKey, renderCard }: Props) {
+export function TopicRoadmap({ busy, closed, setClosed, groups, title, cards, groupKey, renderCard }: Props) {
   const { locale } = useLocale();
-  const [closed, setClosed] = useState<string[]>([]);
+
   const indexed = Map.groupBy(cards, groupKey);
   const total = groups.reduce((n, g) => n + g.cardCount, 0);
   const mastered = groups.reduce((n, g) => n + g.masteredCount, 0);
   return (
-    <section className="roadmap">
+    <section className="roadmap" inert={busy} aria-busy={busy}>
       <div className="flex justify-between mb-3 text-[13px] text-fg-muted">
         <h2>{title}</h2>
         <span>

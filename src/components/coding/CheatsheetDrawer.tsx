@@ -71,7 +71,7 @@ export function CheatsheetDrawer({
   };
 
   return (
-    <aside className="flex h-full w-80 lg:w-96 shrink-0 flex-col border-l border-border-subtle bg-surface">
+    <aside className="cheat-pane flex h-full w-80 lg:w-96 shrink-0 flex-col border-l border-border-subtle bg-surface">
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-border-subtle px-3">
         <div className="flex items-center gap-2 min-w-0">
           <BookOpen className="h-3.5 w-3.5 text-accent-cyan shrink-0" />

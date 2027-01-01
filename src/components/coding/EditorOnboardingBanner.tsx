@@ -25,7 +25,7 @@ export function EditorOnboardingBanner({
       aria-label="Editor preference onboarding"
       className="shrink-0 border-b border-accent/35 bg-accent/10 px-3 py-2 text-xs text-fg-primary"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Keyboard className="h-3.5 w-3.5 text-accent-hover shrink-0" />
           <span className="font-medium text-fg-primary">
@@ -42,7 +42,7 @@ export function EditorOnboardingBanner({
           onClick={() =>
             onDismiss({ vimEnabled: selectedVim, defaultAssistLevel: selectedAssist })
           }
-          className="rounded p-0.5 text-fg-muted hover:bg-hover hover:text-fg-primary"
+          className="shrink-0 rounded p-0.5 text-fg-muted hover:bg-hover hover:text-fg-primary"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -60,7 +60,7 @@ export function EditorOnboardingBanner({
               onClick={() => setSelectedVim(false)}
               className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
                 !selectedVim
-                  ? "bg-accent text-white"
+                  ? "bg-elevated text-accent-hover"
                   : "text-fg-muted hover:text-fg-primary"
               }`}
             >
@@ -72,7 +72,7 @@ export function EditorOnboardingBanner({
               onClick={() => setSelectedVim(true)}
               className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
                 selectedVim
-                  ? "bg-accent text-white"
+                  ? "bg-elevated text-accent-hover"
                   : "text-fg-muted hover:text-fg-primary"
               }`}
             >
@@ -114,7 +114,7 @@ export function EditorOnboardingBanner({
           onClick={() =>
             onApply({ vimEnabled: selectedVim, defaultAssistLevel: selectedAssist })
           }
-          className="ml-auto rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-bg-hover transition-colors"
+          className="ml-auto rounded-md bg-elevated px-2.5 py-1 text-xs font-semibold text-accent-hover hover:bg-hover transition-colors"
         >
           Save Preference
         </button>

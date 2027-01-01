@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
+import "./practice.css";
 
 export const metadata: Metadata = {
   title: "Bagu — AI Technical Interview Workspace",
