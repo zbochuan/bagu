@@ -6,7 +6,7 @@ title: "Binary Tree Right Side View"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-199", "二叉树", "二叉树的右视图", "binary-tree-right-side-view", "tree", "depth-first-search", "breadth-first-search", "binary-tree"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.tree]
@@ -101,7 +101,7 @@ rubric:
     criteria:
       - "Visit each level from left to right and record its final node. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Binary Tree Right Side View on the second example. Which step ensures correctness?"
+  - "In [3, 1, 5, null, 2], why is 2 visible from the right even though it belongs to the root’s left subtree?"
 hints:
   - tier: intuition
     content: "Visit each level from left to right and record its final node."

@@ -6,7 +6,7 @@ title: "Longest Valid Parentheses"
 domain: algorithms
 difficulty: hard
 tags: ["hot-100", "lc-32", "动态规划", "最长有效括号", "longest-valid-parentheses", "stack", "string", "dynamic-programming", "bracket-sequences"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.dp]
@@ -59,7 +59,7 @@ rubric:
     criteria:
       - "Keep unmatched opening positions above a sentinel marking the last invalid boundary. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Longest Valid Parentheses on the second example. Which step ensures correctness?"
+  - "In )()()), which four characters form the longest valid substring? Explain how your code avoids extending across an unmatched closing parenthesis."
 hints:
   - tier: intuition
     content: "Keep unmatched opening positions above a sentinel marking the last invalid boundary."

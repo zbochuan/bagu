@@ -4,7 +4,7 @@ English | [中文](README.zh.md)
 
 **bagu** is a local-first workspace for AI engineering interview practice. Implement self-attention in NumPy, run it against mask and shape tests, then explain your choices and schedule a review with FSRS.
 
-**v0.1 alpha** includes 128 cards and 4 reference sheets. You can complete a session without a model or API key. The default application uses built-in questions and a static rubric. The [Algorithms tab](http://127.0.0.1:3000/library?tab=algorithms) contains the [LeetCode Hot 100](https://leetcode.cn/studyplan/top-100-liked/). Search by number or English or Chinese title, filter by topic and difficulty, and track local practice passes.
+**v0.1 alpha** includes 129 cards and 4 reference sheets. You can complete a session without a model or API key. The default application uses built-in questions and a static rubric. The [Algorithms tab](http://127.0.0.1:3000/library?tab=algorithms) contains the [LeetCode Hot 100](https://leetcode.cn/studyplan/top-100-liked/). Search by number or English or Chinese title, filter by topic and difficulty, and track local practice passes.
 
 ## Quick start
 
@@ -44,7 +44,7 @@ Hints and follow-ups appear as text arrives. **Cancel** keeps the saved draft. *
 
 | Stage | Product scope |
 | :--- | :--- |
-| v0.1 alpha | 6 AI coding cards, 100 algorithms, 6 theory questions, 4 rapid syntax drills, and a 12-lesson 2-hour Python syntax course. Includes a daily queue, local testing, draft recovery, manual review and FSRS. |
+| v0.1 alpha | 6 AI coding cards, 100 algorithms, 6 theory questions, 5 rapid syntax drills, and a 12-lesson 2-hour Python syntax course. Includes a daily queue, local testing, draft recovery, manual review and FSRS. |
 | v0.1.x | Four-item navigation (Today, Library, Review and Settings), a daily plan sized to the minutes available without an interview date, and interface baseline fixes. See [ADR-0010](doc/ADR/0010-desktop-english-first-and-goal-oriented-navigation.md). |
 | v0.2 | Automatic Syntax Drill suggestions, cross-card skill profiles and Mock Interview Mode. |
 | v0.3 | AI-assisted Intake with review before publication, skill radar, activity heatmap and workload forecasts. |

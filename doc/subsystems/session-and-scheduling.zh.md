@@ -116,6 +116,12 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 10. **统一 Vim 默认关闭**：`AppSettingsRecordSchema`、`createDefaultSettings()`、Drizzle `appSettings` 与 SQLite 建表语句（`client.ts`）均将 `vimEnabled` 默认值统一为 `false`，保证首次进入编辑器默认为 Standard 键位，同时保留用户显式开启的设置。
 11. **无需面试日期的每日计划排程规则**：`buildDailyPlan()`（`src/core/scheduling/daily-plan.ts`）在跳过暂缓/换题的到期复习时占位其 `card.id`，防止其在薄弱点或新题池中重复出现；对所有候选均执行预算校验（仅在无任何候选能装下时回退首个超预算任务）；并使用 `passedCardIds()`、`completedPracticeCardIds()` 与整卡 `reviewedCardIds()` 的并集排除已评级的理论八股题卡，同时保持 `hotPassed` 仅统计 AC。 计划入口与连续下一题通过 `reuseDraft` 在事务内按题目、模式、复习项和父会话选择最近草稿，恢复已保存的快照。显式重新开始会保留旧草稿。返回今日时，`/api/command-center` 依据重复的 `resume` 参数按原顺序匹配当前仍符合条件的任务，跳过暂缓或失效项，不自动补入新题。`resumeSession` 仅在对应练习、模式和复习目标仍匹配时优先恢复原计划草稿。通过测试后尚未完成复盘，或另开同题单练并评分时，`plan-drafts.ts` 仍保留原计划中未完成的步骤。未评分的到期题继续计入待复习数，下一题操作会跳过当前项。
 
+编程练习进入复盘或揭晓答案前，创建会话和查询详情的响应都隐藏参考解法、详细评分项、静态提示和后续追问。Python 课程还会隐藏语法速查。学习者仍可向考官主动索取提示。这些变化仅影响快照的展示，保留已存代码和历史快照。
+
+短练推荐仅选择匹配技能且时长不超过 3 分钟的 `syntax_drill`。多技能微操题进行专项复习时保留原题意和时长，只评选中的技能。
+
+编程专项检查的会话接口在复盘时才给出评分标准。大题上的短检查以原题作为上下文，只要求练习目标步骤。独立作答时，测例预览保留隐藏用例的编号用于归组结果，隐藏其输入和期望值。课程发送 `reuseDraft: "independent"`，只恢复尚未揭晓的编码中草稿，包括从编码阶段暂停的草稿。原有 `reuseDraft: true` 调用仍可跨阶段恢复会话。
+
 ## 4. 可编译调用示例
 
 ```ts check

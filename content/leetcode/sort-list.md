@@ -6,7 +6,7 @@ title: "Sort List"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-148", "链表", "排序链表", "sort-list", "linked-list", "two-pointers", "divide-and-conquer", "sorting", "merge-sort"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.linked_list]
@@ -109,7 +109,7 @@ rubric:
     criteria:
       - "Split at the midpoint and merge two recursively sorted halves. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Sort List on the second example. Which step ensures correctness?"
+  - "For 3 → 1 → -1 → 2, explain how your approach preserves all four nodes and bounds the total work as the list grows."
 hints:
   - tier: intuition
     content: "Split at the midpoint and merge two recursively sorted halves."

@@ -6,7 +6,7 @@ title: "Copy List with Random Pointer"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-138", "链表", "随机链表的复制", "copy-list-with-random-pointer", "hash-table", "linked-list"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.linked_list]
@@ -98,7 +98,7 @@ rubric:
     criteria:
       - "Allocate all copies before connecting the random edges. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Copy List with Random Pointer on the second example. Which step ensures correctness?"
+  - "Suppose two nodes point to each other through random links. How do you verify that following a copied link can never reach an original node?"
 hints:
   - tier: intuition
     content: "Allocate all copies before connecting the random edges."

@@ -6,7 +6,7 @@ title: "Letter Combinations of a Phone Number"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-17", "回溯", "电话号码的字母组合", "letter-combinations-of-a-phone-number", "hash-table", "string", "backtracking"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.backtracking]
@@ -52,7 +52,7 @@ rubric:
     criteria:
       - "Extend every existing prefix with each letter of the next key. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Letter Combinations of a Phone Number on the second example. Which step ensures correctness?"
+  - "For digits 23 there are nine combinations. How does replacing 3 with 7 change the count, and why does each prefix contribute the same number of results?"
 hints:
   - tier: intuition
     content: "Extend every existing prefix with each letter of the next key."

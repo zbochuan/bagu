@@ -57,6 +57,10 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
 6. **2-Hour Python 3.12 Syntax Review Course**: `content/syntax-drills/pycourse-01-*.md` through `pycourse-12-*.md` (12 runnable `syntax_drill` cards, `domain: python_basics`, 10m each = 120m total) pair with `content/cheatsheets/python-syntax-crash-course.md`. `resolveCardTopicGroup` in `src/core/content/mastery.ts` groups `lesson-01`..`lesson-12` into 4 ordered 30-minute roadmap modules (`Part 1`–`Part 4`).
 7. **Independent practice.** Completed sessions qualify as studied. The internal `mastered` badge requires a completed full Practice run with live passing test evidence, no hints, lookup, solution exposure, L1 or Again rating. Scheduling intervals alone never imply a pass. Weaknesses with a task key apply to that task only. Priority remains `weakness > draft > due > mastered > studied > unpracticed`.
 
+The 129 seed cards include 12 Python lessons and five separate short drills. Each lesson keeps its worked syntax examples above `## Task`. The task includes the function contract and a concrete input and output so Practice can stand alone. Lesson 04 and Two Sum rehearse the same search. The separate `drill.python_count_pairs` exercise asks for the number of distinct index pairs and checks repeated values, signs, and empty input. Its rubric separates valid pairs from tracking frequencies.
+
+Two Sum now also checks `python.dicts_lookup`. Lessons 09, 11 and 12 assess ordering groups, selecting a value with a heap, and computing tree depth separately from their other skills. Existing installations flag the four changed skill mappings for compatibility review under [ADR-0008](../ADR/0008-content-revisions-and-index-sync.md). Prior attempts retain their original snapshots.
+
 ## 4. Verified Usage Example
 
 ```ts check

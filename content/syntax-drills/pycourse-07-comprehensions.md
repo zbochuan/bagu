@@ -6,7 +6,7 @@ title: "07 · Comprehensions & Generator Expressions"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-07]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -18,14 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def transform_scores(scores, threshold):
-      """Keep scores >= threshold, square them, and summarize using comprehensions.
-
-      Return a dict:
-      - "squares": list of x * x for x in scores where x >= threshold
-      - "square_map": dict mapping each kept str(x) -> x * x
-      - "total": sum of the kept squares
-      - "has_zero": True if any kept score equals 0
-      """
       raise NotImplementedError
 solution_code: |
   def transform_scores(scores, threshold):
@@ -111,4 +103,6 @@ all_pos = all(x > 0 for x in kept)         # short-circuits on first False
 
 ## Task
 
-Implement `transform_scores(scores, threshold)` returning `squares`, `square_map` (stringified key `str(x)` → `x * x` for JSON compatibility), `total`, and `has_zero` for all values `x >= threshold`.
+Implement `transform_scores(scores, threshold)`. Keep scores at least `threshold`. Return a dictionary with `squares` in input order, `square_map` mapping each retained score as a string to its square, `total` as the sum of the squares including duplicates, and `has_zero` indicating whether zero was retained.
+
+**Example** `([-1, 2, 2], 0)` → `{"squares": [4, 4], "square_map": {"2": 4}, "total": 8, "has_zero": False}`.

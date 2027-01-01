@@ -105,7 +105,7 @@
 | `content/ai-coding` | `6` | NumPy/PyTorch 核心算子手撕题（自注意力、KV-Cache、RoPE、LayerNorm、Softmax、交叉熵） |
 | `content/leetcode` | `100` | 力扣热题 100 全量算法题，含本地 Python 用例、结构适配器与参考解法 |
 | `content/bagu` | `6` | 带多维版本化评分标准的 AI 系统与大模型深度理论题 |
-| `content/syntax-drills` | `16` | 短时高频 Python/NumPy 语法微操（4 道速练 + 12 节 2 小时 Python 语法课程） |
+| `content/syntax-drills` | `17` | 短时高频 Python/NumPy 语法微操（5 道速练 + 12 节 2 小时 Python 语法课程） |
 | `content/cheatsheets` | `4` | 打开时自动记入会内观测事件的速查参考表 |
 
 ## 6. 仓库脚本目录

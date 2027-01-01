@@ -6,7 +6,7 @@ title: "Longest Consecutive Sequence"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-128", "哈希", "最长连续序列", "longest-consecutive-sequence", "union-find", "array", "hash-table"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.hash]
@@ -57,7 +57,7 @@ rubric:
     criteria:
       - "Start a walk only if the previous integer is missing. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Longest Consecutive Sequence on the second example. Which step ensures correctness?"
+  - "In [9, 4, 2, 3, 3], why does the second 3 leave the length unchanged? How would you avoid scanning a long run repeatedly?"
 hints:
   - tier: intuition
     content: "Start a walk only if the previous integer is missing."

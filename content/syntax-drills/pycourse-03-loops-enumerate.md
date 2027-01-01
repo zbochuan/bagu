@@ -6,7 +6,7 @@ title: "03 · Loops, range, enumerate & zip"
 domain: python_basics
 difficulty: easy
 tags: [python-course, python-syntax, lesson-03]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -18,7 +18,6 @@ cheatsheet_refs:
   - cheatsheets/python-syntax-crash-course.md
 starter_code: |
   def matching_positions(left, right):
-      """Return indices i where left[i] == right[i] across the overlapping prefix."""
       raise NotImplementedError
 solution_code: |
   def matching_positions(left, right):
@@ -95,4 +94,6 @@ for i, (a, b) in enumerate(zip(left, right)):
 
 ## Task
 
-Implement `matching_positions(left, right)` returning a list of all indices `i` where `left[i] == right[i]` within the shorter list's length.
+Implement `matching_positions(left, right)`. Return the zero-based positions where the two lists agree, in increasing order. Ignore positions past the end of the shorter list.
+
+**Example** `([4, 8, 2], [4, 0])` → `[0]`.

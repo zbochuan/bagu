@@ -1,4 +1,5 @@
 import { RunnerResultSchema, type CardSnapshotRecord, type SessionRecord } from "@/core/contracts";
+import { independentCodingPrompt } from "@/core/content/practice-scaffolding";
 import { canRevealReferenceAnswer, canRevealSolution } from "@/core/session";
 import type {
   CommandCenterData as AppCommandCenterData,
@@ -12,6 +13,7 @@ import type {
   FsrsRating,
   ObservationRecord,
   PrivacyPolicy,
+  ReviewItem,
   RunnerResult,
 } from "@/core/contracts";
 import type {
@@ -126,7 +128,22 @@ function extractLatestRunWithId(observations: ObservationRecord[]): {
   return { result: null, observationId: null };
 }
 
-export function sessionSnapshot(session: SessionRecord, snapshot: CardSnapshotRecord) {
+type SessionVisibility = Pick<SessionRecord, "mode" | "stage" | "pausedFromStage" | "endReason">;
+
+export function sessionReviewItem(
+  session: SessionVisibility,
+  snapshot: CardSnapshotRecord,
+  item: ReviewItem | null,
+) {
+  if (!item || item.targetType !== "skill_task" || snapshot.payload.type === "bagu" ||
+    canRevealSolution(session.mode, session.stage, session.endReason)) return item;
+  return { ...item, successCondition: "Review the criteria after the attempt." };
+}
+
+export function sessionSnapshot(
+  session: SessionVisibility,
+  snapshot: CardSnapshotRecord,
+) {
   const revealCode = canRevealSolution(session.mode, session.stage, session.endReason);
   const revealRef = canRevealReferenceAnswer(
     snapshot.payload.type,
@@ -137,7 +154,21 @@ export function sessionSnapshot(session: SessionRecord, snapshot: CardSnapshotRe
   );
   if (revealCode && revealRef) return snapshot;
   const payload = { ...snapshot.payload };
-  if (!revealCode) payload.solution_code = "";
+  if (!revealCode) {
+    payload.solution_code = "";
+    if (payload.type !== "bagu") {
+      payload.prompt_markdown = independentCodingPrompt(payload);
+      payload.rubric = [];
+      payload.hints = [];
+      payload.follow_up_prompts = [];
+      // Keep identifiers for matching runner verdicts to hidden cases, without
+      // publishing their inputs, expected values or diagnostic metadata.
+      payload.fixtures = payload.fixtures.map(fixture => fixture.is_hidden ? {
+        id: fixture.id, name: "Hidden edge case", is_hidden: true, args: [], kwargs: {},
+        comparator_id: "exact_equal", comparator_config: {}, requires_torch: false,
+      } : fixture);
+    }
+  }
   if (!revealRef) delete payload.reference_answer;
   return { ...snapshot, payload };
 }
@@ -190,7 +221,7 @@ export function adaptSessionDetail(
     session: data.session,
     card: data.card,
     snapshot: sessionSnapshot(data.session, data.snapshot),
-    reviewItem: data.reviewItem,
+    reviewItem: sessionReviewItem(data.session, data.snapshot, data.reviewItem),
     fsrsState: data.fsrsState,
     fsrsPreview,
     completionSummary: data.session.stage === "COMPLETED" ? {

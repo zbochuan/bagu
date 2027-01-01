@@ -6,7 +6,7 @@ title: "Binary Tree Level Order Traversal"
 domain: algorithms
 difficulty: medium
 tags: ["hot-100", "lc-102", "二叉树", "二叉树的层序遍历", "binary-tree-level-order-traversal", "tree", "breadth-first-search", "binary-tree"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.tree]
@@ -101,7 +101,7 @@ rubric:
     criteria:
       - "Collect all children of the current frontier for the next row. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Binary Tree Level Order Traversal on the second example. Which step ensures correctness?"
+  - "In [3, 1, 5, null, 2], how does your code keep 2 out of the level containing 1 and 5?"
 hints:
   - tier: intuition
     content: "Collect all children of the current frontier for the next row."

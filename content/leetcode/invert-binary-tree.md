@@ -6,7 +6,7 @@ title: "Invert Binary Tree"
 domain: algorithms
 difficulty: easy
 tags: ["hot-100", "lc-226", "二叉树", "翻转二叉树", "invert-binary-tree", "tree", "depth-first-search", "breadth-first-search", "binary-tree"]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids: [algo.tree]
@@ -120,7 +120,7 @@ rubric:
     criteria:
       - "Solve both subtrees before attaching them on opposite sides. Explain why your approach works and bound its time and space."
 follow_up_prompts:
-  - "Trace Invert Binary Tree on the second example. Which step ensures correctness?"
+  - "Trace where 2 moves when you invert [3, 1, 5, null, 2]. Why should a second inversion restore the original structure?"
 hints:
   - tier: intuition
     content: "Solve both subtrees before attaching them on opposite sides."
