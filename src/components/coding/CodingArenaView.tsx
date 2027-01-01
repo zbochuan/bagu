@@ -302,7 +302,14 @@ export function CodingArenaView({
               }))
             }
             leftTab={leftTab}
-            setLeftTab={setLeftTab}
+            setLeftTab={async tab => {
+              // Reading the reference in Learning keeps the editor open, but it
+              // changes whether a future variation can count as unseen.
+              if (tab === "solution" && isLearning && !isCompleted && !session.solutionExposed) {
+                if (!await command("observe", { eventType: "solution_reveal" })) return;
+              }
+              setLeftTab(tab);
+            }}
             onReveal={() =>
               isLearning ? void handleGiveUp() : setGiveUpModalOpen(true)
             }
@@ -381,7 +388,7 @@ export function CodingArenaView({
           cheatsheets={data.cheatsheets}
           referencedIds={snapshot.payload.cheatsheet_refs}
           assistLevel={assistLevel}
-          onLookup={(id, title) => void handleCheatsheetLookup(id, title)}
+          onLookup={(id, title) => { if (!isCompleted) void handleCheatsheetLookup(id, title); }}
         />
       </div>
 

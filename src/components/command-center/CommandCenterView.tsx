@@ -351,19 +351,23 @@ function Progress({ data }: { data: CommandCenterData }) {
   });
   const count = days.reduce((sum, d) => sum + d.count, 0);
   const max = Math.max(1, ...days.map((d) => d.seconds));
+  const summary = (sessions: number, seconds: number) => {
+    const time = seconds > 0 && seconds < 60 ? "<1" : Math.round(seconds / 60);
+    return zh ? `${sessions} 次练习 · ${time} 分钟` :
+      `${sessions} ${sessions === 1 ? "session" : "sessions"} · ${time} min`;
+  };
   return (
     <aside className="progress-panel">
       <h2>{zh ? "近七天" : "Last 7 days"}</h2>
       <p className="mt-2">
-        {count} {zh ? "次练习" : count === 1 ? "session" : "sessions"} ·{" "}
-        {Math.round(days.reduce((sum, d) => sum + d.seconds, 0) / 60)} min
+        {summary(count, days.reduce((sum, d) => sum + d.seconds, 0))}
       </p>
       <div className="week">
         {days.map(({ day, count, seconds }) => (
           <div
             key={day.toDateString()}
             title={
-              day.toLocaleDateString() + " · " + count + " sessions · " + Math.round(seconds / 60) + " min"
+              day.toLocaleDateString(zh ? "zh-CN" : "en-US") + " · " + summary(count, seconds)
             }
           >
             <div>
@@ -373,7 +377,7 @@ function Progress({ data }: { data: CommandCenterData }) {
           </div>
         ))}
       </div>
-      <h2>{zh ? "学习进度" : "Your tracks"}</h2>
+      <h2>{zh ? "独立通过" : "Independent passes"}</h2>
       {data.tracks.map((track) => (
         <Link key={track.tab} href={"/library?tab=" + track.tab}>
           <span className="flex justify-between gap-2">
@@ -384,10 +388,10 @@ function Progress({ data }: { data: CommandCenterData }) {
         </Link>
       ))}
       <Link href="/review#due">
-        {data.stats.dueCount} {zh ? "项待复习" : "reviews due"}
+        {data.stats.dueCount} {zh ? "项待复习" : data.stats.dueCount === 1 ? "review due" : "reviews due"}
       </Link>
       <Link href="/review#weaknesses">
-        {data.stats.activeWeaknesses} {zh ? "项薄弱点" : "weak spots"}
+        {data.stats.activeWeaknesses} {zh ? "项薄弱点" : data.stats.activeWeaknesses === 1 ? "weak spot" : "weak spots"}
       </Link>
     </aside>
   );

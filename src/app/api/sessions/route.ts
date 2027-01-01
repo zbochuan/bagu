@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 
 const StartSessionBodySchema = z.object({
   reuseDraft: z.union([z.boolean(), z.literal("independent")]).optional(),
+  excludedDraftId: z.string().min(1).optional(),
   cardId: SafeIdentifierSchema,
   reviewItemId: z.string().min(1).nullable().optional(),
   parentSessionId: z.string().min(1).nullable().optional(),

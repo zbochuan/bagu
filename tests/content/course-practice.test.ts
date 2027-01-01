@@ -90,6 +90,42 @@ describe("Guided lessons and independent practice", () => {
       dbHandle.close();
     }
   });
+
+  it("resumes only an unaided draft with the requested practice settings", async () => {
+    const { app, clock, repos, wholeCardItem } = await setupHarness();
+    const card = {
+      cardId: wholeCardItem.cardId, mode: "practice", assistLevel: "L2", strictness: "standard",
+    } as const;
+    const clean = await app.startSession(card);
+    const resume = () => app.startSession({ ...card, reuseDraft: "independent" });
+    for (const eventType of ["hint_request", "syntax_lookup"] as const) {
+      clock.advanceMinutes(1);
+      const { session } = await app.startSession(card);
+      await app.recordObservation({ sessionId: session.id, eventType });
+      if (eventType === "syntax_lookup") await repos.observations.softDeleteBySession(session.id);
+      expect((await resume()).session.id).toBe(clean.session.id);
+    }
+
+    clock.advanceMinutes(1);
+    const guided = await app.startSession({ ...card, assistLevel: "L1" });
+    expect((await resume()).session.id).toBe(clean.session.id);
+    await app.checkpointDraft({ sessionId: guided.session.id, assistLevel: "L2" });
+    expect((await resume()).session.id).toBe(clean.session.id);
+    clock.advanceMinutes(1);
+    await app.startSession({ ...card, assistLevel: "L3" });
+    await app.startSession({ ...card, parentSessionId: clean.session.id });
+    clock.advanceMinutes(1);
+    const pressure = await app.startSession({ ...card, strictness: "pressure" });
+    expect((await resume()).session.id).toBe(clean.session.id);
+    expect((await app.startSession({ ...card, reuseDraft: true })).session.id).toBe(pressure.session.id);
+
+    await app.recordObservation({ sessionId: clean.session.id, eventType: "hint_request" });
+    const previous = await app.listActiveDrafts();
+    const fresh = await resume();
+    expect(previous.some(draft => draft.id === fresh.session.id)).toBe(false);
+    expect(fresh.session).toMatchObject(card);
+  });
+
   it("retains each lesson's task, examples and interface while hiding the worked steps", async () => {
     const cards = await createRepositoryBundle(handle.db).cards.list();
     const lessons = cards.filter(card => card.domain === "python_basics");

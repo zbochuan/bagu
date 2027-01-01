@@ -34,6 +34,7 @@ import type { DailyPlanResult, DueQueueEntry } from "@/core/scheduling";
 
 export interface StartSessionInput {
   reuseDraft?: boolean | "independent";
+  excludedDraftId?: string;
   cardId: string;
   reviewItemId?: string | null;
   parentSessionId?: string | null;

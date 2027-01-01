@@ -3,6 +3,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { PracticeNavigation } from "@/components/lib/practice-navigation";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -130,6 +132,8 @@ export function DebriefPanel({
   const { assistantStatus: contextAssistantStatus } = usePrivacyPolicy();
   const assistantStatus = assistantStatusProp ?? contextAssistantStatus;
   const root = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const guard = React.useContext(PracticeNavigation);
   const aiOnline = assistantStatus.mode === "online";
   const { locale, t } = useLocale();
   const [selectedRating, setSelectedRating] = useState<FsrsRating | null>(userFinalRating);
@@ -342,6 +346,11 @@ export function DebriefPanel({
             {!aiOnline ? (
               <Link
                 href="/settings"
+                onNavigate={async event => {
+                  if (!guard?.current) return;
+                  event.preventDefault();
+                  if (await guard.current()) router.push("/settings");
+                }}
                 className="text-xs font-medium text-accent-cyan hover:underline whitespace-nowrap"
               >
                 Configure model →
@@ -350,10 +359,7 @@ export function DebriefPanel({
             <button
               type="button"
               disabled={evaluating}
-              onClick={() => {
-                setShowManualOverrides(true);
-                onEvaluate(true);
-              }}
+              onClick={() => { setShowManualOverrides(true); onEvaluate(true); }}
               className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
             >
               {t("debrief.staticRubric")}
@@ -427,13 +433,8 @@ export function DebriefPanel({
         showManualOverrides={reviewReady && showManualOverrides}
         isCompleted={isCompleted || !reviewReady}
         onToggleManualOverrides={() => setShowManualOverrides((v) => !v)}
-        onClearSuggestions={() => {
-          setPrefillsCleared(true);
-          setEdits({});
-        }}
-        onEditCriterion={(criterionId, next) =>
-          setEdits((prev) => ({ ...prev, [criterionId]: next }))
-        }
+        onClearSuggestions={() => setPrefillsCleared(true)}
+        onEditCriterion={(id, next) => setEdits(prev => ({ ...prev, [id]: next }))}
         onJumpToEvidence={onJumpToEvidence}
       />
 

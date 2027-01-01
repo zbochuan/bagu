@@ -143,3 +143,56 @@ test("a solved drill restores tests and locks run controls during debrief", asyn
   const third = (await ratings.nth(2).boundingBox())!;
   expect(third.y).toBeGreaterThan(first.y);
 });
+
+async function runTwoSum(page: Page) {
+  // Exercise offline grading even when a preceding provider journey was interrupted.
+  const csrf = await page.request.get("/api/csrf");
+  const saved = await page.request.post("/api/settings", {
+    headers: { "x-bagu-csrf": (await csrf.json()).csrfToken, origin: new URL(csrf.url()).origin },
+    data: { activeProviderId: null, privacyPolicy: "local_only" },
+  });
+  expect(saved.ok()).toBeTruthy();
+  await launch(page, "algo.two_sum");
+  const markdown = readFileSync("content/leetcode/two-sum.md", "utf8");
+  const solution: string = parse(markdown.split("---")[1]!).solution_code;
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(solution);
+  await button(page, "Run Code").click();
+  await expect(page.getByText("3/3 passed")).toBeVisible();
+  await button(page, "Debrief").click();
+  return editor;
+}
+
+test("model setup waits for the latest edit and a failed save keeps the editor open", async ({ page }) => {
+  const editor = await runTwoSum(page);
+  const sessionId = page.url().split("/").at(-1)!;
+  const configure = page.getByRole("link", { name: /Configure model/ });
+  await page.route("**/checkpoint", route => route.fulfill({ status: 503, json: {} }));
+  await editor.focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText("# latest follow-up edit");
+  await configure.click();
+  await expect(page.getByText(/Draft not saved/)).toBeVisible();
+  await expect(editor).toContainText("latest follow-up edit");
+  await page.unroute("**/checkpoint");
+  await configure.click();
+  await expect(page).toHaveURL(/\/settings$/);
+  const response = await page.request.get("/api/sessions/" + sessionId);
+  expect((await response.json()).session.draftCode).toBe("# latest follow-up edit");
+});
+
+test("clearing a correctness suggestion keeps a manual reasoning grade and note", async ({ page }) => {
+  await runTwoSum(page);
+  await button(page, "Offline / Static Rubric").click();
+  const clear = button(page, "Clear 1 suggested");
+  await expect(clear).toBeVisible();
+  await page.getByRole("button", { name: /^partial$/i }).nth(1).click();
+  const note = page.getByPlaceholder(/Optional note/).nth(1);
+  await note.fill("Need a tighter complexity bound");
+  await clear.click();
+  await expect(clear).toBeHidden();
+  await expect(note).toHaveValue("Need a tighter complexity bound");
+  await expect(page.getByText("PARTIAL", { exact: true }).first()).toBeVisible();
+});

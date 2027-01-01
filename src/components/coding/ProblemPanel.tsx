@@ -67,6 +67,7 @@ export function ProblemPanel({
           <button
             key={id}
             type="button"
+            disabled={isPaused && id === "solution" && !session.solutionExposed}
             onClick={() => setLeftTab(id)}
             className={`flex items-center gap-1 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
               leftTab === id

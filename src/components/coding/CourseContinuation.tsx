@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SessionRecord } from "@/core/contracts";
 import { apiPost } from "@/components/lib/api-client";
+import { readActivePlanState } from "@/components/lib/daily-plan-queue";
 import { useLocale } from "@/components/lib/i18n";
 import { rememberOrigin, useOrigin } from "@/components/lib/practice-origin";
 import { cardTypeRoute } from "@/components/lib/ui-types";
@@ -32,6 +33,7 @@ export function CourseContinuation({ session }: { session: SessionRecord }) {
         assistLevel: session.assistLevel === "L3" ? "L3" : "L2",
         strictness: session.strictness,
         reuseDraft: "independent",
+        excludedDraftId: readActivePlanState()?.activeSessionId || undefined,
       });
       rememberOrigin(next.session.id, origin);
       router.push(cardTypeRoute(lesson ? "leetcode" : "syntax_drill", next.session.id));

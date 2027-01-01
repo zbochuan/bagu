@@ -61,6 +61,18 @@ test("lesson 04 → existing Two Sum practice draft → runnable three-minute va
   // A more recent revealed draft must never replace an independent attempt.
   const revealed = await post(page, "", { cardId: "algo.two_sum", mode: "practice" });
   await post(page, "/" + revealed.session.id + "/give-up", { expectedVersion: revealed.session.version });
+  // The most recent clean draft already belongs to Today. The handoff should
+  // keep it bound and reuse the older independent work instead.
+  const bound = await post(page, "", { cardId: "algo.two_sum", mode: "practice", assistLevel: "L2" });
+  const queueKey = "bagu.daily_plan.active_queue.v2";
+  await page.evaluate(({ key, id }) => {
+    localStorage.setItem(key, JSON.stringify({
+      day: new Date().toDateString(), completed: [],
+      activeSessionId: id, activeStepId: "algo.two_sum", lastConsumedSessionId: null,
+      steps: [{ id: "algo.two_sum", cardId: "algo.two_sum", cardType: "leetcode",
+        cardTitle: "Two Sum", estimatedMinutes: 12 }],
+    }));
+  }, { key: queueKey, id: bound.session.id });
 
   const row = page.locator('[id="question-pycourse.04_dicts_lookup"]');
   const lesson = await launch(page, row.getByRole("button", { name: "Start", exact: true }));
@@ -83,6 +95,8 @@ test("lesson 04 → existing Two Sum practice draft → runnable three-minute va
   await page.getByRole("button", { name: "Rubric", exact: true }).click();
   await expect(page.getByText(/Detailed criteria appear in the debrief/)).toBeVisible();
   await complete(page, practice.session.id, "leetcode/two-sum");
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).activeSessionId, queueKey))
+    .toBe(bound.session.id);
 
   const variation = await launch(page, page.getByRole("button", { name: /Try a variation · Count pairs/ }));
   expect(variation.session).toMatchObject({ cardId: "drill.python_count_pairs", mode: "practice", assistLevel: "L2" });
@@ -105,4 +119,21 @@ test("Python Practice keeps the task and example across reload, deferring worked
   await expect(page.locator(".problem-pane")).toContainText("Example");
   await expect(page.locator(".problem-pane")).not.toContainText("Syntax Quick Reference");
   await expect(page.locator(".problem-pane")).not.toContainText("bisect_left");
+});
+
+test("viewing a worked solution in Learning records exposure without ending coding", async ({ page }) => {
+  await page.goto("/library");
+  const { session } = await post(page, "", { cardId: "algo.two_sum", mode: "learning" });
+  await page.goto("/coding/" + session.id);
+  const editor = page.locator(".cm-content").first();
+  await editor.focus();
+  await page.keyboard.insertText("# independent notes");
+  await page.getByRole("button", { name: "Solution", exact: true }).click();
+  await expect(page.getByText(/Reference Solution/)).toBeVisible();
+  await page.getByRole("button", { name: "Problem", exact: true }).click();
+  await page.getByRole("button", { name: "Solution", exact: true }).click();
+  const detail = await (await page.request.get("/api/sessions/" + session.id)).json() as SessionDetailData;
+  expect(detail.session).toMatchObject({ stage: "CODING", solutionExposed: true });
+  expect(detail.session.draftCode).toContain("# independent notes");
+  expect(detail.observations.filter(o => o.eventType === "solution_reveal")).toHaveLength(1);
 });

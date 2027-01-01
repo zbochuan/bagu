@@ -472,7 +472,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
         cheatsheets={data.cheatsheets}
         referencedIds={snapshot.payload.cheatsheet_refs}
         assistLevel={isLearning ? "L1" : session.assistLevel}
-        onLookup={(id, title) => void handleCheatsheetLookup(id, title)}
+        onLookup={(id, title) => { if (!isCompleted) void handleCheatsheetLookup(id, title); }}
       />
     </div>
   );
