@@ -4,10 +4,13 @@ import { buildDailyPlan, type DueQueueEntry } from "@/core/scheduling";
 import { TsFsrsAdapter } from "@/infrastructure/fsrs";
 import {
   consumePlanStepForSession,
+  clearPlan,
   markPlanStepLaunched,
   readActivePlanState,
   readDeferred, saveDeferred,
   saveActivePlanSession,
+  savePlanBudget,
+  updateRemainingPlan,
   type StorageLike,
 } from "@/components/lib/daily-plan-queue";
 import { setupHarness } from "./harness";
@@ -97,6 +100,26 @@ describe("buildDailyPlan (ADR-0010 §2.4)", () => {
   const drill1 = makeCard("drill.mask", "syntax_drill", 3, ["attention.mask"]);
   const drill2 = makeCard("drill.heap", "syntax_drill", 3, ["algo.heap"]);
   const allCards = [ai1, lc1, bagu1, drill1, drill2];
+
+  it("rehydrates only eligible remaining tasks in saved order, including swapped rows", () => {
+    const review = makeDue("ri_ai", ai1, "2026-12-20T00:00:00.000Z");
+    const input = {
+      cards: allCards,
+      dueQueue: [review],
+      weaknesses: [],
+      budgetMinutes: 15,
+    };
+    expect(buildDailyPlan(input).tasks.map(t => t.id)).toEqual(["ri_ai"]);
+    const plan = buildDailyPlan({
+      ...input,
+      resumeIds: [drill2.id, lc1.id, "missing", drill1.id, "ri_ai", lc1.id, bagu1.id],
+      passedIds: [bagu1.id],
+      deferredIds: [drill1.id, "ri_ai"],
+    });
+    expect(plan.tasks.map(t => t.id)).toEqual([drill2.id, lc1.id]);
+    expect(plan.totalEstimatedMinutes).toBe(13);
+    expect(buildDailyPlan({ ...input, resumeIds: ["removed"] }).tasks).toEqual([]);
+  });
 
   it("prioritizes due items, then confirmed weaknesses, then interleaved new cards within budget", () => {
     const dueEntry = makeDue("ri_lc1", lc1, "2026-12-28T00:00:00.000Z");
@@ -304,6 +327,42 @@ describe("daily-plan-queue session binding", () => {
   const taskSkill = { id: "ri_skill_a", card: cardA, reviewItemId: "ri_skill_a", reason: "due" as const, estimatedMinutes: 3 };
   const taskB = { id: "card.b", card: makeCard("card.b", "bagu", 8), reason: "new" as const, estimatedMinutes: 8 };
 
+  it("tracks only plan work through a return to Today, a swap, and a new budget", () => {
+    const storage = createMemoryStorage();
+    saveActivePlanSession([taskWhole, taskSkill, taskB], taskWhole.id, "first", storage);
+    consumePlanStepForSession("first", storage);
+    consumePlanStepForSession("first", storage);
+    saveActivePlanSession([taskSkill, taskB], taskSkill.id, "second", storage);
+    expect(readActivePlanState(storage)?.completed).toEqual([{ id: taskWhole.id, estimatedMinutes: 10 }]);
+    updateRemainingPlan([taskB], storage);
+    expect(readActivePlanState(storage)?.activeSessionId).toBeNull();
+    expect(consumePlanStepForSession("second", storage).isPlanSession).toBe(false);
+    expect(readActivePlanState(storage)?.steps.map(t => t.id)).toEqual([taskB.id]);
+    savePlanBudget(60, storage);
+    expect(readActivePlanState(storage)).toBeNull();
+    saveActivePlanSession([taskB], taskB.id, "third", storage);
+    expect(readActivePlanState(storage)?.completed).toEqual([]);
+    consumePlanStepForSession("third", storage);
+    clearPlan(storage);
+    expect(readActivePlanState(storage)).toBeNull();
+  });
+
+  it("ignores expired, invalid, undated and empty queues without inventing a completion", () => {
+    const storage = createMemoryStorage();
+    saveActivePlanSession([taskB], taskB.id, "draft", storage);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    expect(readActivePlanState(storage, tomorrow)).toBeNull();
+    const state = readActivePlanState(storage)!;
+    for (const entry of [{ ...state, day: undefined }, { ...state, steps: [null] }]) {
+      storage.setItem("bagu.daily_plan.active_queue.v2", JSON.stringify(entry));
+      expect(readActivePlanState(storage)).toBeNull();
+    }
+    saveActivePlanSession([taskB], taskB.id, "draft", storage);
+    updateRemainingPlan([], storage);
+    expect(readActivePlanState(storage)).toBeNull();
+  });
+
   it("leaves the queue untouched for unrelated History views and consumes only the matching step ID", () => {
     const storage = createMemoryStorage();
     saveActivePlanSession([taskWhole, taskSkill, taskB], "ri_whole_a", "sess_plan_1", storage);
@@ -362,6 +421,12 @@ describe("plan entry and day boundaries", () => {
     await app.startSession({cardId,mode:"practice",reviewItemId:null});
     const plan = (await app.getCommandCenter({budgetMinutes:60})).dailyPlan;
     expect(plan.tasks.find(t=>t.card.id===cardId)?.draftId).toBe(newest.session.id);
+    const queued = await app.getCommandCenter({
+      budgetMinutes: 60,
+      resumeIds: [plan.tasks.find(t => t.card.id === cardId)!.id],
+      resumeSessionId: original.session.id,
+    });
+    expect(queued.dailyPlan.tasks.map(t => t.draftId)).toEqual([original.session.id]);
     for(let click=0;click<2;click++){
       const resumed = await app.startSession({cardId,mode:"practice",reviewItemId:wholeCardItem.id,reuseDraft:true});
       expect(resumed.session.id).toBe(newest.session.id);

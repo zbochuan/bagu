@@ -10,20 +10,25 @@ import { cardTypeRoute, type CommandCenterData } from "@/components/lib/ui-types
 import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
+  clearPlan,
   readActivePlanState,
   readDeferred,
   saveDeferred,
   readSavedPlanBudget,
   saveActivePlanSession,
   savePlanBudget,
+  updateRemainingPlan,
+  type ActivePlanQueueState,
 } from "@/components/lib/daily-plan-queue";
 import type { DailyPlanTask } from "@/core/scheduling";
 import type { CardRecord, SessionMode } from "@/core/contracts";
 import { DailyPlanCard } from "./DailyPlanCard";
 import { PracticeHistory } from "./PracticeHistory";
 
-function getPlan(minutes: number, ids: string[], signal?: AbortSignal) {
+function getPlan(minutes: number, ids: string[], signal?: AbortSignal, queue?: ActivePlanQueueState | null) {
   const params = new URLSearchParams({ budgetMinutes: String(minutes), exclude: ids.join(",") });
+  queue?.steps.forEach(step => params.append("resume", step.id));
+  if (queue?.activeSessionId) params.set("resumeSession", queue.activeSessionId);
   return apiGet<CommandCenterData>("/api/command-center?" + params, signal);
 }
 
@@ -36,16 +41,17 @@ export function CommandCenterView() {
   const [options, setOptions] = useState<{ budget: number; deferred: string[] }>();
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState("");
-  const [finished, setFinished] = useState(false);
+  const [queue, setQueue] = useState<ActivePlanQueueState | null>(null);
   const [failed, setFailed] = useState(false);
 
   const launching = useRef(false);
+  const swapping = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let day = new Date().toDateString();
     function restore() {
       day = new Date().toDateString();
-      setFinished(readActivePlanState()?.completedDay === day);
+      setNotice("");
       setOptions({ budget: readSavedPlanBudget(), deferred: readDeferred() });
     }
     restore();
@@ -54,9 +60,14 @@ export function CommandCenterView() {
     };
     const timer = setInterval(checkDay, 15000);
     window.addEventListener("focus", checkDay);
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.key.startsWith("bagu.daily_plan.")) restore();
+    };
+    window.addEventListener("storage", onStorage);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", checkDay);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
@@ -65,9 +76,23 @@ export function CommandCenterView() {
     const controller = new AbortController();
     setBusy(true);
     setFailed(false);
-    getPlan(options.budget, options.deferred, controller.signal)
+    const saved = readActivePlanState();
+    getPlan(options.budget, options.deferred, controller.signal, saved)
       .then((result) => {
         if (controller.signal.aborted) return;
+        if (saved?.steps.length) {
+          const tasks = result.dailyPlan.tasks;
+          updateRemainingPlan(tasks);
+          const expected = saved.steps.filter(step => !options.deferred.includes(step.id));
+          if (tasks.length < expected.length) {
+            setNotice("unavailable");
+          }
+          if (!tasks.length && !readActivePlanState()) {
+            setOptions({ ...options });
+            return;
+          }
+        }
+        setQueue(readActivePlanState());
         setData(result);
         setPrivacyPolicy(result.privacyPolicy);
       })
@@ -77,25 +102,32 @@ export function CommandCenterView() {
       .finally(() => {
         if (!controller.signal.aborted) setBusy(false);
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      swapping.current?.abort();
+    };
   }, [options, setPrivacyPolicy]);
 
   if (failed && options)
     return (
       <div role="alert" className="desk">
-        Could not load your plan.{" "}
+        {zh ? "无法加载计划。" : "Could not load your plan."}{" "}
         <button className="action" onClick={() => setOptions({ ...options })}>
-          Retry
+          {zh ? "重试" : "Retry"}
         </button>
       </div>
     );
   if (!options || !data)
     return (
       <div role="status" className="desk">
-        Loading…
+        {zh ? "正在加载…" : "Loading…"}
       </div>
     );
   const { activeSession: active, dailyPlan: plan, starterCard, stats } = data;
+  const finished = !!queue?.completedDay;
+  const first = finished ? undefined : plan.tasks[0];
+  const completed = queue?.completed ?? [];
+  const completedMinutes = completed.reduce((sum, task) => sum + task.estimatedMinutes, 0);
   const starter =
     !finished &&
     !active &&
@@ -105,8 +137,7 @@ export function CommandCenterView() {
     !options.deferred.includes(starterCard.id)
       ? starterCard
       : null;
-  const featured = active?.card ?? starter;
-  const prioritizeDue = !featured && !finished && !plan.tasks.length && !options.deferred.length;
+  const prioritizeDue = !active && !finished && !first && !options.deferred.length;
 
   async function launch(
     card: CardRecord,
@@ -120,14 +151,22 @@ export function CommandCenterView() {
     setBusy(true);
     setNotice("");
     try {
+      if (task?.draftId && task.draftId === queue?.activeSessionId && task.id === queue.activeStepId) {
+        rememberOrigin(task.draftId, "/");
+        router.push(cardTypeRoute(card.type, task.draftId));
+        return;
+      }
+      const separateAttempt = !task && queue?.activeSessionId && first?.card.id === card.id &&
+        first.reviewItemId === reviewItemId && mode === "practice";
       const { session } = await apiPost<{ session: { id: string } }>("/api/sessions", {
         cardId: card.id,
         mode,
         reviewItemId,
-        reuseDraft: !fresh,
+        // A separate attempt at the bound exercise must not advance the plan.
+        reuseDraft: !fresh && !separateAttempt,
       });
       if (task) saveActivePlanSession(plan.tasks, task.id, session.id);
-      rememberOrigin(session.id,"/");
+      rememberOrigin(session.id, "/");
       router.push(cardTypeRoute(card.type, session.id));
     } catch {
       launching.current = false;
@@ -136,39 +175,49 @@ export function CommandCenterView() {
     }
   }
 
+  function rebuild(budget: number) {
+    clearPlan();
+    savePlanBudget(budget);
+    setNotice("");
+    setOptions({ budget, deferred: options!.deferred });
+  }
+
   function defer(deferred: string[]) {
-    setNotice(saveDeferred(deferred) ? "" : "Storage unavailable. Changes apply only to this visit.");
+    if (!deferred.length) clearPlan();
+    setNotice(saveDeferred(deferred) ? "" : zh ? "存储不可用，更改仅本次有效。" : "Storage unavailable. Changes apply only to this visit.");
     setOptions({ budget: plan.budgetMinutes, deferred });
   }
 
   async function swap(task: DailyPlanTask) {
-    const available = plan.budgetMinutes - plan.totalEstimatedMinutes + task.estimatedMinutes;
+    const available = plan.budgetMinutes - completedMinutes - plan.totalEstimatedMinutes + task.estimatedMinutes;
+    const controller = new AbortController();
+    swapping.current = controller;
     setBusy(true);
     setNotice("");
     try {
-      const candidates = await getPlan(available, [...options!.deferred, ...plan.tasks.map((t) => t.id)]);
+      const ids = [...options!.deferred, ...completed.map(t => t.id), ...plan.tasks.map(t => t.id)];
+      const candidates = await getPlan(available, ids, controller.signal);
+      if (controller.signal.aborted) return;
       const replacement = candidates.dailyPlan.tasks.find((t) => t.estimatedMinutes <= available);
       if (!replacement) {
         setNotice(zh ? "剩余时间内没有其他合适的练习。" : "No other exercise fits the remaining time.");
         return;
       }
-      setData((current) =>
-        current?.dailyPlan !== plan
-          ? current
-          : {
-              ...current,
-              dailyPlan: {
-                ...plan,
-                tasks: plan.tasks.map((t) => (t.id === task.id ? replacement : t)),
-                totalEstimatedMinutes:
-                  plan.totalEstimatedMinutes - task.estimatedMinutes + replacement.estimatedMinutes,
-              },
-            },
-      );
+      const tasks = plan.tasks.map((t) => (t.id === task.id ? replacement : t));
+      updateRemainingPlan(tasks);
+      setQueue(readActivePlanState());
+      setData(current => current && ({
+        ...current,
+        dailyPlan: {
+          ...plan,
+          tasks,
+          totalEstimatedMinutes: plan.totalEstimatedMinutes - task.estimatedMinutes + replacement.estimatedMinutes,
+        },
+      }));
     } catch {
-      setNotice("Could not swap. Try again.");
+      if (!controller.signal.aborted) setNotice(zh ? "换题失败，请重试。" : "Could not swap. Try again.");
     } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
 
@@ -186,24 +235,37 @@ export function CommandCenterView() {
       </header>
       <div className="study-layout">
         <div className="min-w-0">
-          {featured && (
+          {first && (
             <StarterCardPanel
-              featured={featured}
-              active={active}
+              task={first}
+              continuing={!!queue || !!first.draftId}
+              position={completed.length + 1}
+              total={completed.length + plan.tasks.length}
               busy={busy}
-              onStart={(mode) => launch(featured, mode)}
+              onStart={() => launch(first.card, "practice", first)}
             />
+          )}
+          {active && active.session.id !== first?.draftId && (
+            <Link
+              onClick={() => rememberOrigin(active.session.id, "/")}
+              className={first || finished ? "mb-4 inline-block text-accent-hover" : "action primary bg-accent mb-4"}
+              href={cardTypeRoute(active.card.type, active.session.id)}
+            >
+              {zh ? "继续上次草稿" : "Resume draft"} · {active.card.title}
+            </Link>
           )}
           {notice && (
             <p role="status" className="mb-4 text-warn">
-              {notice}
+              {notice === "unavailable"
+                ? zh ? "已略过不再可用的练习。" : "Skipped exercises that are no longer available."
+                : notice}
             </p>
           )}
           {!stats.totalCards ? <section className="plan"><h2>{zh?"尚未同步题库":"No exercises synced"}</h2>
             <Link className="action primary" href="/library">{zh?"去题库同步":"Open Library to sync"}</Link></section> : finished ? (
             <section className="plan">
               <h2>{zh ? "今日计划已完成" : "Daily plan complete"}</h2>
-              <button className="action" onClick={() => setFinished(false)}>
+              <button className="action primary bg-accent" disabled={busy} onClick={() => rebuild(plan.budgetMinutes)}>
                 {zh ? "再练一组" : "Build another plan"}
               </button>
               <Link className="action" href="/library">
@@ -213,20 +275,28 @@ export function CommandCenterView() {
           ) : (
             <DailyPlanCard
               plan={plan}
-              secondary={!!featured}
+              completedCount={completed.length}
+              completedMinutes={completedMinutes}
+              boundSessionId={queue?.activeSessionId}
               deferred={options.deferred.length}
               busy={busy}
-              onBudget={(budget) => {
-                savePlanBudget(budget);
-                setNotice("");
-                setOptions({ ...options, budget });
-              }}
+              onBudget={rebuild}
               onSwap={swap}
               onDefer={(task) => defer([...options.deferred, task.id])}
               onReset={() => defer([])}
-              onPlan={task=>launch(task.card,"practice",task)}
               onStart={(task, fresh) => launch(task.card, "practice", undefined, fresh, task.reviewItemId)}
             />
+          )}
+          {starter && starter.id !== first?.card.id && (
+            <div className="mt-6 flex items-center gap-3 flex-wrap text-fg-secondary">
+              <span>Hot 100 · {starter.title}</span>
+              <button className="action" disabled={busy} onClick={() => launch(starter, "practice")}>
+                {t("cc.launchStarter")}
+              </button>
+              <button className="action" disabled={busy} onClick={() => launch(starter, "learning")}>
+                {zh ? "学习" : "Learn"}
+              </button>
+            </div>
           )}
           {data.dueQueue.length > 0 && (
             <details open={prioritizeDue} className="mt-8">
@@ -251,7 +321,7 @@ export function CommandCenterView() {
                     className="action"
                     onClick={() => launch(card, "learning", undefined, false, reviewItem.id)}
                   >
-                    Learn
+                    {zh ? "学习" : "Learn"}
                   </button>
                 </div>
               ))}
@@ -313,9 +383,11 @@ function Progress({ data }: { data: CommandCenterData }) {
           <progress value={track.passed} max={track.total || 1} aria-label={track.label + " passed"} />
         </Link>
       ))}
-      <Link href="/review">
-        {data.stats.dueCount} {zh ? "项待复习" : "reviews due"} · {data.stats.activeWeaknesses}{" "}
-        {zh ? "项薄弱点" : "weak spots"}
+      <Link href="/review#due">
+        {data.stats.dueCount} {zh ? "项待复习" : "reviews due"}
+      </Link>
+      <Link href="/review#weaknesses">
+        {data.stats.activeWeaknesses} {zh ? "项薄弱点" : "weak spots"}
       </Link>
     </aside>
   );

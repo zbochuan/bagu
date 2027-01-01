@@ -25,6 +25,8 @@ export async function GET(request: Request) {
           ? parsedBudget
           : undefined,
       excludeIds,
+      resumeIds: searchParams.getAll("resume"),
+      resumeSessionId: searchParams.get("resumeSession") ?? undefined,
     });
     return NextResponse.json(adaptCommandCenter(data));
   } catch (err) {

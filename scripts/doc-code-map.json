@@ -56,6 +56,7 @@
         "src/application/execution.ts",
         "src/application/facade.ts",
         "src/application/index.ts",
+        "src/application/plan-drafts.ts",
         "src/application/ports-defaults.ts",
         "src/application/queries.ts",
         "src/application/sessions.ts",

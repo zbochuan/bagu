@@ -13,9 +13,11 @@ test("desktop navigation, plan controls and grouped question lists", async ({ pa
   const rows = page.locator(".plan li");
   const first = rows.first();
   const title = await first.locator("strong").innerText();
+  await expect(page.locator(".feature h2")).toHaveText(title);
   await first.locator("summary").click();
   await first.getByText("Swap", { exact: true }).click();
   await expect(first.locator("strong")).not.toHaveText(title);
+  await expect(page.locator(".feature h2")).toHaveText(await first.locator("strong").innerText());
   await page.reload();
   await expect(first.locator("strong")).toHaveText(title);
   await first.locator("summary").click();
@@ -86,6 +88,43 @@ test("finished plan stays complete until another plan is requested", async ({ pa
   await page.screenshot({ path: test.info().outputPath("complete.png") });
   await page.getByRole("button", { name: "Build another plan" }).click();
   await expect(page.locator(".plan li").first()).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("bagu.daily_plan.active_queue.v2"))).toBeNull();
+});
+
+test("returning to Today preserves a launched swap and keeps separate attempts out of the plan", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Time budget").selectOption("60");
+  await expect(page.getByText(/\/ 60 min/)).toBeVisible();
+  const plan = page.locator(".feature button");
+  await plan.click();
+  await expect(page).toHaveURL(/\/(coding|bagu|drills)\//);
+  const boundUrl = page.url();
+  await page.goto("/");
+  const rows = page.locator(".plan li");
+  await rows.first().locator("button").first().click();
+  await expect(page).toHaveURL(/\/(coding|bagu|drills)\//);
+  expect(page.url()).not.toBe(boundUrl);
+  await page.goto("/");
+  await expect(plan).toHaveAccessibleName("Continue plan");
+  await plan.click();
+  await expect(page).toHaveURL(boundUrl);
+  await page.goto("/");
+  const second = rows.nth(1);
+  const title = await second.locator("strong").innerText();
+  await second.locator("summary").click();
+  await second.getByText("Swap", { exact: true }).click();
+  await expect(second.locator("strong")).not.toHaveText(title);
+  const swapped = await second.locator("strong").innerText();
+  await page.reload();
+  await expect(second.locator("strong")).toHaveText(swapped);
+  await rows.first().locator("summary").click();
+  await rows.first().getByText("Defer for today").click();
+  await expect(page.locator(".feature h2")).toHaveText(swapped);
+  await page.reload();
+  await expect(page.locator(".feature h2")).toHaveText(swapped);
+  await page.getByLabel("Time budget").selectOption("15");
+  await expect(page.getByText(/\/ 15 min/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("bagu.daily_plan.active_queue.v2"))).toBeNull();
 });
 
 test("no replacement retains the original row and deferrals survive budget changes", async ({ page }) => {

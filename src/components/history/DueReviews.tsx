@@ -56,7 +56,7 @@ export function DueReviews() {
     }
   }
   return (
-    <section className="due-reviews">
+    <section id="due" className="due-reviews">
       <h2>
         {zh ? "待复习" : "Due for review"} <span>{queue?.length}</span>
       </h2>

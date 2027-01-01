@@ -6,7 +6,7 @@ import { useLocale } from "../lib/i18n";
 import React, { useRef, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Loader2, Target, TrendingUp } from "lucide-react";
+import { ArrowRight, BookmarkCheck, Loader2, Target, TrendingUp } from "lucide-react";
 import type { WeaknessItemRecord, WeaknessTransition } from "@/core/contracts";
 import { apiPost } from "@/components/lib/api-client";
 import { cardTypeRoute, formatIntervalDays, type CompletionSummary } from "@/components/lib/ui-types";
@@ -15,7 +15,7 @@ import {
   consumePlanStepForSession,
   readActivePlanState,
   markPlanStepLaunched,
-  type QueuedPlanStep,
+  type ActivePlanQueueState,
 } from "@/components/lib/daily-plan-queue";
 import { isActiveWeaknessStatus } from "@/components/lib/weakness-helpers";
 
@@ -40,38 +40,37 @@ export function CompletionCard({
   const { origin, label } = useOrigin(sessionId);
   const zh = useLocale().locale === "zh";
   const pending = useRef(false);
-  const [remaining, setRemaining] = useState(0);
+  const [queue, setQueue] = useState<ActivePlanQueueState | null>(null);
   const [ready, setReady] = useState(false);
   const [busyAction, setBusyAction] = useState<"next" | "due" | "drill" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [planResult, setPlanResult] = useState<{ isPlanSession: boolean; nextStep: QueuedPlanStep | null }>({
-    isPlanSession: false,
-    nextStep: null,
-  });
-
   useEffect(() => {
     pending.current = false;
-    setPlanResult(consumePlanStepForSession(sessionId));
-    setRemaining(readActivePlanState()?.steps.length ?? 0);
+    const { isPlanSession } = consumePlanStepForSession(sessionId);
+    setQueue(isPlanSession ? readActivePlanState() : null);
     setReady(true);
   }, [sessionId]);
 
-  const { isPlanSession, nextStep: nextPlanStep } = planResult;
+  const isPlanSession = !!queue;
+  const nextPlanStep = queue?.steps[0];
+  const remaining = queue?.steps.length ?? 0;
+  const completed = queue?.completed.length ?? 0;
+  const minutesLeft = queue?.steps.reduce((sum, task) => sum + task.estimatedMinutes, 0);
   const nextDue = completionSummary?.nextDue ?? null;
   const progress = completionSummary?.queueProgress ?? null;
 
-  const surfacedWeaknessId =
-    weaknessTransitions.find((t) => isActiveWeaknessStatus(t.nextStatus))?.weaknessId ??
-    weaknesses.find((w) => isActiveWeaknessStatus(w.status))?.id ??
-    null;
+  const transition = weaknessTransitions.find(t => isActiveWeaknessStatus(t.nextStatus));
+  const weakness = weaknesses.find(w => isActiveWeaknessStatus(w.status));
+  const surfacedWeaknessId = transition?.weaknessId ?? weakness?.id;
+  const needsConfirmation = (transition?.nextStatus ?? weakness?.status) === "proposed";
 
   const intervalLabel = (() => {
     if (!completionSummary || completionSummary.nextScheduledDays === null) {
-      return "No FSRS write";
+      return zh ? "未更新排期" : "Schedule unchanged";
     }
     const nextLabel = formatIntervalDays(completionSummary.nextScheduledDays);
     if (completionSummary.priorReps === 0 || completionSummary.priorScheduledDays === null) {
-      return `New → ${nextLabel}`;
+      return `${zh ? "新题" : "New"} → ${nextLabel}`;
     }
     return `${formatIntervalDays(completionSummary.priorScheduledDays)} → ${nextLabel}`;
   })();
@@ -83,26 +82,30 @@ export function CompletionCard({
           cardType: nextPlanStep.cardType,
           reviewItemId: nextPlanStep.reviewItemId,
           title: nextPlanStep.cardTitle,
-          buttonLabel: nextPlanStep.draftId ? "Continue next draft" : "Next in Daily Plan →",
+          buttonLabel: nextPlanStep.draftId
+            ? zh ? "继续下一份草稿" : "Continue next draft"
+            : zh ? "计划下一题" : "Next in Daily Plan",
           planStepId: nextPlanStep.id,
         }
       : null
-    : nextDue && !origin && ready
+    : nextDue && (!origin || origin === "/review") && ready
       ? {
           cardId: nextDue.cardId,
           cardType: nextDue.cardType,
           reviewItemId: nextDue.reviewItemId,
           title: nextDue.targetType === "skill_task" ? nextDue.prompt : nextDue.cardTitle,
-          buttonLabel: "Next Due Card →",
+          buttonLabel: zh ? "复习下一题" : "Next Due Card",
           planStepId: null,
         }
       : null;
 
   const handleNextDue = useCallback(async () => {
     if (!nextTarget || busyAction !== null || pending.current) return;
-    if (nextTarget.planStepId && readActivePlanState()?.lastConsumedSessionId !== sessionId) {
-      setPlanResult({ isPlanSession: false, nextStep: null });
-      setError("The active plan changed. Return to Today for the latest plan.");
+    const latest = readActivePlanState();
+    if (nextTarget.planStepId && (latest?.lastConsumedSessionId !== sessionId ||
+        latest?.steps[0]?.id !== nextTarget.planStepId)) {
+      setQueue(null);
+      setError(zh ? "计划已变更，请返回今日查看。" : "The active plan changed. Return to Today for the latest plan.");
       return;
     }
     pending.current = true;
@@ -111,24 +114,25 @@ export function CompletionCard({
     try {
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
         cardId: nextTarget.cardId,
-        reuseDraft: Boolean(nextTarget.planStepId),
+        reuseDraft: true,
         reviewItemId: nextTarget.reviewItemId,
         mode: "practice",
       });
       if (nextTarget.planStepId) {
         markPlanStepLaunched(nextTarget.planStepId, res.session.id, undefined, sessionId);
-        rememberOrigin(res.session.id, "/");
       }
+      rememberOrigin(res.session.id, nextTarget.planStepId ? "/" : "/review");
       router.push(cardTypeRoute(nextTarget.cardType, res.session.id));
     } catch (err) {
       pending.current = false;
       setError(err instanceof Error ? err.message : "Failed to start next card");
       setBusyAction(null);
     }
-  }, [busyAction, nextTarget, router, sessionId]);
+  }, [busyAction, nextTarget, router, sessionId, zh]);
 
   const handleLaunchGlobalDue = async () => {
-    if (!nextDue || busyAction !== null) return;
+    if (!nextDue || busyAction !== null || pending.current) return;
+    pending.current = true;
     setBusyAction("due");
     setError(null);
     try {
@@ -138,21 +142,25 @@ export function CompletionCard({
         reviewItemId: nextDue.reviewItemId,
         mode: "practice",
       });
+      rememberOrigin(res.session.id, "/review");
       router.push(cardTypeRoute(nextDue.cardType, res.session.id));
     } catch (err) {
+      pending.current = false;
       setError(err instanceof Error ? err.message : "Failed to start next due card");
       setBusyAction(null);
     }
   };
 
   const handleTargetedDrill = async () => {
-    if (!surfacedWeaknessId || busyAction !== null) return;
+    if (!surfacedWeaknessId || busyAction !== null || pending.current) return;
+    pending.current = true;
     setBusyAction("drill");
     setError(null);
     try {
-      const route = await launchTargetedWeaknessCheck(surfacedWeaknessId);
+      const route = await launchTargetedWeaknessCheck(surfacedWeaknessId, origin || "/review");
       router.push(route);
     } catch (err) {
+      pending.current = false;
       setError(err instanceof Error ? err.message : "Failed to launch targeted drill");
       setBusyAction(null);
     }
@@ -161,11 +169,11 @@ export function CompletionCard({
   useEffect(() => {
     if (!nextTarget) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.repeat || e.key !== "Enter" || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
         !target ||
-        ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName) ||
+        target.closest("input, textarea, select, button, a, summary, [role=dialog]") ||
         target.isContentEditable ||
         target.closest(".cm-editor")
       ) {
@@ -178,20 +186,19 @@ export function CompletionCard({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleNextDue, nextTarget]);
 
-  const progressPercent =
-    progress && progress.totalToday > 0
-      ? Math.min(100, Math.round((progress.completedToday / progress.totalToday) * 100))
-      : 100;
-
   return (
-    <div className="rounded-xl border border-pass/40 bg-pass/5 p-4 space-y-3">
+    <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-pass">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span className="text-xs font-semibold">Session Complete</span>
+        <div className="flex items-center gap-2 text-fg-primary">
+          <BookmarkCheck className="h-4 w-4 shrink-0" />
+          <span className="text-xs font-semibold">{zh ? "练习已保存" : "Session saved"}</span>
         </div>
         {completionSummary?.rating ? (
-          <span className="rounded border border-pass/35 bg-pass/10 px-2 py-0.5 font-mono text-xs uppercase text-pass">
+          <span className={`rounded border px-2 py-0.5 font-mono text-xs uppercase ${
+            ["again", "hard"].includes(completionSummary.rating)
+              ? "border-warn/35 bg-warn/10 text-warn"
+              : "border-pass/35 bg-pass/10 text-pass"
+          }`}>
             {completionSummary.rating}
           </span>
         ) : null}
@@ -201,26 +208,21 @@ export function CompletionCard({
         <div className="rounded-lg border border-border-subtle bg-canvas/80 px-2.5 py-2">
           <div className="flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-fg-muted">
             <TrendingUp className="h-3 w-3 text-accent-cyan" />
-            Interval
+            {zh ? "复习间隔" : "Interval"}
           </div>
           <div className="mt-0.5 font-mono text-xs font-semibold text-fg-primary">{intervalLabel}</div>
         </div>
         <div className="rounded-lg border border-border-subtle bg-canvas/80 px-2.5 py-2">
-          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">Today&apos;s Queue</div>
-          <div className="mt-0.5 font-mono text-xs font-semibold text-fg-primary">
-            {progress
-              ? progress.dueRemaining === 0
-                ? `${progress.completedToday}/${progress.totalToday} · Clear`
-                : `${progress.completedToday}/${progress.totalToday} done`
-              : "—"}
+          <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
+            {isPlanSession ? (zh ? "今日计划" : "Daily plan") : (zh ? "待复习" : "Reviews due")}
           </div>
-          {progress && progress.totalToday > 0 ? (
-            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-elevated">
-              <div
-                className="h-full rounded-full bg-pass transition-all"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+          <div className="mt-0.5 font-mono text-xs font-semibold text-fg-primary">
+            {isPlanSession ? `${completed}/${completed + remaining} ${zh ? "已完成" : "done"}` : progress?.dueRemaining ?? "—"}
+          </div>
+          {isPlanSession && progress ? (
+            <Link href="/review#due" className="text-xs text-accent-hover">
+              {progress.dueRemaining} {zh ? "项待复习" : "reviews due"}
+            </Link>
           ) : null}
         </div>
       </div>
@@ -230,6 +232,7 @@ export function CompletionCard({
           {isPlanSession && (
             <strong className="block mb-1 text-accent-hover">
               {zh ? "计划还剩 " + remaining + " 题" : remaining + " left in your plan"}
+              {zh ? ` · 约 ${minutesLeft} 分钟` : ` · ~${minutesLeft} min`}
             </strong>
           )}
           {zh ? "下一题 " : "Up next · "}
@@ -237,7 +240,7 @@ export function CompletionCard({
         </div>
       ) : null}
 
-      {error ? <p className="text-xs text-fail">{error}</p> : null}
+      {error ? <p role="alert" className="text-xs text-fail">{error}</p> : null}
 
       <div className="flex flex-wrap items-center gap-2 pt-0.5">
         {nextTarget ? (
@@ -271,7 +274,12 @@ export function CompletionCard({
           </Link>
         )}
 
-        {(isPlanSession || origin) && !nextPlanStep && nextDue ? (
+        {nextTarget && (isPlanSession || origin) && (
+          <Link href={isPlanSession ? "/" : origin} className="text-xs text-accent-hover">
+            {isPlanSession ? (zh ? "返回今日" : "Back to Today") : label}
+          </Link>
+        )}
+        {(isPlanSession || origin) && !nextTarget && nextDue ? (
           <button
             type="button"
             disabled={busyAction !== null}
@@ -283,7 +291,7 @@ export function CompletionCard({
             ) : (
               <ArrowRight className="h-3.5 w-3.5" />
             )}
-            Next Due Card
+            {zh ? "复习下一题" : "Next Due Card"}
           </button>
         ) : null}
 
@@ -299,7 +307,9 @@ export function CompletionCard({
             ) : (
               <Target className="h-3.5 w-3.5" />
             )}
-            3-min Targeted Drill →
+            {needsConfirmation
+              ? zh ? "确认并练习" : "Confirm & practice"
+              : zh ? "练习薄弱点" : "Practice weak point"}
           </button>
         ) : null}
       </div>

@@ -29,6 +29,8 @@ export interface BuildDailyPlanInput {
   passedIds?: readonly string[];
   deferredIds?: readonly string[];
   swappedIds?: readonly string[];
+  /** Keep the launched order, but only for tasks that are still eligible. */
+  resumeIds?: readonly string[];
 }
 
 export interface DailyPlanResult {
@@ -52,7 +54,7 @@ function clampBudget(minutes?: number): number {
   return Math.max(5, Math.min(240, Math.round(minutes)));
 }
 
-function estimateDueMinutes(entry: DueQueueEntry, card: CardRecord): number {
+export function estimateDueMinutes(entry: Pick<DueQueueEntry, "reviewItem">, card: CardRecord): number {
   if (entry.reviewItem.targetType === "skill_task" && card.type !== "syntax_drill") {
     return Math.min(3, card.timeBudgetMin);
   }
@@ -217,6 +219,21 @@ export function buildDailyPlan(input: BuildDailyPlanInput): DailyPlanResult {
     interleaveByCardType(weaknessCandidates),
     newCandidates,
   ];
+
+  if (input.resumeIds?.length) {
+    const eligible = new Map(orderedPools.flat().map(task => [task.id, task]));
+    const tasks: DailyPlanTask[] = [];
+    for (const id of new Set(input.resumeIds)) {
+      const task = eligible.get(id);
+      if (task) tasks.push(task);
+    }
+    return {
+      tasks,
+      budgetMinutes,
+      totalEstimatedMinutes: tasks.reduce((sum, task) => sum + task.estimatedMinutes, 0),
+      remainingCandidatesCount: eligible.size - tasks.length,
+    };
+  }
 
   const selected: DailyPlanTask[] = [];
   let usedMinutes = 0;

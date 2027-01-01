@@ -33,6 +33,8 @@ Pushing a tag beginning with v prepares a draft GitHub Release after all applica
 
 ## 3. Contributor Workflow
 
+Session and scheduling owns `src/application/plan-drafts.ts`. Include this module when checking that a resumed plan still refers to an active draft for the correct review target.
+
 Register new application modules in `scripts/doc-code-map.json` under the subsystem that owns the behavior. For example, the first eligible transfer check in `src/application/transfer.ts` belongs to examiner and assistant. Verify the PR range with `pnpm verify-doc-code-coupling --diff <base> HEAD` after committing.
 
 ```bash
