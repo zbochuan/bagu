@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useId, useRef } from "react";
 import { useLocale } from "@/components/lib/i18n";
 
 export function GiveUpModal({
@@ -12,15 +13,29 @@ export function GiveUpModal({
   onConfirm: () => void;
 }) {
   const { t } = useLocale();
-  if (!open) return null;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !open) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-sm rounded-xl border border-border-strong bg-surface p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-fg-primary">
+    <dialog
+      ref={dialogRef}
+      onCancel={onCancel}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      className="m-auto w-full max-w-sm rounded-xl border border-border-strong bg-surface p-5 backdrop:bg-black/70"
+    >
+      <div className="space-y-4">
+        <h3 id={titleId} className="text-sm font-semibold text-fg-primary">
           {t("arena.giveUpTitle")}
         </h3>
-        <p className="text-xs text-fg-secondary leading-relaxed">
+        <p id={descriptionId} className="text-xs text-fg-secondary leading-relaxed">
           {t("arena.giveUpBody")}
         </p>
         <div className="flex justify-end gap-2">
@@ -40,6 +55,6 @@ export function GiveUpModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

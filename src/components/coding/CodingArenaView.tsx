@@ -12,7 +12,8 @@ import { usePracticeSession } from "@/components/lib/usePracticeSession";
 import { useStartRelatedSession } from "@/components/lib/useStartRelatedSession";
 import { CodeEditor } from "@/components/editor/CodeEditor";
 import { CheatsheetDrawer } from "@/components/coding/CheatsheetDrawer";
-import { CodingToolbar } from "./CodingToolbar";
+import { canRunCode, CodingToolbar } from "./CodingToolbar";
+import { PaneResizer, usePaneSizes } from "@/components/ui/ResizablePanes";
 import { ExaminerPane } from "./ExaminerPane";
 import { EditorOnboardingBanner } from "./EditorOnboardingBanner";
 import { PreCodingAlignmentStrip } from "./PreCodingAlignmentStrip";
@@ -55,6 +56,9 @@ export function CodingArenaView({
   const vimOverrideSessionRef = useRef<string | null>(null);
   const vimInitializedSessionRef = useRef<string | null>(null);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
+  const [problemOpen, setProblemOpen] = useState(true);
+  const rightOpen = !focus || cheatsheetOpen;
+  const panes = usePaneSizes(problemOpen, rightOpen);
   const [leftTab, setLeftTab] = useState<ProblemTab>("problem");
   const [rightTab, setRightTab] = useState<"examiner" | "debrief">("examiner");
   const [giveUpModalOpen, setGiveUpModalOpen] = useState(false);
@@ -121,21 +125,20 @@ export function CodingArenaView({
     edit({ assistLevel: nextLevel });
   }
 
-  function persistOnboarding(
+  async function persistOnboarding(
     prefs: { vimEnabled: boolean; defaultAssistLevel: AssistLevel },
-    applyAssistToSession: boolean,
   ) {
+    await apiPost("/api/settings", prefs);
     if (data) vimOverrideSessionRef.current = data.session.id;
     const saved = writeEditorOnboardingState(prefs);
     setOnboardingState(saved);
     setVimEnabled(prefs.vimEnabled);
-    if (applyAssistToSession) handleAssistChange(prefs.defaultAssistLevel);
-    void apiPost("/api/settings", {
-      vimEnabled: prefs.vimEnabled,
-      defaultAssistLevel: prefs.defaultAssistLevel,
-    }).catch(() => {
-      // ignore persistence failure; local preference is already saved
-    });
+    handleAssistChange(prefs.defaultAssistLevel);
+  }
+
+  function dismissOnboarding() {
+    // Only mark the banner seen on this device. Discard all unsaved selections.
+    setOnboardingState(writeEditorOnboardingState({ vimEnabled, defaultAssistLevel: assistLevel }));
   }
 
   function handleToggleVim() {
@@ -145,6 +148,7 @@ export function CodingArenaView({
 
   const handleJumpToEvidence = useCallback((target: EvidenceTarget) => {
     setFocus(false);
+    setCheatsheetOpen(false);
     if (target.kind === "message") {
       setRightTab("examiner");
       setHighlightedMsgId(target.id);
@@ -154,6 +158,7 @@ export function CodingArenaView({
       }, 60);
       window.setTimeout(() => setHighlightedMsgId((cur) => (cur === target.id ? null : cur)), 2400);
     } else if (target.kind === "run") {
+      setProblemOpen(true);
       setLeftTab("tests");
       setInspectedRun(target.runnerResult ? { runNumber: target.runNumber, result: target.runnerResult } : null);
       setHighlightRun(true);
@@ -166,6 +171,8 @@ export function CodingArenaView({
   }, []);
 
   async function handleRun() {
+    if (busy || !canRunCode(stage)) return;
+    setProblemOpen(true);
     setInspectedRun(null);
     setLeftTab("tests");
     const result = await command("run", { code });
@@ -234,11 +241,13 @@ export function CodingArenaView({
   const budgetSeconds = snapshot.payload.time_budget_min * 60;
   const remainingSeconds = Math.max(0, budgetSeconds - elapsedSeconds);
   const showOnboarding =
-    onboardingHydrated && shouldShowEditorOnboarding(onboardingState) && !isCompleted;
+    onboardingHydrated && shouldShowEditorOnboarding(onboardingState) && stage === "CODING";
 
   return (
     <div className="coding-workspace flex h-screen max-h-screen shrink-0 flex-col overflow-hidden">
       <CodingToolbar
+        problemOpen={problemOpen}
+        onProblemToggle={() => setProblemOpen((open) => !open)}
         focus={focus}
         onFocusToggle={stage==="CODING"?()=>{setFocus(!focus);setCheatsheetOpen(false);}:undefined}
         onBack={async path=>{if(await saveBeforeLeaving())router.push(path);}}
@@ -272,8 +281,8 @@ export function CodingArenaView({
       ) : null}
 
       {isPaused && <p className="paused-line">{session.mode==="learning"?"Learning":"Practice"} paused. Resume to edit your draft.</p>}
-      <div className="coding-panes flex flex-1 min-h-0 overflow-hidden">
-        <div className="contents" inert={busy}>
+      <div ref={panes.setContainer} style={panes.style} className="coding-panes flex flex-1 min-h-0 overflow-hidden">
+        <div className={problemOpen ? "contents" : "hidden"} inert={busy}>
           <ProblemPanel
             data={data}
             code={code}
@@ -302,6 +311,7 @@ export function CodingArenaView({
             highlightRun={highlightRun}
           />
         </div>
+        {problemOpen && <PaneResizer {...panes.handleProps("left")} />}
 
         {/* Center Pane: Onboarding + Pre-Coding Alignment + CodeMirror 6 */}
         <section className="flex flex-1 min-w-0 flex-col bg-[#0d0d10]">
@@ -309,12 +319,17 @@ export function CodingArenaView({
           {showOnboarding ? (
             <EditorOnboardingBanner
               initialAssistLevel={assistLevel}
-              onApply={(prefs) => persistOnboarding(prefs, true)}
-              onDismiss={(prefs) => persistOnboarding(prefs, false)}
+              initialVimEnabled={vimEnabled}
+              onApply={persistOnboarding}
+              onDismiss={dismissOnboarding}
             />
           ) : null}
           <PreCodingAlignmentStrip
             sessionId={session.id}
+            cardType={snapshot.payload.type}
+            domain={snapshot.payload.domain}
+            learning={isLearning}
+            fixtures={snapshot.payload.fixtures}
             readOnly={isCompleted || isPaused}
           />
           </div>
@@ -323,12 +338,13 @@ export function CodingArenaView({
             onChange={(draftCode) => edit({ draftCode })}
             assistLevel={assistLevel}
             vimEnabled={vimEnabled}
-            readOnly={isCompleted || isPaused || busy}
-            onRun={() => void handleRun()}
+            readOnly={!canRunCode(stage) || busy}
+            onRun={canRunCode(stage) ? () => void handleRun() : undefined}
             className="flex-1 min-h-0"
           />
         </section>
 
+        {rightOpen && <PaneResizer {...panes.handleProps("right")} />}
         <div className={focus || cheatsheetOpen?"hidden":"contents"}>
         <ExaminerPane
           data={data}

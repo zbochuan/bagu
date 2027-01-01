@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Clock, Loader2, Pause, Play } from "lucide-react";
+import { ArrowLeft, BookOpen, Clock, Loader2, PanelLeftClose, PanelLeftOpen, Pause, Play } from "lucide-react";
+import { hot100 } from "@/core/hot100";
 import type { AssistLevel, SessionRecord } from "@/core/contracts";
 import { formatDuration, formatStageLabel } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
@@ -11,6 +12,8 @@ import { useOrigin } from "../lib/practice-origin";
 import { AssistLevelMeta } from "@/components/ui/Badges";
 
 export interface CodingToolbarProps {
+  problemOpen?: boolean;
+  onProblemToggle?: () => void;
   onBack?: (path: string) => void;
   focus?: boolean;
   onFocusToggle?: () => void;
@@ -37,7 +40,13 @@ export interface CodingToolbarProps {
   onRun: () => void;
 }
 
+export function canRunCode(stage?: SessionRecord["stage"]) {
+  return stage === "CODING" || stage === "FOLLOW_UP" || stage === "GUIDED_REVIEW";
+}
+
 export function CodingToolbar({
+  problemOpen,
+  onProblemToggle,
   onBack,
   focus,
   onFocusToggle,
@@ -66,7 +75,10 @@ export function CodingToolbar({
   const { t, locale } = useLocale();
   const zh = locale === "zh";
   const { origin, label } = useOrigin(session.id);
-  const path = origin || (isDrill ? "/drills" : "/coding");
+  const tab = session.cardId.startsWith("pycourse.") ? "python-course"
+    : isDrill ? "drills" : hot100.has(session.cardId) ? "algorithms" : "ai-coding";
+  const path = origin || "/library?tab=" + tab;
+  const problemLabel = problemOpen ? (zh ? "收起题面" : "Hide problem") : (zh ? "显示题面" : "Show problem");
   const meta = AssistLevelMeta(assistLevel);
   const coding = session.stage === "CODING";
   return (
@@ -74,8 +86,8 @@ export function CodingToolbar({
       <div className="coding-heading">
         <Link
           href={path}
-          aria-label={origin ? label : "Back to Library"}
-          title={origin ? label : "Back to Library"}
+          aria-label={label}
+          title={label}
           onNavigate={(event) => {
             if (onBack) {
               event.preventDefault();
@@ -103,7 +115,7 @@ export function CodingToolbar({
             {isPaused ? t("arena.resume") : t("arena.pause")}
           </button>
         )}
-        {!isCompleted && !isPaused && (
+        {canRunCode(session.stage) && (
           <button disabled={running} onClick={onRun} className={coding ? "main-tool" : ""}>
             {running ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}
             {t("arena.runCode")}
@@ -111,6 +123,11 @@ export function CodingToolbar({
         )}
       </div>
       <div className="coding-tools">
+        {onProblemToggle && (
+          <button aria-expanded={problemOpen} aria-label={problemLabel} title={problemLabel} onClick={onProblemToggle}>
+            {problemOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+          </button>
+        )}
         <Options
           label={zh ? "编辑器设置" : "Editor options"}
           trigger={
@@ -125,7 +142,7 @@ export function CodingToolbar({
             return (
               <button
                 key={level}
-                disabled={isPaused || isCompleted}
+                disabled={!canRunCode(session.stage)}
                 aria-pressed={level === assistLevel}
                 onClick={() => onAssistChange(level)}
               >
