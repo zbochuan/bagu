@@ -61,6 +61,11 @@ test("opening the Learning checklist keeps Submit Answer primary", async ({ page
   await page.getByRole("button", { name: /Checklist Diff/ }).click();
   await expect(page.getByRole("button", { name: "Finish Session" })).toBeVisible();
   await expect(primary(page)).toHaveAccessibleName("Submit Answer");
+  const completion = page.waitForResponse(r => r.url().endsWith("/" + session.id + "/complete"));
+  await page.getByRole("button", { name: "Finish Session" }).click();
+  const responseBody = await (await completion).json();
+  expect(responseBody.session).toMatchObject({ stage: "COMPLETED", userFinalRating: null });
+  await expect(page.getByRole("button", { name: "Finish Session" })).toHaveCount(0);
 });
 
 const widths = process.env.EXTENDED_DESKTOP === "true" ? [1024, 1152, 1280, 1440, 1536] : [1024, 1536];

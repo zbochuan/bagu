@@ -311,7 +311,7 @@ export function DebriefPanel({
               {t("debrief.title")}
             </div>
             <div className="text-xs text-fg-muted">
-              {!reviewReady ? (locale === "zh" ? "选择评估方式将结束作答并打开复盘。" : "Choose an evaluation to end this attempt and open the checklist.") : evaluating
+              {!reviewReady && mode === "practice" ? (locale === "zh" ? "选择评估方式将结束作答并打开复盘。" : "Choose an evaluation to end this attempt and open the checklist.") : evaluating
                 ? "Auto-evaluating session evidence..."
                 : debrief
                   ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} checklist`
@@ -437,8 +437,6 @@ export function DebriefPanel({
         onJumpToEvidence={onJumpToEvidence}
       />
 
-      </>}
-      {reviewReady && <>
       <WeaknessFollowUpSection
         mode={mode}
         isCompleted={isCompleted}
