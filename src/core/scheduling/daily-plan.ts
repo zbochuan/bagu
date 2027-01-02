@@ -19,6 +19,8 @@ export interface DailyPlanTask {
   estimatedMinutes: number;
   subtitle?: string;
   draftId?: string;
+  /** The bound plan draft also has a matching attempt available outside the plan. */
+  hasSeparateDraft?: boolean;
 }
 
 export interface BuildDailyPlanInput {

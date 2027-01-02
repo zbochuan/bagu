@@ -4,20 +4,56 @@ const queueKey = "bagu.daily_plan.active_queue.v2";
 const card = { id: "algo.two_sum", type: "leetcode", title: "Two Sum" };
 const task = { id: "new:" + card.id, card, reason: "new", estimatedMinutes: 15 };
 
-async function openToday(page: Page, single: boolean) {
-  if (single) await page.setViewportSize({ width: 1024, height: 850 });
-  const launches: Route[] = [];
+async function mockToday(page: Page) {
   await page.route("**/api/command-center?*", route => route.fulfill({ json: {
     dailyPlan: { budgetMinutes: 30, totalEstimatedMinutes: 15, tasks: [task] },
     stats: { totalCards: 1, dueCount: 0, activeWeaknesses: 0 },
     activity: [], tracks: [], dueQueue: [], recentSessions: [], weaknesses: [],
     privacyPolicy: "local_only",
   } }));
+}
+
+test("plan row actions appear on hover and keyboard focus without moving the exercise", async ({ page }) => {
+  await mockToday(page);
+  await page.goto("/");
+  const row = page.locator(".plan li > button");
+  for (const zh of [false, true]) {
+    await page.setViewportSize({ width: zh ? 1024 : 1440, height: 768 });
+    if (zh) await page.getByRole("button", { name: "Switch to Chinese" }).click();
+    const action = row.getByText(zh ? "单独练习" : "Practice separately", { exact: true });
+    await expect(row).toHaveAccessibleName(zh ? /单独练习/ : /Practice separately/);
+    await expect(row).toContainText(zh ? "15 分钟" : "15 min");
+    await expect(row.getByText("Two Sum")).toBeVisible();
+    await expect(row.locator("svg")).toBeVisible();
+    await expect(page.getByText(/Choose a row to practice|点题目可单独练习/)).toHaveCount(0);
+    await expect(action).toBeHidden();
+    const bounds = await row.boundingBox();
+    await row.hover();
+    await expect(action).toBeVisible();
+    expect(await row.boundingBox()).toEqual(bounds);
+    expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.mouse.move(0, 0);
+    await expect(action).toBeHidden();
+    await page.locator(".plan select").focus();
+    await page.keyboard.press("Tab");
+    await expect(row).toBeFocused();
+    await expect(action).toBeVisible();
+    expect(await row.boundingBox()).toEqual(bounds);
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".plan summary")).toBeFocused();
+    await expect(action).toBeHidden();
+  }
+});
+
+async function openToday(page: Page, single: boolean) {
+  if (single) await page.setViewportSize({ width: 1024, height: 850 });
+  const launches: Route[] = [];
+  await mockToday(page);
   await page.route("**/api/sessions", route => { launches.push(route); });
   await page.goto("/");
   if (single) await page.getByRole("button", { name: "Switch to Chinese" }).click();
   const plan = page.getByRole("button", { name: single ? "开始计划" : "Start plan" });
-  const row = page.getByTitle(single ? "仅练这一题" : "Practice just this exercise");
+  const row = page.getByRole("button", { name: single ? /单独练习/ : /Practice separately/ });
   const start = single ? row : plan;
   await expect(start).toBeEnabled();
   await start.hover();
@@ -41,7 +77,7 @@ function storedLaunch(page: Page, id: string) {
 }
 
 for (const single of [false, true]) {
-  const action = single ? "Single" : "Start plan";
+  const action = single ? "Separate practice" : "Start plan";
   test(action + " cannot take over Library when its response arrives after navigation", async ({ page }) => {
     const { launches } = await openToday(page, single);
     if (single) {

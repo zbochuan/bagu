@@ -60,6 +60,7 @@ describe("A launched daily plan owns the exact practice draft until completion",
     expect((await handoff()).session.id).toBe(independent.id);
     const resumed = await app.getCommandCenter({ resumeIds: [cardId], resumeSessionId: plan.id });
     expect(resumed.dailyPlan.tasks[0]?.draftId).toBe(plan.id);
+    expect(resumed.dailyPlan.tasks[0]?.hasSeparateDraft).toBe(true);
     expect((await app.getSessionDetail(plan.id)).session.draftCode).toBe("# plan only");
   });
 
@@ -99,6 +100,12 @@ describe("A launched daily plan owns the exact practice draft until completion",
     expect(result.dailyPlan.tasks).toMatchObject([{
       id: wholeCardItem.id, reviewItemId: wholeCardItem.id, draftId: session.id,
     }]);
+    await app.startSession({ cardId, mode: "practice", reviewItemId: null });
+    expect((await app.getCommandCenter(options)).dailyPlan.tasks[0]?.hasSeparateDraft).toBeFalsy();
+    await app.startSession({ cardId, mode: "practice", reviewItemId: wholeCardItem.id });
+    expect((await app.getCommandCenter(options)).dailyPlan.tasks[0]).toMatchObject({
+      draftId: session.id, hasSeparateDraft: true,
+    });
     expect((await app.getCommandCenter({ ...options, excludeIds: [wholeCardItem.id] })).dailyPlan.tasks).toEqual([]);
     await app.discardDraft({ sessionId: session.id, expectedVersion: session.version });
     expect((await app.getCommandCenter(options)).dailyPlan.tasks).toEqual([]);

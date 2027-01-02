@@ -53,7 +53,8 @@ test("plan launch reuses the same draft and discard requires confirmation", asyn
   await expect(page).toHaveURL(/\/coding\//);
   const url = page.url();
   await page.goto("/");
-  await expect(first.getByText("Continue")).toBeVisible();
+  await expect(first.getByText("Draft", { exact: true })).toBeVisible();
+  await expect(first.getByRole("button", { name: /Resume separately/ })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("return.png") });
   await page.getByRole("button", { name: "Continue plan" }).click();
   await expect(page).toHaveURL(url);
@@ -127,11 +128,11 @@ test("returning to Today preserves a launched swap and keeps separate attempts o
   expect(await page.evaluate(() => localStorage.getItem("bagu.daily_plan.active_queue.v2"))).toBeNull();
 });
 
-test("Single resumes its saved code after reload while Continue plan keeps the bound draft", async ({ page }) => {
+test("separate practice resumes saved code after reload while Continue plan keeps the bound draft", async ({ page }) => {
   await page.goto("/");
   const plan = page.locator(".feature button");
   const row = page.locator(".plan li").first();
-  const single = row.getByTitle("Practice just this exercise");
+  const single = row.locator("button").first();
   const editor = page.locator(".cm-content");
   const back = page.getByRole("link", { name: "Back to Today" });
   await plan.click();
@@ -139,6 +140,8 @@ test("Single resumes its saved code after reload while Continue plan keeps the b
   const boundUrl = page.url();
   await back.click();
 
+  await expect(single).toHaveAccessibleName(/(Practice|Resume) separately/);
+  await expect(page.getByText(/Changing the budget rebuilds/)).toBeVisible();
   await single.click();
   await expect(editor).toBeVisible();
   const singleUrl = page.url();
@@ -148,6 +151,12 @@ test("Single resumes its saved code after reload while Continue plan keeps the b
   await back.click();
   await expect(single).toBeVisible();
   await page.reload();
+  await expect(single).toHaveAccessibleName(/Resume separately/);
+  await expect(single.getByText("Draft", { exact: true })).toBeVisible();
+  await page.getByLabel("Time budget").focus();
+  await page.keyboard.press("Tab");
+  await expect(single).toBeFocused();
+  await expect(single.getByText("Resume separately")).toBeVisible();
   await single.press("Enter");
   await expect(page).toHaveURL(singleUrl);
   await expect(editor).toContainText("saved single attempt");
