@@ -52,7 +52,28 @@ test("category history, keyboard launch and draft return to the same question", 
   await expect(editor).toContainText("preserved-on-return");
 });
 
-test("failed loads and saves keep search and settings through retry", async ({ page }) => {
+async function updateDefaults(page: Page, data: { defaultMode: string; defaultAssistLevel: string }) {
+  const csrf = await page.request.get("/api/csrf");
+  const result = await page.request.post("/api/settings", {
+    headers: { "x-bagu-csrf": (await csrf.json()).csrfToken, origin: new URL(csrf.url()).origin },
+    data,
+  });
+  expect(result.ok()).toBeTruthy();
+}
+
+// The Playwright server shares one SQLite database across browser contexts.
+const settingsTest = test.extend({
+  page: async ({ page }, use) => {
+    const { defaultMode, defaultAssistLevel } = await (await page.request.get("/api/settings")).json();
+    try {
+      await use(page);
+    } finally {
+      await updateDefaults(page, { defaultMode, defaultAssistLevel });
+    }
+  },
+});
+
+settingsTest("failed loads and saves keep search and settings through retry", async ({ page }) => {
   await page.route("**/api/cards?type=ai_coding", (r) => r.fulfill({ status: 503, json: {} }), { times: 1 });
   await page.goto("/library");
   const search = page.getByRole("searchbox");
@@ -193,4 +214,52 @@ test("a delayed history response still scrolls to the requested section", async 
   await expect(page.getByText("Loading history...")).toBeVisible();
   release();
   await expect(page.locator("#sessions h2")).toBeInViewport();
+});
+
+async function startNewSession(page: Page) {
+  const started = page.waitForResponse(r => r.url().endsWith("/api/sessions") && r.status() === 201);
+  await page.getByRole("button", { name: "Start", exact: true }).first().press("Enter");
+  const response = await started;
+  const { session } = await response.json();
+  await expect(page).toHaveURL(new RegExp("/" + session.id + "$"));
+  return { session, request: response.request().postDataJSON() };
+}
+
+settingsTest("Library opens fresh sessions in the saved mode, including Theory", async ({ page }) => {
+  await page.goto("/settings");
+  await page.locator("#defaultMode").selectOption("learning");
+  await page.locator("#defaultAssistLevel").selectOption("L3");
+  await page.locator("button.action.primary").click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  for (const tab of ["ai-coding", "algorithms", "drills", "theory"]) {
+    await page.goto("/library?tab=" + tab);
+    await expect(page.getByRole("button", { name: /^learning$/i })).toHaveAttribute("aria-pressed", "true");
+    const { session } = await startNewSession(page);
+    expect(session).toMatchObject({ mode: "learning", assistLevel: tab === "theory" ? "L2" : "L3" });
+  }
+});
+
+settingsTest("an explicit mode survives late settings without blocking saved assistance", async ({ page }) => {
+  await updateDefaults(page, { defaultMode: "learning", defaultAssistLevel: "L3" });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/settings", async route => { await gate; await route.continue(); });
+  await page.goto("/library?tab=algorithms");
+  const practice = page.getByRole("button", { name: /^practice$/i });
+  await practice.click();
+  release();
+  await expect(page.getByRole("button", { name: /^L3/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(practice).toHaveAttribute("aria-pressed", "true");
+  expect((await startNewSession(page)).session).toMatchObject({ mode: "practice", assistLevel: "L3" });
+});
+
+settingsTest("a failed settings read leaves unspecified choices to the server", async ({ page }) => {
+  await updateDefaults(page, { defaultMode: "learning", defaultAssistLevel: "L3" });
+  await page.route("**/api/settings", route => route.fulfill({ status: 503, json: {} }));
+  await page.goto("/library?tab=algorithms");
+  const { session, request } = await startNewSession(page);
+  expect(request).not.toHaveProperty("mode");
+  expect(request).not.toHaveProperty("assistLevel");
+  expect(session).toMatchObject({ mode: "learning", assistLevel: "L3" });
 });

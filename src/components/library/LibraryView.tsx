@@ -144,7 +144,7 @@ export function LibraryView() {
         cardTypes={activeTab.cardTypes}
         fixedDomain={activeTab.fixedDomain}
         excludeDomains={activeTab.excludeDomains}
-        defaultMode={activeTab.defaultMode ?? "practice"}
+        defaultMode={activeTab.defaultMode}
         defaultAssistLevel={activeTab.defaultAssistLevel ?? "L2"}
         useSavedAssistDefault={activeTab.useSavedAssistDefault ?? activeTab.showAssistPicker}
         showAssistPicker={activeTab.showAssistPicker}

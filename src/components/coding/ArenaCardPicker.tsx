@@ -53,7 +53,7 @@ export function ArenaCardPicker({
   cardTypes,
   fixedDomain,
   excludeDomains,
-  defaultMode = "practice",
+  defaultMode,
   defaultAssistLevel = "L2",
   useSavedAssistDefault = false,
   showAssistPicker = true,
@@ -77,20 +77,25 @@ export function ArenaCardPicker({
   const { topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search, closed, expanded, field, openSession, clearFilters } =
     usePickerState(tab, !loading && !loadFailed);
   const request=useRef<AbortController | null>(null);
-  const [mode, setMode] = useState<SessionMode>(defaultMode);
+  // Leave an unresolved mode out of the launch request so the server uses the saved preference.
+  const [mode, setMode] = useState(defaultMode);
   const [strictness, setStrictness] = useState<Strictness>("standard");
   const [assistLevel, setAssistLevel] = useState<AssistLevel>(defaultAssistLevel);
   const [settingsLoaded, setSettingsLoaded] = useState(!useSavedAssistDefault);
   const userPickedAssistRef = useRef(false);
   useEffect(() => {
-    if (!useSavedAssistDefault) return;
+    if (defaultMode && !useSavedAssistDefault) return;
     let active = true;
     apiGet<AppSettingsRecord>("/api/settings")
-      .then((settings) => { if (active && !userPickedAssistRef.current) setAssistLevel(settings.defaultAssistLevel); })
-      .catch(() => {})
-      .finally(() => { if (active) setSettingsLoaded(true); });
+      .then((settings) => {
+        if (!active) return;
+        setMode(current => current ?? settings.defaultMode);
+        if (useSavedAssistDefault && !userPickedAssistRef.current) setAssistLevel(settings.defaultAssistLevel);
+        setSettingsLoaded(true);
+      })
+      .catch(() => { /* Leave unresolved preferences to the session API. */ });
     return () => { active = false; };
-  }, [useSavedAssistDefault]);
+  }, [defaultMode, useSavedAssistDefault]);
 
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [discardingId, setDiscardingId] = useState<string | null>(null);
