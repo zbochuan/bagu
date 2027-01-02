@@ -57,7 +57,8 @@ export function CodingArenaView({
   const vimInitializedSessionRef = useRef<string | null>(null);
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
   const [problemOpen, setProblemOpen] = useState(true);
-  const rightOpen = !focus || cheatsheetOpen;
+  const examinerVisible = !focus && !cheatsheetOpen;
+  const rightOpen = examinerVisible || cheatsheetOpen;
   const panes = usePaneSizes(problemOpen, rightOpen);
   const [leftTab, setLeftTab] = useState<ProblemTab>("problem");
   const [rightTab, setRightTab] = useState<"examiner" | "debrief">("examiner");
@@ -351,8 +352,9 @@ export function CodingArenaView({
         </section>
 
         {rightOpen && <PaneResizer {...panes.handleProps("right")} />}
-        <div className={focus || cheatsheetOpen?"hidden":"contents"}>
+        <div className={examinerVisible ? "contents" : "hidden"}>
         <ExaminerPane
+          visible={examinerVisible}
           data={data}
           isDrill={isDrill}
           isCompleted={isCompleted}
