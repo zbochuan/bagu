@@ -1,6 +1,7 @@
 import path from "node:path";
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { adaptSessionDetail, sessionSnapshot } from "@/app/api/_lib/adapters";
+import { createAppContainer } from "@/application/container";
 import { setupHarness } from "../core/harness";
 import {
   findPreferredCardForSkill,
@@ -10,6 +11,7 @@ import {
 import { createInitializedDb, type BaguDbHandle } from "@/infrastructure/db/client";
 import { createRepositoryBundle } from "@/infrastructure/db/repositories";
 import { resolveActiveCardSnapshot, syncContentDirectory } from "@/infrastructure/content";
+import { buildFallbackExaminerResponse } from "@/infrastructure/llm/examiner";
 
 let handle: BaguDbHandle;
 beforeAll(async () => {
@@ -168,6 +170,50 @@ describe("Guided lessons and independent practice", () => {
       expect(payload.rubric.map(item => item.skill_id)).toEqual(["algo.hash", "python.dicts_lookup"]);
       expect(payload.follow_up_prompts[0]).toContain("[3, 3]");
       expect(payload.solution_code).toContain("seen");
+    }
+  });
+
+  it("progresses from the original Two Sum intuition to lookup and duplicate handling offline", async () => {
+    const { app } = await createAppContainer({ dbHandle: handle });
+    const { session, snapshot } = await app.startSession({ cardId: "algo.two_sum", mode: "practice", assistLevel: "L2" });
+    const tiers = ["intuition", "key_api", "pseudocode"] as const;
+    for (const tier of tiers) {
+      const hint = await app.requestHint({ sessionId: session.id, tier });
+      expect(hint.message?.hintTier).toBe(tier);
+      expect(hint.observation?.eventType).toBe("hint_request");
+      expect(JSON.parse(hint.observation!.payloadJson)).toMatchObject({ tier, messageId: hint.message!.id });
+    }
+    const detail = await app.getSessionDetail(session.id);
+    const hints = detail.messages.filter(message => message.hintTier);
+    expect(hints.map(message => message.hintTier)).toEqual(tiers);
+    const [intuition, api, steps] = hints.map(message => message.content);
+    expect(intuition).toBe("Keep earlier positions keyed by value. Look for the complement before inserting the current value.");
+    expect(api).toMatch(/dictionary/i);
+    expect(api).toMatch(/complement.*before.*insert/i);
+    expect(steps).toMatch(/complement[\s\S]+store/i);
+    expect(steps).toMatch(/equal values|duplicate/i);
+    for (const hint of [api, steps]) {
+      expect(hint).not.toMatch(/broadcast|masking|axis|def two_sum|seen\[|lc_1_/i);
+      expect(hint).not.toContain(snapshot.payload.solution_code);
+    }
+    expect(detail.session).toMatchObject({ stage: "CODING", solutionExposed: false, snapshotDigest: snapshot.digest });
+  });
+
+  it.each([
+    ["algo.two_sum", /complement before inserting/],
+    ["algo.group_anagrams", /signature stays unchanged/],
+    ["attention.self", /broadcasting/],
+  ] as const)("uses the original rubric when a pinned %s snapshot lacks an authored tier", async (cardId, expected) => {
+    const { payload } = await snapshot(cardId);
+    for (const tier of ["key_api", "pseudocode"] as const) {
+      const reply = buildFallbackExaminerResponse({
+        sessionId: "pinned", stage: "CODING", strictness: "standard", requestedHintTier: tier,
+        cardTitle: payload.title, promptMarkdown: payload.prompt_markdown, rubricSummary: payload.rubric,
+        recentMessages: [], confirmedGapSummaries: [], probeCountSoFar: 0,
+      });
+      expect(reply).toMatchObject({ isFallback: true, hintTier: tier });
+      expect(reply.message).toMatch(expected);
+      if (payload.type === "leetcode") expect(reply.message).not.toMatch(/broadcast|masking|axis/i);
     }
   });
 

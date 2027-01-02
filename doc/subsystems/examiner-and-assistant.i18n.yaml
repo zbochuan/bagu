@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/examiner-and-assistant.md"
   zh: "doc/subsystems/examiner-and-assistant.zh.md"
 document:
-  en_sha256: "2b30686dad1cea3c2c4893f9e0bca095b3472f4d47a102e1140b0b6b9344396b"
-  zh_sha256: "d9f79f4884fcc09003764af8abc2eeaab5bc87acd76f1f9c664ea13386e7abd8"
+  en_sha256: "6041a41fc6041aa74984e2d25171a1b3005c1d3e2ad0dfa896e100334e8d844c"
+  zh_sha256: "3b3fdc8f026b68b8b4318417757c9d28098ec2eab1b5c11e5fcfb8e20ed7f88c"
 sections:
   - index: 0
     level: 1
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Examiner, Evaluator, and Subscription Invariants"
     zh_heading: "3. 考官、评估器与订阅连接不变量"
-    en_sha256: "fa2d62cdb0fa5a2bae1dfde5eb6d5e9cf5ff08fcfbdd9dff1fe27d848855b35e"
-    zh_sha256: "09beeb8239ae9ebfca240cf7fa9f840b8eb7ec78714995c072f52c2c2005afdc"
+    en_sha256: "803d0956134c020065571b51d8cbed94dddd4259340ce86f24c031997966525c"
+    zh_sha256: "9ec79143096da96c62c4995a90b4048a01651e3c3fa6a2edc8baef87b5f8b10f"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"
