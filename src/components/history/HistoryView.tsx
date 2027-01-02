@@ -42,6 +42,7 @@ export function HistoryView() {
   const router = useRouter();
   const [data, setData] = useState<HistoryData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dueRevision, setDueRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -90,6 +91,7 @@ export function HistoryView() {
     try {
       if (action === "create_review_item") {
         await enrollWeaknessInQueue(weaknessId);
+        setDueRevision(value => value + 1);
         setStatusMsg(
           "Targeted practice added to your Due Review Queue.",
         );
@@ -176,14 +178,6 @@ export function HistoryView() {
   };
 
   const drafts = data?.sessions.filter(({ session }) => session.stage !== "COMPLETED").length ?? 0;
-  if (loading && !data) {
-    return (
-      <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
-        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-        Loading history...
-      </div>
-    );
-  }
 
   return (
     <div className="desk review-desk space-y-8">
@@ -196,7 +190,7 @@ export function HistoryView() {
             {locale==="zh"?"先复习到期题目，再针对薄弱项练习。":"Start with due reviews, then revisit weak spots."}
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-border-subtle bg-surface p-0.5">
+        {data && <div className="inline-flex rounded-lg border border-border-subtle bg-surface p-0.5">
           <button
             type="button"
             aria-pressed={activeTab==="history"} onClick={() => setActiveTab("history")}
@@ -221,7 +215,7 @@ export function HistoryView() {
             <Zap className="h-3.5 w-3.5" />
             {locale === "zh" ? "考前冲刺" : "Cram Mode"}
           </button>
-        </div>
+        </div>}
       </div>
 
       {statusMsg ? (
@@ -236,19 +230,28 @@ export function HistoryView() {
         </div>
       ) : null}
 
-      {activeTab === "cram" && data ? (
+      {activeTab === "history" && (
+        <DueReviews key={dueRevision} />
+      )}
+      {loading && !data && (
+        <div role="status" className="flex items-center justify-center py-12 text-sm text-fg-muted">
+          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+          {locale === "zh" ? "正在加载历史记录…" : "Loading history..."}
+        </div>
+      )}
+      {data && activeTab === "cram" && (
         <CramModeView cram={data.cram} onDeleteTakeaway={handleDeleteTakeaway} />
-      ) : (
+      )}
+      {data && activeTab === "history" && (
         <>
-      <DueReviews key={data?.weaknesses.map(w=>w.proposedReviewItemId).join(",")}/>
       <a className="inline-block text-accent-hover text-[13px]" href="#sessions">{locale==="zh"?"跳到历史记录":"Jump to history"}</a>
       {/* Weakness Management */}
       <section id="weaknesses" className="space-y-3">
         <h2 className="text-sm font-semibold text-fg-primary">
-          {t("history.weaknessProfile")} ({data?.weaknesses.length ?? 0})
+          {t("history.weaknessProfile")} ({data.weaknesses.length})
         </h2>
         <div className="rounded-xl border border-border-subtle bg-surface divide-y divide-border-subtle overflow-hidden">
-          {!data || data.weaknesses.length === 0 ? (
+          {data.weaknesses.length === 0 ? (
             <div className="p-6 text-center text-xs text-fg-muted">
               {t("history.noWeaknesses")}
             </div>
@@ -347,7 +350,7 @@ export function HistoryView() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-fg-primary">
-              {t("history.pastSessions")} ({data?.sessions.length ?? 0})
+              {t("history.pastSessions")} ({data.sessions.length})
             </h2>
             {drafts > 0 ? (
               <span className="rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 font-mono text-xs text-warn">
@@ -357,12 +360,12 @@ export function HistoryView() {
           </div>
           <span className="font-mono text-xs text-fg-muted">
             {t("history.transfer")}:{" "}
-            {data && data.transferMetric.assessedCount > 0 && data.transferMetric.passRate !== null
+            {data.transferMetric.assessedCount > 0 && data.transferMetric.passRate !== null
               ? `${Math.round(data.transferMetric.passRate * 100)}% (${data.transferMetric.passedCount}/${data.transferMetric.assessedCount})`
               : t("history.insufficientData")}
           </span>
         </div>
-        {data && data.transferMetric.confirmedCount > 0 && (
+        {data.transferMetric.confirmedCount > 0 && (
           <p className="text-xs text-fg-secondary">
             {locale === "zh"
               ? `已检验 ${data.transferMetric.checkedCount}/${data.transferMetric.confirmedCount} 个已确认薄弱点。每项只计首次记录后，第一次独立作答且未看过答案的变式。`
@@ -371,7 +374,7 @@ export function HistoryView() {
         )}
 
         <div className="space-y-3">
-          {!data || data.sessions.length === 0 ? (
+          {data.sessions.length === 0 ? (
             <div className="rounded-xl border border-border-subtle bg-surface p-8 text-center text-xs text-fg-muted">
               {t("history.noSessions")}
             </div>
