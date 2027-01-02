@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 250962e3a48bf025500daaca3e32535df0deced6ece538577c3ad1776b0fd25b
-    code_aggregate_sha256: 100d0115940aeebca3169017b194d3467260d634bd8625f70d510dc408e120e4
+    doc_aggregate_sha256: 2f4805a1e915e08420b4793afc3448d2169fa1c02d088eaa5c73003cfe64847c
+    code_aggregate_sha256: 6b14ab24ccf042ebe340d43dbaddca028626c23a9d9d027106518b169163ed31
     docs:
-      doc/subsystems/web-arenas.md: a9b7a1c35a7107826b1c028ecd5766c1a1f1871e914819d614614d2cf0a3c537
-      doc/subsystems/web-arenas.zh.md: 51ffb79ddb79c1c16c21ee261e39f5d44520925bf975712027d77ccae856ce10
+      doc/subsystems/web-arenas.md: a4af22154fd45a74b120adb405a1c341bb7baee6004ae6f545c4d0290925fe74
+      doc/subsystems/web-arenas.zh.md: f9f69441f901d1663dc615f1779e8e72953ac97b5cd8a12889093b5b25077422
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -216,10 +216,10 @@ subsystems:
       src/components/coding/CourseContinuation.tsx: 2d366c8ed0d36b7a1f931ef148c07433365050ab647cf668264e1eca43d7a12f
       src/components/coding/DebriefChecklist.tsx: 65e0d5055da8f8d87a5dc035cf279a5b5bedf7c5ad34ae60bc1c3c391c46e781
       src/components/coding/DebriefFeedbackGrid.tsx: 02f6c4b255e649ebbdd407e3ced4fe253f66163b76fc6160dff61bac31efd26c
-      src/components/coding/DebriefPanel.tsx: 568a3911e329f0478836ae9fb9a76e68a2e63def02028c79c4c91187bc7ad76f
+      src/components/coding/DebriefPanel.tsx: 705c86f48592201763c2e9ffc6cdec0e9d240a0227e1eb068be0a8ba3e1733a6
       src/components/coding/EditorOnboardingBanner.tsx: cd75e4129f71dee26c1e824e8d1dd8e0140498dec990a7f6e1f559c95977ac82
       src/components/coding/EvidencePill.tsx: fda796b9f0395a545bd625921233ddde9f2b3048382021cc9ff31061891612a9
-      src/components/coding/ExaminerPane.tsx: 749d58b1d9bab9fa549a173970c17bd7112ac018b614ff43c20cc6489e66aef2
+      src/components/coding/ExaminerPane.tsx: de5d661131f05e199e46afa05d5271e802914672263260e3a4f650d854884858
       src/components/coding/GiveUpModal.tsx: 8f26935770dc2ed2ef18cb6026fcb4ed39467991847b8e677061ebcecc11119d
       src/components/coding/PersonalTakeawayInput.tsx: 30c35768b54733924f506283f81f5883ef74626af65a9f49b2e22ed66f413bee
       src/components/coding/PreCodingAlignmentStrip.tsx: 1c6c5477a7b496df82820346fe579dbe6275f5776ff9f1f488597460b6886b42
