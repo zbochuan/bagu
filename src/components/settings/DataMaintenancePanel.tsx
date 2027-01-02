@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { DeleteEvidenceModal } from "@/components/history/HistoryConfirmModals";
 import { apiPost } from "@/components/lib/api-client";
 import { useLocale } from "@/components/lib/i18n";
 
@@ -72,51 +73,11 @@ export function DataMaintenancePanel({
         </p>
       ) : null}
 
-      {confirmOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-xl border border-border-strong bg-surface p-5 space-y-4">
-            <div className="flex items-center gap-2 text-fail">
-              <AlertTriangle className="h-4 w-4" />
-              <h3 className="text-sm font-semibold">
-                {locale === "zh" ? "确认清空全部原始证据？" : "Delete all raw evidence?"}
-              </h3>
-            </div>
-            <p className="text-xs text-fg-secondary leading-relaxed">
-              {locale === "zh" ? (
-                <>
-                  这将清空代码与回答草稿、测试输出、对话记录及缓存复盘，已保存的评分项将标记为待复核。你的
-                  <strong className="text-fg-primary"> FSRS 复习历史与间隔调度将被完整保留</strong>。
-                </>
-              ) : (
-                <>
-                  This clears code and answer drafts, test results, messages and the cached debrief.
-                  Saved grades are marked unverifiable. Your{" "}
-                  <strong className="text-fg-primary">
-                    FSRS review history and scheduling intervals are preserved
-                  </strong>
-                  .
-                </>
-              )}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(false)}
-                className="rounded-md border border-border-strong bg-elevated px-3 py-1.5 text-xs text-fg-secondary hover:text-fg-primary"
-              >
-                {locale === "zh" ? "取消" : "Cancel"}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDeleteAll()}
-                className="rounded-md bg-fail px-3 py-1.5 text-xs font-semibold text-white hover:bg-fail/90"
-              >
-                {locale === "zh" ? "清空证据（保留 FSRS）" : "Delete Evidence (Keep FSRS)"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <DeleteEvidenceModal
+        targetId={confirmOpen ? "__ALL__" : null}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void handleDeleteAll()}
+      />
     </section>
   );
 }
