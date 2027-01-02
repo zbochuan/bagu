@@ -19,6 +19,49 @@ function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
 
+for (const [privacyPolicy, en, zh] of [
+  ["local_only", "On this device", "仅本机"],
+  ["cloud_minimal", "Current answer", "仅当前作答"],
+  ["cloud_full", "With conversation", "含本轮对话"],
+] as const) {
+  test(`Workspace shows the full sharing label for ${privacyPolicy} in both navigation layouts`, async ({ page }) => {
+    const settings = await (await page.request.get("/api/settings")).json();
+    await page.route("**/api/settings", route => route.fulfill({ json: { ...settings, privacyPolicy } }));
+    await launch(page, "algo.two_sum");
+    const trigger = page.getByLabel("Workspace status and shortcuts");
+    const sheet = page.locator(".rail .option-sheet");
+    const sharing = sheet.getByRole("link").nth(1);
+
+    async function checkLabel(label: string) {
+      await trigger.press("Enter");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(sharing).toBeFocused();
+      await expect(sharing).toHaveText(label, { useInnerText: true });
+      await expect(sharing).toHaveAccessibleName(label);
+      for (const [width, height] of [[1024, 768], [1440, 900]] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(sheet).toBeInViewport({ ratio: 1 });
+        await expect(sharing.getByText(label, { exact: true })).toBeInViewport({ ratio: 1 });
+        expect(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      }
+    }
+
+    await checkLabel(en);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.locator(".locale-button").click();
+    await checkLabel(zh);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/settings");
+    await expect(page.locator("#defaultMode")).toBeVisible();
+    await checkLabel(zh);
+    await page.keyboard.press("Escape");
+    await page.locator(".locale-button").click();
+    await checkLabel(en);
+  });
+}
+
 function editorFooter(page: Page) {
   return page.locator("[data-vim-mode] > div").filter({ hasText: "Python 3.12" });
 }

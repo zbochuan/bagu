@@ -13,15 +13,9 @@ import type {
   WeaknessStatus,
 } from "@/core/contracts";
 import { useLocale } from "@/components/lib/i18n";
-import { formatCardTypeLabel, formatPrivacyLabel } from "@/components/lib/ui-types";
+import { formatCardTypeLabel } from "@/components/lib/ui-types";
 
-export function PrivacyBadge({
-  policy,
-  compact = false,
-}: {
-  policy: PrivacyPolicy;
-  compact?: boolean;
-}) {
+export function PrivacyBadge({ policy }: { policy: PrivacyPolicy }) {
   const { t } = useLocale();
   const styles =
     policy === "local_only"
@@ -36,20 +30,15 @@ export function PrivacyBadge({
         ? Shield
         : ShieldAlert;
 
-  const localizedLabel =
-    policy === "local_only"
-      ? t("privacy.local_only")
-      : policy === "cloud_minimal"
-        ? t("privacy.cloud_minimal")
-        : t("privacy.cloud_full");
+  const label = t(`privacy.${policy}`);
 
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap ${styles}`}
-      title={`${formatPrivacyLabel(policy)}`}
+      title={label}
     >
       <Icon className="h-3 w-3 shrink-0" />
-      {compact ? localizedLabel.split(" ")[0] : localizedLabel}
+      {label}
     </span>
   );
 }

@@ -230,7 +230,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               <AssistantStatusBadge status={assistantStatus} />
             </Link>
             <Link href="/settings" onNavigate={beforeNavigation("/settings")}>
-              <PrivacyBadge policy={privacyPolicy} compact />
+              <PrivacyBadge policy={privacyPolicy} />
             </Link>
             {NAV_ITEMS.map((item) => (
               <Link key={item.href} href={item.href} onNavigate={beforeNavigation(item.href)}>

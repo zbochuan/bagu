@@ -92,6 +92,7 @@ type HintRequestPayload = {
 17. **英文优先界面文案规范**：英文模式下，`TopicRoadmap.tsx`、`CardFilters.tsx`、`ArenaCardItem.tsx` 与 `CommandCenterView.tsx` 通过 `formatHot100Topic()` 展示英文力扣专题名并通过 `formatDomainLabel()`（使用 `Object.hasOwn` 防御 `constructor` / `__proto__` 等原型键）格式化领域标识。`BaguAnswerComposer.tsx` 仅在 `locale === "zh"` 时显示 `slot.zhLabel`，`ReferenceAnswerPanel.tsx`、`BaguArenaView.tsx` 与 `DebriefFeedbackGrid.tsx` 在英文模式下保持纯英文，并在中文模式下保留计时与重试引导。
    - 英文界面中，无论练习正在进行还是已经完成，题面标签页都与题库使用相同的简短来源链接，例如 **LeetCode #1 ↗**。切换到中文界面后，题面中的链接会附上中文题名。两种界面语言下都可以在题库中用中文题名搜索。
 18. **按目标组织的 4 项导航**：`AppShell.tsx` 提供 `Today`（`/`）、`Library`（`/library`）、`Review`（`/review`）与 `Settings`（`/settings`）四个顶层入口及 `g t` / `g l` / `g r` / `g s` 快捷键。`LibraryView.tsx` 通过 URL 同步标签统一 AI 手撕、力扣算法、2 小时 Python 课程（`?tab=python-course`，筛选 `python_basics`，默认使用 `learning` 模式、`L1` 辅助和题卡的 `10:00` 倒计时）、理论八股与语法微操（排除 `python_basics`），仅在继承默认辅助档位的标签页启用 `useSavedAssistDefault`（避免理论页继承 `L3` 锁定速查表）。`ArenaCardItem.tsx`、`CardFilters.tsx` 与 `TopicRoadmap.tsx` 将掌握进度和题目合并到可折叠分组中，保留 `Studied` 状态和筛选。行内详情菜单使用 `src/components/ui/Options.tsx`。`ArenaCardPicker.tsx` 仅在混合选题台显示嵌套轨道切换器，并为单类型标签派生准确的路线图标题。Today 中的 Hot 100 与 Python 2h Course 入口以次级按钮直达 `/library?tab=algorithms` 与 `/library?tab=python-course`，旧选题路由（`/coding`、`/drills`、`/bagu`、`/history`）平滑重定向，训练会话工作台保留原路由。 左侧导航在练习时收窄，工作区菜单收纳模型、隐私和快捷键。
+   - 无论左侧导航是否收窄，工作区菜单中通往设置的盾牌链接都会完整显示共享范围。链接的无障碍名称与可见文字一致，分别为「仅本机」「仅当前作答」或「含本轮对话」。
    - 题库恰好匹配一题时，英文界面显示 **1 card**，零题或多题时使用 **cards**。切换到中文后，数量单位改为「题」，搜索内容和筛选条件保持不变。
    - 在题库中，可以直接搜索题目详情里的技能名称。例如，在中英文界面下搜索 `Memory Bandwidth` 和 `systems.memory_bandwidth` 都能找到相同的理论题。
    - 从题库启动练习时，如果在请求完成前离开该分类，迟到的响应不会跳转页面、改写返回来源或题卡焦点，也不会滚动新页面。服务端仍可能创建草稿。留在原分类时，启动失败后可以重试。
@@ -116,7 +117,8 @@ type HintRequestPayload = {
 ## 4. 可编译调用示例
 
 ```ts check
-import { cardTypeRoute, formatDuration, formatPrivacyLabel, type StartSessionPayload } from "@/components/lib/ui-types";
+import { translate } from "@/components/lib/i18n";
+import { cardTypeRoute, formatDuration, type StartSessionPayload } from "@/components/lib/ui-types";
 
 const payload: StartSessionPayload = {
   cardId: "attention.self",
@@ -125,7 +127,7 @@ const payload: StartSessionPayload = {
 };
 const route = cardTypeRoute("ai_coding", "sess_01");
 const timerText = formatDuration(125);
-const badge = formatPrivacyLabel("local_only");
+const badge = translate("en", "privacy.local_only");
 void payload;
 void route;
 void timerText;

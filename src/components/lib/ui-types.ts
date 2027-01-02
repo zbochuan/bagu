@@ -173,17 +173,6 @@ export function libraryCardRoute({ cardType, cardId, cardDomain }: {
   return `/library?tab=${tab}` + (cardId ? `&card=${encodeURIComponent(cardId)}` : "");
 }
 
-export function formatPrivacyLabel(policy: PrivacyPolicy): string {
-  switch (policy) {
-    case "local_only":
-      return "On this device";
-    case "cloud_minimal":
-      return "Current answer";
-    case "cloud_full":
-      return "With conversation";
-  }
-}
-
 export function formatStageLabel(stage: string): string {
   return stage
     .split("_")
