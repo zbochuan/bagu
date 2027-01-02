@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
+import {
+  consumePlanStepForSession, fitResumedPlan, preparePlanForUndo, readActivePlanState, resumePlanStepIds,
+  saveActivePlanSession, savePlanBudget, updateRemainingPlan, type StorageLike,
+} from "@/components/lib/daily-plan-queue";
 import { setupHarness } from "./harness";
+
+function memoryStorage(): StorageLike {
+  const values = new Map<string, string>();
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+}
 
 async function setupPlan() {
   const harness = await setupHarness();
@@ -28,6 +41,56 @@ async function setupPlan() {
 }
 
 describe("A launched daily plan owns the exact practice draft until completion", () => {
+  it.each([39, 40])("reconsiders a pre-launch deferral within %i minutes without displacing the draft", async budgetMinutes => {
+    const { app, cardId } = await setupPlan();
+    const storage = memoryStorage();
+    const later = "attention.multi_head";
+    savePlanBudget(budgetMinutes, storage);
+    const initial = await app.getCommandCenter({ budgetMinutes, excludeIds: [later] });
+    const { session } = await app.startSession({ cardId, mode: "practice" });
+    saveActivePlanSession(initial.dailyPlan.tasks, cardId, session.id, storage);
+    preparePlanForUndo([later, later], storage);
+    const state = readActivePlanState(storage)!;
+    const resumeIds = resumePlanStepIds(state);
+    expect(resumeIds).toEqual([cardId, later]);
+    const result = await app.getCommandCenter({ budgetMinutes, resumeIds, resumeSessionId: state.activeSessionId! });
+    const plan = fitResumedPlan(result.dailyPlan, state);
+    expect(plan.tasks.map(t => t.id)).toEqual(budgetMinutes === 40 ? [cardId, later] : [cardId]);
+    expect(plan.totalEstimatedMinutes).toBeLessThanOrEqual(budgetMinutes);
+    updateRemainingPlan(plan.tasks, storage);
+    expect(readActivePlanState(storage)).toMatchObject({
+      activeSessionId: session.id, activeStepId: cardId, completed: [], budgetMinutes,
+    });
+  });
+
+  it.each(["active", "discarded", "learning", "different target"] as const)(
+    "revalidates a %s binding when the same row also has a newer separate draft",
+    async kind => {
+      const { app, cardId, clock } = await setupPlan();
+      const storage = memoryStorage();
+      const options = { resumeIds: [cardId, "attention.multi_head"] };
+      const original = (await app.getCommandCenter(options)).dailyPlan;
+      const { session: plan } = await app.startSession({
+        cardId, mode: kind === "learning" ? "learning" : "practice",
+        reviewItemId: kind === "different target" ? null : undefined,
+      });
+      saveActivePlanSession(original.tasks, cardId, plan.id, storage);
+      if (kind === "discarded") await app.discardDraft({ sessionId: plan.id, expectedVersion: plan.version });
+      clock.advanceMinutes(1);
+      const { session: separate } = await app.startSession({ cardId, mode: "practice" });
+      const { dailyPlan } = await app.getCommandCenter({ ...options, resumeSessionId: plan.id });
+      expect(dailyPlan.tasks[0]?.draftId).toBe(kind === "active" ? plan.id : separate.id);
+      updateRemainingPlan(dailyPlan.tasks, storage);
+      expect(readActivePlanState(storage)).toMatchObject({
+        activeStepId: kind === "active" ? cardId : null,
+        activeSessionId: kind === "active" ? plan.id : null,
+        completed: [],
+      });
+      expect(consumePlanStepForSession(separate.id, storage).isPlanSession).toBe(false);
+      expect(consumePlanStepForSession(plan.id, storage).isPlanSession).toBe(kind === "active");
+    },
+  );
+
   it("resumes a single review even if the plan and an unrelated target were edited later", async () => {
     const { app, cardId, wholeCardItem, clock } = await setupPlan();
     const review = { cardId, mode: "practice", reviewItemId: wholeCardItem.id } as const;
