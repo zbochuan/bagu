@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 987384ed316b611eef0e7a6b0d5a94f0a4d2dbdba9c617e41480b8380b5bf8cb
-    code_aggregate_sha256: 92d071c910a3d603a17999c78e5cac52a41437c69d5fc10d62cc65df25a399ec
+    doc_aggregate_sha256: 9ea9d110fac35e87910f69d8c80094559e38ccf20ea9577019eb3852ea7248d1
+    code_aggregate_sha256: c431b03881fcd9239bf87223b4f02f38aca5668d04d2a2fc81d6977cf3c18ad6
     docs:
-      doc/subsystems/web-arenas.md: 69065ca3484ffd26deb5ceba9c9685b414c9bf5bbf3497798c9537b2d0b57f61
-      doc/subsystems/web-arenas.zh.md: ebdf2453e0bb37537420200081ac0fccc12bde96b8528356fb01227622583659
+      doc/subsystems/web-arenas.md: fe1cf4f98e3ce0eddcdf9b7c681cbfccedabe951b01544f252e3226feb0dbd15
+      doc/subsystems/web-arenas.zh.md: 663777cdca613dee6d50a6bdd56929308d79400e6e49e87a04f0557d6b577687
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -227,7 +227,7 @@ subsystems:
       src/components/coding/QuickIntakeCandidateList.tsx: 990e440f2b77e0f52c718b0ec705da7748050db10a3135d604f897994da10134
       src/components/coding/QuickIntakeModal.tsx: 05c4d59dec1c3ecd39501600ae9954c08658b7214b4a9e0b3b1ec8eac1ef9ebc
       src/components/coding/RatingPanel.tsx: f9c769357f1c1efa6dcd53ed75f8953c3816633251ff86e62285a8e269b50d01
-      src/components/coding/ScratchpadPanel.tsx: f6ae887998697ca1592849303a7136a589877861445f31d744b92e42039a2a4b
+      src/components/coding/ScratchpadPanel.tsx: 56fd9b3922b1205a22f4fd33e6403d754bfd6e6402e7408eeacab35de7be37bd
       src/components/coding/TestCaseViews.tsx: 71b17eb8b46a935e0f131d3ff50fa9ca6558c29a81d2787eea63dde60bc48cbf
       src/components/coding/TopicRoadmap.tsx: 03aa7ee4db34eba2547c7d364d16952157f998c77cdd2c3f824d640a80a8d5d2
       src/components/coding/WeaknessFollowUpSection.tsx: ff95aae6f5cbd8a75626732a0229d79deaa27b546827efa4aca494e992a86530

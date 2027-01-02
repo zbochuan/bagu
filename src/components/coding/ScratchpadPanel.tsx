@@ -45,7 +45,7 @@ export function ScratchpadPanel({
   async function handleRunScratchpad() {
     if (!state.snippet.trim() || running || disabled) return;
     setRunning(true);
-    onChange({ reqError: null });
+    onChange({ result: null, reqError: null });
     try {
       const res = await apiPost<ScratchpadResult>(
         `/api/sessions/${encodeURIComponent(sessionId)}/scratchpad`,
