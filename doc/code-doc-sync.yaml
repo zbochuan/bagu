@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 2f4805a1e915e08420b4793afc3448d2169fa1c02d088eaa5c73003cfe64847c
-    code_aggregate_sha256: 6b14ab24ccf042ebe340d43dbaddca028626c23a9d9d027106518b169163ed31
+    doc_aggregate_sha256: 007116952a77067787f99f5bd1ad260c39428cef3a1c9c8c66fbae7e30f650e9
+    code_aggregate_sha256: d3a44dc3081d8ab955ee103e2e9ecbad376bb71411ec0fe086753a20cccf3ecf
     docs:
-      doc/subsystems/web-arenas.md: a4af22154fd45a74b120adb405a1c341bb7baee6004ae6f545c4d0290925fe74
-      doc/subsystems/web-arenas.zh.md: f9f69441f901d1663dc615f1779e8e72953ac97b5cd8a12889093b5b25077422
+      doc/subsystems/web-arenas.md: 53647cb1155e7103b307e78a74c3583f63a1e556549edf6160de2b15818dc167
+      doc/subsystems/web-arenas.zh.md: 095f001fc159f6f40f85ed65384fba7b053354195495db75468f886075c49336
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -212,7 +212,7 @@ subsystems:
       src/components/coding/CodingArenaView.tsx: 4bf195000a6e5f43efac0b8fe8673c4029ae9d02b24b38e1e578f8ecc80d70cb
       src/components/coding/CodingToolbar.tsx: 955e9ffa662def3c5f119b7eeaab2237b91820474ab980ecd21b6619f338b769
       src/components/coding/CompletedWeaknessSection.tsx: 6581f2b6c8c2916f7272a4a2462aecb1c154541aeee0b4ea43fb2d20514314d8
-      src/components/coding/CompletionCard.tsx: de8ee9bf5645e23574c4c962a1e6c76532e206ff0437a2378fe83bec8a2a02d8
+      src/components/coding/CompletionCard.tsx: b445c07f2b3a4dbf581f976a2dcec0b947ec7ba365f29e4c199fa68fa1b16aea
       src/components/coding/CourseContinuation.tsx: 2d366c8ed0d36b7a1f931ef148c07433365050ab647cf668264e1eca43d7a12f
       src/components/coding/DebriefChecklist.tsx: 65e0d5055da8f8d87a5dc035cf279a5b5bedf7c5ad34ae60bc1c3c391c46e781
       src/components/coding/DebriefFeedbackGrid.tsx: 02f6c4b255e649ebbdd407e3ced4fe253f66163b76fc6160dff61bac31efd26c
