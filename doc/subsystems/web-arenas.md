@@ -118,6 +118,8 @@ In the Python course, switching to Practice selects L2 unless the learner picked
 
 After Python lesson 04, you can try Two Sum in Practice, then a three-minute counting variation. These optional actions appear when you finish a session from Library or reopen a completed session on Today through Last session, the activity log or Recent History. Reopening a draft from Recent History keeps its original session and returns to Today. The return link leads to the original Library tab or Today. Each action resumes the latest matching independent coding draft, including a paused one. Drafts bound to the plan or already in follow-up or review stay separate. If the reopened session has a next step in the daily plan, that step takes priority. Today and Review keep their own queue actions.
 
+If you leave the session or hide the problem while Two Sum or its variation is opening, a late response cannot redirect you, change your return link or daily plan, or show an outdated error. Any draft the server created remains available. If opening fails while the problem is still visible, you can try the same action again.
+
 ## 4. Verified Usage Example
 
 ```ts check

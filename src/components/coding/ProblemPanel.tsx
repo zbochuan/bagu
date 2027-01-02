@@ -20,6 +20,7 @@ import { TestRunPanel } from "./TestCaseViews";
 export type ProblemTab = "problem" | "tests" | "rubric" | "solution";
 
 export function ProblemPanel({
+  visible,
   data,
   code,
   scratchpad,
@@ -32,6 +33,7 @@ export function ProblemPanel({
   onClearInspectedRun,
   highlightRun,
 }: {
+  visible: boolean;
   data: SessionDetailData;
   code: string;
   scratchpad: ScratchpadPanelProps["state"];
@@ -81,7 +83,7 @@ export function ProblemPanel({
         ))}
       </div>
 
-      {isCompleted && <CourseContinuation session={session} />}
+      {visible && isCompleted && <CourseContinuation session={session} />}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {leftTab === "problem" ? (

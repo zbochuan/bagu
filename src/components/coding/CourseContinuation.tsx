@@ -8,11 +8,13 @@ import { readActivePlanState } from "@/components/lib/daily-plan-queue";
 import { useLocale } from "@/components/lib/i18n";
 import { rememberOrigin, STUDY_ACTIVITY_ORIGIN, useOrigin } from "@/components/lib/practice-origin";
 import { cardTypeRoute } from "@/components/lib/ui-types";
+import { useLaunchScope } from "@/components/lib/useLaunchScope";
 
 export function CourseContinuation({ session }: { session: SessionRecord }) {
   const { source } = useOrigin(session.id);
   const zh = useLocale().locale === "zh";
   const router = useRouter();
+  const beginLaunch = useLaunchScope(session.id);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +30,7 @@ export function CourseContinuation({ session }: { session: SessionRecord }) {
 
   async function continuePractice() {
     if (starting) return;
+    const isCurrent = beginLaunch();
     setStarting(true);
     setError(null);
     try {
@@ -39,9 +42,11 @@ export function CourseContinuation({ session }: { session: SessionRecord }) {
         reuseDraft: "independent",
         excludedDraftId: readActivePlanState()?.activeSessionId || undefined,
       });
+      if (!isCurrent()) return;
       rememberOrigin(next.session.id, source);
       router.push(cardTypeRoute(lesson ? "leetcode" : "syntax_drill", next.session.id));
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : zh ? "无法打开下一题" : "Could not open the next exercise");
       setStarting(false);
     }

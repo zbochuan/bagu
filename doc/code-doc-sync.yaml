@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: a5d857250a811040efb9ef1a51aa4d34038c9d886adb95a7bac7a2bfeb824c42
-    code_aggregate_sha256: bedbc67b2797a48b104e2eae2b99865746698872847479552687c28b11e6ebc1
+    doc_aggregate_sha256: f8c49b0fab5933064cff154bbb9da2b415ef78981395b5aa6fbb908f5f572a99
+    code_aggregate_sha256: c650a780cdcbb5fbbda4caf1e1ba9dc5348b0be76e17e5e340b28ae038c3a012
     docs:
-      doc/subsystems/web-arenas.md: f8f587e908ed79178f5c0ac4e11224bba3cf794a40d5ab7996879141d801e4b8
-      doc/subsystems/web-arenas.zh.md: c2375ec35ef5598e73ba2d2729f383dc9923b6f46242626c102171709afcd12d
+      doc/subsystems/web-arenas.md: 28b94c4de19a4245dad5f7a3d920b7773ebeeb17b0c850353bff04b85ee19ec2
+      doc/subsystems/web-arenas.zh.md: d5c593100b32f056a8c22104655e0f1e84d4fd9678e3f6b33a4dbdc52caf8a96
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -212,11 +212,11 @@ subsystems:
       src/components/coding/ArenaCardPicker.tsx: b6948c4271478e0ffdcbb1fee499e38a97c8150686480683a2f6dfe4e7d07057
       src/components/coding/CardFilters.tsx: 55e844f829dd135315ee2a2618d2125690784bebc8aa6058f2e8c5d6784f9d5c
       src/components/coding/CheatsheetDrawer.tsx: 2b11be7a21966d59c99a767f2fca9577a79f7c34455903f4c7f101fba0aea2b4
-      src/components/coding/CodingArenaView.tsx: 67213c331e4274c10e281393b7fea250881a69d06b6842f22a3a868504070836
+      src/components/coding/CodingArenaView.tsx: 7db157797719753977a4b21141f8a27435329e8b4febcc1a0f0f06c2c087789a
       src/components/coding/CodingToolbar.tsx: 0e68e8bfb0fb63a543555518c03973f05eea1698ad6556243d26dba8bfa96df3
       src/components/coding/CompletedWeaknessSection.tsx: 6581f2b6c8c2916f7272a4a2462aecb1c154541aeee0b4ea43fb2d20514314d8
       src/components/coding/CompletionCard.tsx: ed0faf5d26aea9c81ad03699a88500f0c10165e2afd0887ea6d785687e359698
-      src/components/coding/CourseContinuation.tsx: 4cdc9d36a571d1a643cab3560569ad900b469fdac4a074ca4cf3ec1491adcc24
+      src/components/coding/CourseContinuation.tsx: 204effce5a65484b6e61b83a8c6ac4251987467e89b5ce988bd931feadca1487
       src/components/coding/DebriefChecklist.tsx: 1b8cb769fb1a2d7a91dc5a8580685d6b908835b3b850577e57c5e3ec44d13124
       src/components/coding/DebriefFeedbackGrid.tsx: 50c6d537b22cb7637c5cf92c66cd2f7abd276154b0447df41b888d2c50004e90
       src/components/coding/DebriefPanel.tsx: d4dcd677bbcb46e9c0c724c2400b7c54c2183e60950e7e0b69de2671fc63d322
@@ -226,7 +226,7 @@ subsystems:
       src/components/coding/GiveUpModal.tsx: 8f26935770dc2ed2ef18cb6026fcb4ed39467991847b8e677061ebcecc11119d
       src/components/coding/PersonalTakeawayInput.tsx: 4240dc9b0b823145d5df8c546f094908e640e675c7deb979fcb85fe4e9a04d4d
       src/components/coding/PreCodingAlignmentStrip.tsx: 1c6c5477a7b496df82820346fe579dbe6275f5776ff9f1f488597460b6886b42
-      src/components/coding/ProblemPanel.tsx: ba0e0e36311cbd3477e59d87d90ec6e48c8153e59435f143bef3948171ccaacb
+      src/components/coding/ProblemPanel.tsx: 61bf93de3b939d09a7572d25626eca1124ee9070455b2edc96665fc1e82a1015
       src/components/coding/QuickIntakeCandidateList.tsx: 990e440f2b77e0f52c718b0ec705da7748050db10a3135d604f897994da10134
       src/components/coding/QuickIntakeModal.tsx: 2652c21c7168d664e56f86f8d12f5a1603e9df2e92cfbd202035a52289e91bd6
       src/components/coding/RatingPanel.tsx: 88a48d484b6cd15a2228ad81ffcc04f46b45074669aace3ab956b1e81af76157
