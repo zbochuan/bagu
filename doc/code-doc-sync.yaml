@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: d157e11dbe8615d2e6df623183f3db11ad6cb8729921ab8ad7fa68191f5d170c
-    code_aggregate_sha256: 7eecb2283517d36c5065e70bfea5e6aef23c9a949b88a64ff00e23cb1b4ebd8f
+    doc_aggregate_sha256: 9755d218c9d4131b7dbb798e88c152f9e0f013edcb4b1c9253b39a72f27234cd
+    code_aggregate_sha256: c6ff8e08ce9dd66448624685ec31e33aae4da889c25cdb73be97d3451291804c
     docs:
-      doc/subsystems/web-arenas.md: 13f16ec0284e084245d3f382ea61b541348dc481d1ed6b5e3e7226d71e9b072c
-      doc/subsystems/web-arenas.zh.md: abeb27216cbb84154f173bb390adddaed6efb3067d8897e86d742ccb3b81242e
+      doc/subsystems/web-arenas.md: 5028b53d380a9d3b7407fe9490582cb4433ee60f2e6c3fc72b97479dd685e3f9
+      doc/subsystems/web-arenas.zh.md: 26d98f64e74cc7347c729b1fb087c5e93a67a93ee4cc26845e800d42d844a33d
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -255,7 +255,7 @@ subsystems:
       src/components/history/HistoryActionError.tsx: 2be30fa35ed84f59c642549dbe5f1c3e5830de996e7d4ead523bba59c56cb253
       src/components/history/HistoryConfirmModals.tsx: c15960a7ab3d7b6f3adde9186022f931bf5c8e0e5e7a7d2e215a4fdddee0e73d
       src/components/history/HistoryView.tsx: 3cda7badbe3e7a77b52b9e2c55ecfa3ffde277ed0c653070d8206b259e3aced5
-      src/components/layout/AppShell.tsx: adf0b4c60dff27fb4cee57257740d37e05907bfa802c41c8469b96d56c87728e
+      src/components/layout/AppShell.tsx: 1071bf4c1e5de855a9188237e831e4b1b5be77c8e93ac20788e77226f2ee27ed
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
       src/components/lib/daily-plan-queue.ts: 529a8c6beeba140417a1332535b16bd9df2097d065efbac7a853c3dd5701e81d
@@ -273,7 +273,7 @@ subsystems:
       src/components/settings/BackupPanel.tsx: 1d7f28804235126b0ba3b7166af36fac0d16552cf7f08849402fa798bf373d5e
       src/components/settings/CustomProvidersPanel.tsx: e5c023472251d06bd64bdb3dfb0efaf717d8be8f8eb8198acc230905dbc9bda8
       src/components/settings/DataMaintenancePanel.tsx: 999fa2e40ce4a3c17c288d278fff81d72e2e01e16343e67891786a34c64b2169
-      src/components/settings/SettingsView.tsx: 425eb3d589f78e6b231e642a247d8ed31369e4201016e35b80006ce39d114fa4
+      src/components/settings/SettingsView.tsx: 738fc5ce4d02f264479725500b1aff62b0b461f9a038b13bff491d18d120bb4b
       src/components/settings/SubscriptionConnection.tsx: b9f6a99eb01d6633f378049d303156132d30df85c4d07533c307fc69ffa7188e
       src/components/settings/useConnectionTests.ts: 5341a94b0d9b3cceae66dfd9c2cf2d82b9d6ac26aa5ac3bb1ba066f48934039a
       src/components/ui/Badges.tsx: 777f2959d22e4b31b54730127b23b1d55918e0f14f70e19befa7311a520d8109

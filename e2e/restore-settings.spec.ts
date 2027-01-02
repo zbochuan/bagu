@@ -339,6 +339,101 @@ async function returnToSettings(page: Page) {
   await expect(page.locator(".preferences")).toBeVisible();
 }
 
+for (const success of [true, false]) {
+  test(`a pending settings save survives two returns and ${success ? "allows restore" : "recovers from rejection"}`, async ({ page }) => {
+    const { counts, writes, next, completeImport } = await mockWorkspace(page);
+    await page.setViewportSize({ width: success ? 1440 : 1024, height: 768 });
+    await page.goto("/settings");
+    if (!success) await page.locator(".locale-button").click();
+    const save = page.getByRole("button", { name: /^(Save Settings|保存设置)$/ });
+    const preview = page.getByRole("button", { name: "Import JSON" });
+    const mode = page.locator("#defaultMode");
+    await mode.selectOption("learning");
+    const reads: Route[] = [], saves: Route[] = [];
+    const holdSettings = (route: Route) => {
+      (route.request().method() === "POST" ? saves : reads).push(route);
+    };
+    await page.route("**/api/settings", holdSettings);
+    await save.click();
+    await expect.poll(() => saves.length).toBe(1);
+    const main = page.getByRole("main");
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("g");
+      await page.keyboard.press("r");
+      await expect(page.locator(".review-desk")).toBeVisible();
+      await page.keyboard.press("g");
+      await page.keyboard.press("s");
+      await expect(page.locator(".preferences")).toBeVisible();
+      await expect(main.getByRole("status")).toHaveText(success ? "Saving…" : "保存中…");
+      await expect(mode).toHaveCount(0);
+      await expect(save).toHaveCount(0);
+      await expect(preview).toHaveCount(0);
+    }
+    expect(reads).toHaveLength(0);
+    expect(counts.imports).toBe(0);
+    await saves[0]!.fulfill(success
+      ? { json: { ...previous, defaultMode: "learning" } }
+      : { status: 503, json: { error: "Save rejected" } });
+    await expect.poll(() => reads.length).toBe(1);
+    await expect(mode).toHaveCount(0);
+    await reads[0]!.fulfill({ json: success ? { ...previous, defaultMode: "learning", retentionDays: 90 } : previous });
+    await expect(mode).toHaveValue(success ? "learning" : "practice");
+    await expect(page.locator("#retentionDays")).toHaveValue(success ? "90" : "180");
+    await expect(save).toBeEnabled();
+    await expect(preview).toBeEnabled();
+    await page.unroute("**/api/settings", holdSettings);
+    expect(reads).toHaveLength(1);
+    expect(saves).toHaveLength(1);
+    if (!success) {
+      await expect(main.getByRole("alert")).toContainText("Save rejected");
+      await mode.selectOption("learning");
+      await save.click();
+      await expect(main.getByText("设置已保存。")).toBeVisible();
+      expect(writes).toHaveLength(1);
+      return;
+    }
+    await beginRestore(page);
+    await completeImport();
+    await (await next()).fulfill({ json: restored });
+    await expect(page.locator("#retentionDays")).toHaveValue("30");
+    await page.getByLabel("Workspace status and shortcuts").click();
+    await expect(page.getByText("Offline · Manual")).toBeVisible();
+    await expect(page.getByTitle("On this device")).toBeVisible();
+    expect(counts.imports).toBe(1);
+  });
+}
+
+test("a pending settings save publishes Offline even if the returning form cannot reload", async ({ page }) => {
+  await mockWorkspace(page);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: /^Offline/ }).click();
+  const requests: Route[] = [];
+  await page.route("**/api/settings", route => { requests.push(route); });
+  await page.getByRole("button", { name: "Save Settings" }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]!.request().method()).toBe("POST");
+  expect(requests[0]!.request().postDataJSON()).toMatchObject({ activeProviderId: null, privacyPolicy: "local_only" });
+  await page.getByRole("navigation").getByRole("link", { name: "Review" }).click();
+  await expect(page.locator(".review-desk")).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Saving…");
+  await requests[0]!.fulfill({ json: restored });
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1]!.request().method()).toBe("GET");
+  await requests[1]!.fulfill({ status: 503, json: { error: "Read unavailable" } });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Read unavailable");
+  await page.getByLabel("Workspace status and shortcuts").click();
+  await expect(page.getByText("Offline · Manual")).toBeVisible();
+  await expect(page.getByTitle("On this device")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect.poll(() => requests.length).toBe(3);
+  expect(requests[2]!.request().method()).toBe("GET");
+  await requests[2]!.fulfill({ json: restored });
+  await expect(page.locator("#retentionDays")).toHaveValue("30");
+  await expect(page.getByRole("button", { name: "Import JSON" })).toBeEnabled();
+});
+
 test("returning during restore waits for the import, then reads the new settings once", async ({ page }) => {
   const { counts, writes, next, completeImport } = await mockWorkspace(page);
   await page.goto("/settings");
