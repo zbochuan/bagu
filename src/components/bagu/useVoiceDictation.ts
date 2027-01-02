@@ -14,13 +14,17 @@ import {
 export interface UseVoiceDictationOptions {
   disabled: boolean;
   onFinalTranscript: (text: string) => void;
-  onSessionEnd?: () => void;
+}
+
+interface DictationSession {
+  recognition: SpeechRecognitionLike;
+  stopping: boolean;
+  onSuccess?: () => void;
 }
 
 export function useVoiceDictation({
   disabled,
   onFinalTranscript,
-  onSessionEnd,
 }: UseVoiceDictationOptions) {
   const [speechSupported, setSpeechSupported] = useState<boolean | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceDictationStatus>("idle");
@@ -28,15 +32,13 @@ export function useVoiceDictation({
   const [interimText, setInterimText] = useState("");
   const [speechLang, setSpeechLang] = useState<"zh-CN" | "en-US">("en-US");
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const activeRef = useRef<DictationSession | null>(null);
   const pointerDownAtRef = useRef<number | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const startedByDownRef = useRef(false);
   const startTokenRef = useRef(0);
   const onFinalRef = useRef(onFinalTranscript);
-  const onEndRef = useRef(onSessionEnd);
   onFinalRef.current = onFinalTranscript;
-  onEndRef.current = onSessionEnd;
 
   useEffect(() => {
     const support = detectSpeechRecognition();
@@ -49,34 +51,39 @@ export function useVoiceDictation({
     }
   }, []);
 
-  const stopDictation = useCallback((abort = false) => {
+  const stopDictation = useCallback(({ abort, onSuccess }: {
+    abort?: boolean;
+    onSuccess?: () => void;
+  } = {}) => {
     startTokenRef.current += 1;
-    const rec = recognitionRef.current;
-    if (!rec) {
+    const session = activeRef.current;
+    if (!session || abort) {
+      activeRef.current = null;
       setInterimText("");
       setVoiceStatus((prev) => (prev === "listening" ? "idle" : prev));
-      return;
-    }
-    if (abort) {
-      recognitionRef.current = null;
-      setInterimText("");
-      setVoiceStatus((prev) => (prev === "listening" ? "idle" : prev));
+      if (!session) return;
+    } else {
+      if (onSuccess) session.onSuccess = onSuccess;
+      if (session.stopping) return;
+      session.stopping = true;
     }
     try {
-      if (abort) rec.abort();
-      else rec.stop();
+      if (abort) session.recognition.abort();
+      else session.recognition.stop();
     } catch {
-      recognitionRef.current = null;
+      if (activeRef.current !== session) return;
+      activeRef.current = null;
       setInterimText("");
-      setVoiceStatus((prev) => (prev === "listening" ? "idle" : prev));
+      setVoiceStatus("error");
+      setVoiceMessage("Could not finish dictation. Review your draft before submitting.");
     }
   }, []);
 
   useEffect(() => {
-    if (disabled) stopDictation(true);
+    if (disabled) stopDictation({ abort: true });
   }, [disabled, stopDictation]);
 
-  useEffect(() => () => stopDictation(true), [stopDictation]);
+  useEffect(() => () => stopDictation({ abort: true }), [stopDictation]);
 
   const startDictation = useCallback(async () => {
     const support = detectSpeechRecognition();
@@ -87,7 +94,7 @@ export function useVoiceDictation({
       return;
     }
 
-    stopDictation(true);
+    stopDictation({ abort: true });
     const token = ++startTokenRef.current;
     const availability = await checkLocalSpeechAvailability(support.ctor, speechLang);
     if (token !== startTokenRef.current) return;
@@ -104,11 +111,13 @@ export function useVoiceDictation({
 
     try {
       const recognition = new support.ctor();
+      const session: DictationSession = { recognition, stopping: false };
       recognition.lang = speechLang;
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.processLocally = true;
       recognition.onresult = (event) => {
+        if (activeRef.current !== session) return;
         let interim = "";
         let finalized = "";
         for (let i = event.resultIndex; i < event.results.length; i += 1) {
@@ -121,25 +130,29 @@ export function useVoiceDictation({
         if (finalized.trim()) onFinalRef.current(finalized);
       };
       recognition.onerror = (event) => {
+        if (activeRef.current !== session) return;
+        // SpeechRecognition also fires end after an error. Retire this attempt
+        // together with its pending submit before any late events arrive.
+        activeRef.current = null;
         const feedback = resolveSpeechErrorState(event.error);
         setVoiceStatus(feedback.status);
         setVoiceMessage(feedback.message);
         setInterimText("");
-        recognitionRef.current = null;
       };
       recognition.onend = () => {
-        recognitionRef.current = null;
+        if (activeRef.current !== session) return;
+        activeRef.current = null;
         setInterimText("");
         setVoiceStatus((prev) => (prev === "listening" ? "idle" : prev));
-        onEndRef.current?.();
+        session.onSuccess?.();
       };
-      recognitionRef.current = recognition;
+      activeRef.current = session;
       setVoiceStatus("listening");
       setVoiceMessage(null);
       setInterimText("");
       recognition.start();
     } catch {
-      recognitionRef.current = null;
+      activeRef.current = null;
       setVoiceStatus("error");
       setVoiceMessage(
         "Could not start on-device microphone dictation. Continue typing or use Bullet Schema.",

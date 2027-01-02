@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 69a1c64d0707352b0d2001bc06296c3f3535c21303d2aaa1493d54da4ad58c49
-    code_aggregate_sha256: 4fa6c37889c1688110394772c404d22c54f18a6c64e60bdfa2fee8497554cdd5
+    doc_aggregate_sha256: be925f6f934a3924beec4221e2576a18d64a99ac9104eaeb4264ec967fc6f2e0
+    code_aggregate_sha256: 669bac517f7c066b7ae3bb95b2078db90a1c95d8f805dd1856336eb8aa111f61
     docs:
-      doc/subsystems/web-arenas.md: d60452e20ff38fb87c1fb18fb18cf22fe05922c121ab17ff252a13b881014444
-      doc/subsystems/web-arenas.zh.md: 6a581d39451b03d5f960769f398596c386fdbac586ac870105f725f8da0d173c
+      doc/subsystems/web-arenas.md: 6943234a0f4de39f72ecb8587516acc594e04c86d7bec91fccfc468590352835
+      doc/subsystems/web-arenas.zh.md: 6f5c51285566c470aadd54571c5b973cd5dae6600bc4b25d4720adb558ed17a6
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -199,12 +199,12 @@ subsystems:
       src/app/practice.css: 659b84f5c7c66d2f8dc8a7e69f86e9eba7eb2442ac31012f5a6fd39903e71e8f
       src/app/review/page.tsx: 8a07966686baf026bad344c0afdff49e84e45d5c36c3f3adf7d3d9c7116deaf8
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
-      src/components/bagu/BaguAnswerComposer.tsx: d9f03ee22024313c823455d7ce617ab2cedca8c3b28f5802f7dd7ffc2c29cfeb
+      src/components/bagu/BaguAnswerComposer.tsx: c9043e737eca5e8ca221b1f35985ef1af0faa0376499d50af4aca9d1869a7803
       src/components/bagu/BaguArenaView.tsx: 44b44fa2b4d235f961b83613e5d9aa1194565b559b1c984f6287d234e9c362ad
       src/components/bagu/ReferenceAnswerPanel.tsx: 3f480fd1d6451adef451fd984cb766227ba7708d3bdad874bec5b5512834fe64
       src/components/bagu/composer-helpers.ts: 6cef0dd75b3771509c872f5346e8b465efad78ab66e05aa70ee52bd07545de2e
       src/components/bagu/speech-helpers.ts: d888f34b27799689f28e5ee666c2d6ef1ba0b79db3bfbe55d9f6791eccbb54b6
-      src/components/bagu/useVoiceDictation.ts: 70d5d30d24739e5e166e8d6b63e55ec5f995fad41a6568674e32c1c8043a1915
+      src/components/bagu/useVoiceDictation.ts: 74684addc1f1d3cc55249c7d46b1a5da4b9c0d6d371a5b4fc0a4192359d4e981
       src/components/coding/ArenaCardItem.tsx: 4bbf71aec427db5b402872e879410dbb86647d7c39117a85c4a73a7feda52ea5
       src/components/coding/ArenaCardPicker.tsx: bf23a32cac930cedbf8f2ef6acda682cfe98d13d15d43a662815066c0ad2c307
       src/components/coding/CardFilters.tsx: b5d09745c8b2707c9a5a0d3443d824b72c719b1f3e4836b8a57225ad5d827bcb
