@@ -287,6 +287,7 @@ export function CodingArenaView({
       <div ref={panes.setContainer} style={panes.style} className="coding-panes flex flex-1 min-h-0 overflow-hidden">
         <div className={problemOpen ? "contents" : "hidden"} inert={busy}>
           <ProblemPanel
+            visible={problemOpen}
             data={data}
             code={code}
             scratchpad={scratchpad}
