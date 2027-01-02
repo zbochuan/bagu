@@ -41,7 +41,7 @@ export function RestoreNotice({ result }: { result: RestoreResult }) {
 export function BackupPanel({ disabled, onPreview, onRestoringChange, onRestore }: {
   disabled: boolean;
   onPreview: () => void;
-  onRestoringChange: (busy: boolean) => void;
+  onRestoringChange: (pending: Promise<RestoreResult> | null) => void;
   onRestore: (result: RestoreResult) => void;
 }) {
   const file = useRef<HTMLInputElement>(null);
@@ -70,20 +70,20 @@ export function BackupPanel({ disabled, onPreview, onRestoringChange, onRestore 
 
   async function restore() {
     if (!backup || busy || disabled) return;
-    onRestoringChange(true);
+    const operation = saveCurrentCopy().then(() =>
+      apiPost<RestoreResult>("/api/import", { backup, replace: true }),
+    );
+    onRestoringChange(operation);
     setBusy(true);
     setError("");
     try {
-      await saveCurrentCopy();
-      const result = await apiPost<RestoreResult>("/api/import", {
-        backup, replace: true,
-      });
+      const result = await operation;
       setBackup(null);
       onRestore(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Restore failed.");
     } finally {
-      onRestoringChange(false);
+      onRestoringChange(null);
       setBusy(false);
     }
   }

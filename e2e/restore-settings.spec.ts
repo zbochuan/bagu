@@ -153,3 +153,76 @@ test("a late workspace status response cannot reconnect the old model after rest
   await expect(page.getByTitle("On this device")).toBeVisible();
   await expect(page.getByText(/Restored 0 sessions, 1 review, and 1 takeaway/)).toBeVisible();
 });
+
+async function returnToSettings(page: Page) {
+  await page.keyboard.press("g");
+  await page.keyboard.press("l");
+  await expect(page).toHaveURL("/library");
+  await expect(page.locator(".question").first()).toBeVisible();
+  await page.keyboard.press("g");
+  await page.keyboard.press("s");
+  await expect(page).toHaveURL("/settings");
+  await expect(page.locator(".preferences")).toBeVisible();
+}
+
+test("returning during restore waits for the import, then reads the new settings once", async ({ page }) => {
+  const { counts, writes, next, completeImport } = await mockWorkspace(page);
+  await page.goto("/settings");
+  await beginRestore(page);
+  await returnToSettings(page);
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("Restoring…");
+  await expect(page.locator("#retentionDays")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save Settings" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import JSON" })).toHaveCount(0);
+  await completeImport();
+  const read = await next();
+  await expect(page.getByText(/Restored 1 session/)).toBeVisible();
+  await expect(page.locator("#retentionDays")).toHaveCount(0);
+  await page.getByLabel("Workspace status and shortcuts").click();
+  await expect(page.getByText("Offline · Manual")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await read.fulfill({ json: restored });
+  await expect(page.locator("#retentionDays")).toHaveValue("30");
+  await expect(page.getByRole("button", { name: "Save Settings" })).toBeEnabled();
+  expect(writes).toEqual([]);
+  expect(counts).toEqual({ exports: 1, imports: 1, readsAfterImport: 1 });
+  // The completed operation must not be replayed on an ordinary later visit.
+  await page.route("**/api/settings", route => route.fulfill({ json: restored }));
+  await returnToSettings(page);
+  await expect(page.locator("#retentionDays")).toHaveValue("30");
+  await expect(page.getByText(/Restored 1 session/)).toHaveCount(0);
+});
+
+test("a rejected import after navigating back unlocks the unchanged workspace", async ({ page }) => {
+  const { counts, writes, completeImport } = await mockWorkspace(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/settings");
+  await page.locator(".locale-button").click();
+  await beginRestore(page);
+  await returnToSettings(page);
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("正在恢复…");
+  await completeImport(false);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Invalid backup");
+  await expect(page.locator("#retentionDays")).toHaveValue("180");
+  await expect(page.getByRole("button", { name: "保存设置" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Import JSON" })).toBeEnabled();
+  expect(writes).toEqual([]);
+  expect(counts).toEqual({ exports: 1, imports: 1, readsAfterImport: 0 });
+});
+
+test("repeated navigation during import leaves just one settings read and a read-only retry", async ({ page }) => {
+  const { counts, writes, next, completeImport } = await mockWorkspace(page);
+  await page.goto("/settings");
+  await beginRestore(page);
+  await returnToSettings(page);
+  await returnToSettings(page);
+  await completeImport();
+  await (await next()).fulfill({ status: 503, json: { error: "Read unavailable" } });
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Retry without importing again");
+  await expect(page.locator("#retentionDays")).toHaveCount(0);
+  await page.getByRole("button", { name: "Retry" }).press("Enter");
+  await (await next()).fulfill({ json: restored });
+  await expect(page.locator("#retentionDays")).toHaveValue("30");
+  expect(writes).toEqual([]);
+  expect(counts).toEqual({ exports: 1, imports: 1, readsAfterImport: 2 });
+});
