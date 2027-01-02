@@ -6,11 +6,11 @@ architecture_docs:
   doc/architecture.zh.md: 19bdf1ecabab3f9bebad2f60b70402a8cf832a98a09c71d23dbe18f8adf5734d
 subsystems:
   content-and-cards:
-    doc_aggregate_sha256: c72792a74a64d478382166c3d7f6341572ac236df54cc3395256861aac16098b
-    code_aggregate_sha256: feda6c8fbbbc4bd244e89ad9d5509073053c490c70c009782ba1e73ef18eb380
+    doc_aggregate_sha256: b01afa39724925a705542dbbbf1fe242593b39270beaf6458bc12a362067f922
+    code_aggregate_sha256: 48757c7c7eea877f66caa213167098750780deb7858db373df0162cef9aa08be
     docs:
-      doc/subsystems/content-and-cards.md: fbebc410f32b849d8907117e399e8880633d80c548090843ee9c0abeeceaac43
-      doc/subsystems/content-and-cards.zh.md: 0eb620e727a86837c24a3e0cc755cf95644b1429544532290ad06ac68f063e1e
+      doc/subsystems/content-and-cards.md: 938291b24d16153bc12db21e5ccc136a1dbe08e36b61aef4681a1595755a69be
+      doc/subsystems/content-and-cards.zh.md: c5f9b31f5bc4248409635e7dd86e61bc0d771bfbcd79be31126c46f2c5989234
     code:
       src/app/api/cards/intake/route.ts: bb2c1fde3cd8e31b2d26aa447c1891d5c0dfc3f324302df44590c1f1b2ca3c20
       src/app/api/cards/route.ts: 9defea09cc26802665179cb3976ab94b6bfb4bfb4916e5cb584773eb525da48c
@@ -20,7 +20,7 @@ subsystems:
       src/core/content/index.ts: c1cd7d0d61064002afc504cce40c15f56e2d91a1095c11c05f1cd49f79e3ccea
       src/core/content/intake-types.ts: 1bca9bc3d9fdccf8f982a152ae1e33da57f68b50acdd7b280ee3ea986bca2b98
       src/core/content/intake.ts: e8ff0c470c323f0673d9601ae1794acf09db666237f81a94898102bb28a091bc
-      src/core/content/mastery.ts: 2a9857573cdb8fe378f8e8aba2ec6f0dac47cafbf879fae36522eef2ca57b25e
+      src/core/content/mastery.ts: 88c656033b2a7d40db2099a8ee0c34a42b382cb16eebf7a9e0c7ae60f96fafca
       src/core/content/parser.ts: dd8bee7991f8c2f53e39c9e2ec9d534d4b100fdfafd4b569f5517a14e9b2f5ea
       src/core/content/planner.ts: 019424e5c9cec397be63116e351e041166928b80482c252273ac99f0cd155352
       src/core/content/practice-scaffolding.ts: 953f52ec769f0dc11ae121b19f0e62a2e09227d7e8056c1150493cae9b034289

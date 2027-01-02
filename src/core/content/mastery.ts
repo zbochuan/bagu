@@ -259,6 +259,12 @@ export function resolveCardTopicGroup(card: CardRecord): TopicGroupDescriptor {
   };
 }
 
+function matchesMastery(info: CardMasteryInfo | undefined, filter: CardMasteryStatus): boolean {
+  // A weakness has priority in the mastery map, but the draft is still resumable.
+  if (filter === "draft" && info?.status === "weakness") return Boolean(info.activeSessionId);
+  return (info?.status ?? "unpracticed") === filter;
+}
+
 export function buildTopicGroups(
   cards: CardRecord[],
   masteryMap: Record<string, CardMasteryInfo>,
@@ -295,7 +301,7 @@ export function buildTopicGroups(
     if (info?.passed) group.historicalPassedCount += 1;
     if (info?.status === "due") group.dueCount += 1;
     if (info?.status === "weakness") group.weaknessCount += 1;
-    if (info?.status === "draft") group.draftCount += 1;
+    if (matchesMastery(info, "draft")) group.draftCount += 1;
   }
 
   return [...map.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
@@ -337,10 +343,7 @@ export function filterCards(
       if (group.key !== criteria.topicKey) return false;
     }
 
-    if (criteria.mastery) {
-      const status = masteryMap[card.id]?.status ?? "unpracticed";
-      if (status !== criteria.mastery) return false;
-    }
+    if (criteria.mastery && !matchesMastery(masteryMap[card.id], criteria.mastery)) return false;
 
     if (!q) return true;
     if (isNumberQuery && (problem || q.startsWith("#"))) return problem?.number === queryNum;

@@ -57,6 +57,7 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
    - `filterCards` 逐项匹配技能原始 ID 与 `src/core/content/skill-label.ts` 中 `formatSkillLabel` 生成的展示名。展示名取 ID 最后一段，将下划线和连字符替换为空格。匹配时忽略大小写，其他筛选条件仍然生效。
 6. **2 小时 Python 3.12 语法速成课程**：`content/syntax-drills/pycourse-01-*.md` 至 `pycourse-12-*.md`（12 张可运行 `syntax_drill` 题卡，`domain: python_basics`，每节 10 分钟共 120 分钟）配套 `content/cheatsheets/python-syntax-crash-course.md` 速查表。`src/core/content/mastery.ts` 中的 `resolveCardTopicGroup` 将 `lesson-01`..`lesson-12` 聚合为 4 个有序的 30 分钟学习模块（`Part 1`–`Part 4`）。搜索 `04` 或 `12` 时，课程及其他非 Hot 100 题卡按文本匹配，Hot 100 题卡按题号精确匹配。数字前加 `#`（如 `#1`）可限定只查对应的 Hot 100 题号。已选的筛选条件仍生效。
 7. **独立通过。** 完成后可记为已学习。内部 `mastered` 标记要求完成整题练习、有有效的测试通过记录，且未使用提示、查表、参考解、L1 或评为 Again。排期间隔不代表独立通过。有任务标识的薄弱点只标记对应任务，优先级保持为 `weakness > draft > due > mastered > studied > unpracticed`。
+   - 同一题既有薄弱点又有未完成的练习时，在「Active Weakness」（当前薄弱点）和「Draft in Progress」（未完成草稿）两种筛选下都能找到。即使这道题有多份草稿，专题统计也只在每一类里计入一次。点击「继续」会打开最近的草稿。
 
 129 张种子题卡包括 12 节 Python 课和 5 张独立短练题。每节课把语法示例放在 `## Task` 前面，任务区单独说明函数契约和具体输入输出，便于独立作答。第 04 课与 Two Sum 练习同一种查找任务。另一张题卡 `drill.python_count_pairs` 要求统计不同下标配对的数量，覆盖重复值、正负数和空输入。评分时分别检查配对是否正确、频次是否得到利用。
 
