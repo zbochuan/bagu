@@ -191,6 +191,27 @@ test("Learning's Reveal Solution preserves an accepted run and unfinished follow
   expect(detail.observations.filter(o => o.eventType === "solution_reveal")).toHaveLength(1);
 });
 
+test("Learning keeps real test and follow-up feedback without prompting for missing grades", async ({ page }) => {
+  await page.goto("/library");
+  const { session } = await post(page, "", { cardId: "algo.two_sum", mode: "learning", assistLevel: "L2" });
+  const run = await post(page, "/" + session.id + "/run", { code: card("leetcode/two-sum").solution_code });
+  expect(run.session).toMatchObject({ stage: "FOLLOW_UP", endReason: "ac" });
+  await page.goto("/coding/" + session.id);
+  await page.getByPlaceholder(/Answer follow-up/).fill("I would store previous indices for a single linear pass.");
+  const pane = page.locator(".examiner-pane");
+  await pane.getByRole("button", { name: "Debrief", exact: true }).click();
+  await expect(pane).not.toContainText("Enter to finish");
+  await pane.getByRole("button", { name: "Finish Session", exact: true }).click();
+  await expect(pane.getByText("Session saved", { exact: true })).toBeVisible();
+  await page.reload();
+  const detail: SessionDetailData = await (await page.request.get("/api/sessions/" + session.id)).json();
+  expect(detail.assessments).toContainEqual(expect.objectContaining({ criterionId: "correctness", verdict: "pass" }));
+  expect(detail.assessments).toContainEqual(expect.objectContaining({ criterionId: "reasoning", verdict: "unassessed" }));
+  await expect(pane).toContainText("Latest runner verdict: AC.");
+  await expect(pane).toContainText("Structure check (1 turn)");
+  await expect(pane).not.toContainText(/Pending manual verification|unassessed|before completing/i);
+});
+
 test("Practice's Reveal Solution opens guided review only after confirmation", async ({ page }) => {
   await page.goto("/library");
   const { session } = await post(page, "", { cardId: "algo.two_sum", mode: "practice" });

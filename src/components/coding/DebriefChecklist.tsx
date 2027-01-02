@@ -20,6 +20,7 @@ import {
 import { EvidencePill } from "./EvidencePill";
 
 export interface DebriefChecklistProps {
+  learning: boolean;
   rubric: RubricCriterion[];
   effectiveAssessments: AssessmentRecord[];
   manualDrafts: Map<string, ManualAssessmentDraft>;
@@ -35,6 +36,7 @@ export interface DebriefChecklistProps {
 }
 
 export function DebriefChecklist({
+  learning,
   rubric,
   effectiveAssessments,
   manualDrafts,
@@ -92,6 +94,8 @@ export function DebriefChecklist({
             const draft = manualDrafts.get(crit.id)!;
             const suggestion = prefills[crit.id];
             const isSuggested = !isCompleted && Boolean(suggestion) && !editedIds.has(crit.id);
+            const pendingGrade = learning && draft.verdict === "unassessed" &&
+              draft.rationale === "Pending manual verification against static rubric.";
 
             return (
               <div
@@ -104,9 +108,9 @@ export function DebriefChecklist({
                       <span className="text-xs font-medium text-fg-primary">
                         {crit.title}
                       </span>
-                      <span className="rounded bg-elevated px-1 py-0.2 font-mono text-xs text-fg-muted border border-border-subtle">
+                      {!learning && <span className="rounded bg-elevated px-1 py-0.2 font-mono text-xs text-fg-muted border border-border-subtle">
                         {crit.required ? "REQ" : "OPT"}
-                      </span>
+                      </span>}
                       <span className="text-xs text-accent-cyan">
                         {formatSkillLabel(crit.skill_id)}
                       </span>
@@ -120,7 +124,7 @@ export function DebriefChecklist({
                     ) : null}
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
-                    <AssessmentVerdictBadge verdict={draft.verdict} />
+                    {(!learning || draft.verdict !== "unassessed") && <AssessmentVerdictBadge verdict={draft.verdict} />}
                     {isSuggested ? (
                       <span
                         className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.2 font-mono text-xs uppercase tracking-wider text-accent-hover"
@@ -132,7 +136,7 @@ export function DebriefChecklist({
                   </div>
                 </div>
 
-                {draft.rationale && (isCompleted || !showManualOverrides || isSuggested) ? (
+                {draft.rationale && !pendingGrade && (isCompleted || !showManualOverrides || isSuggested) ? (
                   <p className="text-xs text-fg-secondary leading-relaxed">
                     {draft.rationale}
                   </p>

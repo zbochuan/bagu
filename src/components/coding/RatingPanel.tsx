@@ -51,7 +51,8 @@ export function RatingPanel({
   mode, isCompleted, completing, suggestedRating, userFinalRating, debrief,
   fsrsPreview, selectedRating, setSelectedRating, secondaryFinishAction = false, handleConfirm,
 }: RatingProps) {
-  const zh = useLocale().locale === "zh";
+  const { locale, t } = useLocale();
+  const zh = locale === "zh";
   const source = debrief?.evaluatorType === "llm"
     ? (zh ? "AI 建议" : "AI suggests")
     : debrief?.evaluatorType === "static"
@@ -64,11 +65,11 @@ export function RatingPanel({
           <div className="flex items-start gap-2">
             <ShieldCheck className="h-4 w-4 text-info mt-0.5 shrink-0" />
             <div>
-              <div className="text-xs font-semibold text-fg-primary">
-                Learning Mode — FSRS Rating Disabled
-              </div>
+              {!isCompleted && <div className="text-xs font-semibold text-fg-primary">
+                {t("debrief.learningFinish")}
+              </div>}
               <p className="text-xs text-fg-secondary">
-                Learning sessions allow free hints and solution reveals and never write FSRS recall ratings.
+                {t("debrief.learningInterval")}
               </p>
             </div>
           </div>
@@ -84,7 +85,7 @@ export function RatingPanel({
               }`}
             >
               {completing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              Finish Session
+              {t("debrief.finishSession")}
             </button>
           ) : null}
         </div>
