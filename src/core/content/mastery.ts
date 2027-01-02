@@ -9,6 +9,7 @@ import type {
   WeaknessItemRecord,
 } from "../contracts";
 import { formatHot100Topic, hot100 } from "../hot100";
+import { formatSkillLabel } from "./skill-label";
 
 export type CardMasteryStatus =
   | "weakness"
@@ -352,7 +353,9 @@ export function filterCards(
       (problem?.topic.toLowerCase().includes(q) ?? false) ||
       (problem ? formatHot100Topic(problem.topic, "en").toLowerCase().includes(q) : false) ||
       card.tags.some((t) => t.toLowerCase().includes(q)) ||
-      card.skillIds.some((s) => s.toLowerCase().includes(q))
+      card.skillIds.some((id) =>
+        id.toLowerCase().includes(q) || formatSkillLabel(id).toLowerCase().includes(q)
+      )
     );
   });
 }

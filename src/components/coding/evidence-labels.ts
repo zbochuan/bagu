@@ -238,12 +238,4 @@ export function resolveEvidenceTarget(
   };
 }
 
-export function formatSkillLabel(skillId: string): string {
-  const segments = skillId.split(".");
-  const last = segments[segments.length - 1] ?? skillId;
-  return last
-    .split(/[_-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
+export { formatSkillLabel } from "@/core/content/skill-label";
