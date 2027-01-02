@@ -8,7 +8,7 @@ import { useLocale } from "../lib/i18n";
 import { rememberOrigin } from "../lib/practice-origin";
 import { apiGet } from "../lib/api-client";
 import { cardTypeRoute, type CommandCenterData } from "../lib/ui-types";
-import { activityWindow, groupActivity, pageForDate } from "./activity-calendar";
+import { activityWindow, dayKey, groupActivity, pageForDate } from "./activity-calendar";
 import { StudyMap, duration, summary } from "./StudyMap";
 
 function Entry({ entry }: { entry: StudyEntry }) {
@@ -48,12 +48,17 @@ export function StudyLog({ data, initial, onClose }: Props) {
   const zh = useLocale().locale === "zh";
   const locale = zh ? "zh-CN" : "en-US";
   const dialog = useRef<HTMLDialogElement>(null);
-  const [today] = useState(() => new Date());
-  const [period, setPeriod] = useState(initial.period);
-  const [selected, setSelected] = useState(initial.date);
-  const [archive, setArchive] = useState<{ entries?: StudyEntry[]; error?: boolean }>({});
+  const localDay = dayKey(new Date());
+  const today = useMemo(() => new Date(localDay + "T12:00:00"), [localDay]);
+  const [view, setView] = useState(initial);
+  // A selected date may move into the preceding period when a new week starts.
+  const selected = view.date;
+  const period = selected ? pageForDate(today, new Date(selected + "T12:00:00")) : view.period;
+  const setSelected = (date?: string) => setView({ period, date });
   const [attempt, setAttempt] = useState(0);
   const range = useMemo(() => activityWindow(today, period), [today, period]);
+  const [result, setArchive] = useState<{ range?: typeof range; entries?: StudyEntry[]; error?: boolean }>({});
+  const archive = result.range === range ? result : {};
   const entries = period === 0 ? data.activity : archive.entries;
   const groups = useMemo(() => groupActivity(entries ?? [], range.start, range.end), [entries, range]);
   const items = Array.from(groups.values()).flat();
@@ -82,18 +87,17 @@ export function StudyLog({ data, initial, onClose }: Props) {
     const params = new URLSearchParams({ from: range.start.toISOString(), to: range.end.toISOString() });
     apiGet<{ activity: StudyEntry[] }>("/api/history/activity?" + params, controller.signal)
       .then(({ activity }) => {
-        if (!controller.signal.aborted) setArchive({ entries: activity });
+        if (!controller.signal.aborted) setArchive({ range, entries: activity });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setArchive({ error: true });
+        if (!controller.signal.aborted) setArchive({ range, error: true });
       });
     return () => controller.abort();
   }, [range, period, attempt]);
 
   const move = (page: number) => {
-    setSelected(undefined);
     setArchive({});
-    setPeriod(page);
+    setView({ period: page });
   };
   const showAll = () => {
     dialog.current?.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')?.focus();
@@ -133,7 +137,7 @@ export function StudyLog({ data, initial, onClose }: Props) {
             <span><b>{items.length}</b>{zh ? "完成次数" : items.length === 1 ? "session" : "sessions"}</span>
             <span><b>{passed}</b>{zh ? "独立通过题数" : passed === 1 ? "card passed independently" : "cards passed independently"}</span>
           </div>
-          <StudyMap key={period} range={range} groups={groups} selected={selected ?? ""}
+          <StudyMap key={range.end.getTime()} range={range} groups={groups} selected={selected ?? ""}
             onPick={date => setSelected(selected === date ? undefined : date)} />
           <div className="sl-records-heading">
             <h3>{zh ? "练习与课程" : "Exercises and lessons"}</h3>

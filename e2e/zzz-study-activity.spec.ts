@@ -38,6 +38,44 @@ function day(scope: Locator, date: string) {
 test.describe("Today study activity", () => {
   test.use({ timezoneId: "America/Los_Angeles" });
 
+  for (const selected of [false, true]) {
+    test(`the open log follows Sunday rollover with ${selected ? "the oldest day selected" : "all days visible"}`, async ({ page }) => {
+      // The week starting May 10 moves from the current calendar into the previous period.
+      const old = { ...earlier, endedAt: "2026-05-10T19:00:00Z" };
+      const sat = { ...earlier, sessionId: "sat", endedAt: "2026-11-08T07:57:00Z" };
+      const sun = { ...earlier, sessionId: "sun", endedAt: "2026-11-08T08:01:00Z" };
+      let activity = [sat, old];
+      await page.clock.setFixedTime(new Date("2026-11-08T07:58:00Z"));
+      await page.route("**/api/command-center?*", async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: {
+          ...await response.json(), activity, firstActivityAt: old.endedAt, lastActivityAt: activity[0]!.endedAt,
+        } });
+      });
+      await page.route("**/api/history/activity?*", route => route.fulfill({ json: { activity: [old] } }));
+      await page.goto("/");
+      await page.getByRole("button", { name: "View activity log" }).click();
+      const dialog = page.getByRole("dialog");
+      const records = dialog.locator("a[data-session-id]");
+      await expect(records).toHaveCount(2);
+      if (selected) await day(dialog, "2026-05-10").click();
+      activity = [sun, sat, old];
+      await page.clock.setFixedTime(new Date("2026-11-08T08:02:00Z"));
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await expect(day(page.locator(".progress-panel"), "2026-11-08")).toHaveCount(1);
+      if (selected) {
+        await expect(day(dialog, "2026-05-10")).toHaveAttribute("aria-pressed", "true");
+        await expect(records).toHaveAttribute("href", "/drills/older");
+        await dialog.getByRole("button", { name: "Next 26 weeks" }).click();
+      }
+      await expect(day(dialog, "2026-11-08")).toHaveAttribute("aria-current", "date");
+      await expect(records).toHaveCount(2);
+      await expect(dialog.locator('[data-session-id="sun"]')).toBeVisible();
+      await expect(dialog.locator('[data-session-id="sat"]')).toBeVisible();
+      await expect(dialog.locator('[data-session-id="older"]')).toHaveCount(0);
+    });
+  }
+
   test("the calendar follows local days and keeps separate attempts on a lesson", async ({ page }) => {
     const panel = await openToday(page);
     await expect(panel).toContainText("Study activity");
