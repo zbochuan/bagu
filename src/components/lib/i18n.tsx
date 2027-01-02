@@ -73,6 +73,11 @@ const DICTIONARY = {
     "arena.checklistDiff": "Checklist Diff",
 
     "debrief.title": "Rubric Debrief & FSRS Confirmation",
+    "debrief.learningTitle": "Learning checklist",
+    "debrief.learningFinish": "Finish anytime without a rating.",
+    "debrief.learningInterval": "Learning leaves your review interval unchanged.",
+    "debrief.learningOptional": "Evaluation is optional. Starting an evaluation ends your attempt.",
+    "debrief.finishSession": "Finish Session",
     "debrief.emptySubtitle": "Run AI evaluation or complete manually against the checklist.",
     "debrief.evaluateAi": "Evaluate (AI)",
     "debrief.staticRubric": "Offline / Static Rubric",
@@ -178,6 +183,11 @@ const DICTIONARY = {
     "arena.checklistDiff": "清单核对",
 
     "debrief.title": "复盘核对与 FSRS 评分",
+    "debrief.learningTitle": "学习清单",
+    "debrief.learningFinish": "无需评分，可直接结束学习。",
+    "debrief.learningInterval": "学习模式不会改变复习间隔。",
+    "debrief.learningOptional": "评估可选。开始评估会结束本次作答。",
+    "debrief.finishSession": "结束学习",
     "debrief.emptySubtitle": "可运行 AI 评估，或按检查清单手动自评。",
     "debrief.evaluateAi": "AI 评估",
     "debrief.staticRubric": "离线静态清单",

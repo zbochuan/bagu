@@ -8,12 +8,16 @@ import { useLocale } from "@/components/lib/i18n";
 
 export function DebriefFeedbackGrid({
   debrief,
+  learning,
   expressionAnalysis = null,
 }: {
   debrief: DebriefSummary;
+  learning: boolean;
   expressionAnalysis?: ExpressionAnalysis | null;
 }) {
   const { t } = useLocale();
+  // Saved feedback can outlive its evidence. Suppress only the rubric's stock prompts.
+  const staticLearning = learning && debrief.evaluatorType !== "llm";
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-2.5">
       {(
@@ -23,7 +27,14 @@ export function DebriefFeedbackGrid({
           ["reasoning", t("debrief.reasoning"), debrief.interviewFeedback.reasoning],
           ["expression", t("debrief.expression"), debrief.interviewFeedback.expression],
         ] as const
-      ).map(([key, label, text]) => (
+      ).filter(([key, , text]) => {
+        if (!staticLearning) return true;
+        if (key === "correctness") return text !== "No automated test run recorded; verify manually against the rubric.";
+        if (key === "expression") return text !== "Manual/static debrief — review clarity against rubric points.";
+        if (key === "reasoning") return text !==
+          `Static rubric debrief ready; ${debrief.requiredUnassessedIds.length} required criterion(s) remain unassessed.`;
+        return true;
+      }).map(([key, label, text]) => (
         <div
           key={key}
           className="rounded-lg border border-border-subtle bg-canvas/70 px-3 py-2"

@@ -5,13 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PracticeNavigation } from "@/components/lib/practice-navigation";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ClipboardCheck,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Loader2, Sparkles } from "lucide-react";
 import type { AssistantStatus } from "@/core/assistant-status";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import type {
@@ -146,9 +140,8 @@ export function DebriefPanel({
     debrief?.evaluatorType !== "llm",
   );
 
-  const effectiveAssessments = isCompleted
-    ? assessments
-    : debrief?.assessments ?? assessments;
+  const learning = mode === "learning";
+  const effectiveAssessments = isCompleted ? assessments : debrief?.assessments ?? assessments;
 
   const evidenceMap = useMemo(
     () => buildEvidenceMap(observations, messages, locale),
@@ -306,18 +299,32 @@ export function DebriefPanel({
   }, [reviewReady, isCompleted, mode, completing, selectedRating, handleConfirm]);
 
   const activePrefillCount = Object.keys(prefills).filter((id) => !editedIds.has(id)).length;
+  const finishFirst = learning && !isCompleted && !debrief;
+  const ratingPanel = (
+    <RatingPanel mode={mode} isCompleted={isCompleted} completing={completing}
+      suggestedRating={suggestedRating} userFinalRating={userFinalRating}
+      debrief={debrief} fsrsPreview={fsrsPreview}
+      selectedRating={selectedRating} setSelectedRating={setSelectedRating}
+      secondaryFinishAction={secondaryFinishAction || !reviewReady} handleConfirm={handleConfirm}
+    />
+  );
+  const warnings = (debrief?.warnings ?? []).filter(
+    warning => !learning || !warning.startsWith("Incomplete rubric coverage:"),
+  );
 
   return (
     <div ref={root} className="space-y-4">
+      {finishFirst && ratingPanel}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-elevated/50 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-4 w-4 text-accent-hover" />
           <div>
             <div className="text-xs font-semibold text-fg-primary">
-              {t("debrief.title")}
+              {t(learning ? "debrief.learningTitle" : "debrief.title")}
             </div>
             <div className="text-xs text-fg-muted">
-              {!reviewReady && mode === "practice" ? (locale === "zh" ? "选择评估方式将结束作答并打开复盘。" : "Choose an evaluation to end this attempt and open the checklist.") : evaluating
+              {learning ? (finishFirst && !reviewReady && !evaluating && t("debrief.learningOptional"))
+                : !reviewReady ? (locale === "zh" ? "选择评估方式将结束作答并打开复盘。" : "Choose an evaluation to end this attempt and open the checklist.") : evaluating
                 ? "Auto-evaluating session evidence..."
                 : debrief
                   ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} checklist`
@@ -385,7 +392,7 @@ export function DebriefPanel({
           fallbackLabel={fallbackLabel}
         />}
 
-      {!isCompleted && activePrefillCount > 0 ? (
+      {!learning && !isCompleted && activePrefillCount > 0 ? (
         <div className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-hover">
           {activePrefillCount} criterion verdict{activePrefillCount === 1 ? "" : "s"} pre-filled
           from deterministic test evidence (labeled <span className="font-mono">SUGGESTED</span>,
@@ -394,9 +401,9 @@ export function DebriefPanel({
         </div>
       ) : null}
 
-      {debrief && debrief.warnings.length > 0 ? (
+      {warnings.length > 0 ? (
         <div className="rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs text-warn space-y-1">
-          {debrief.warnings.map((w, idx) => (
+          {warnings.map((w, idx) => (
             <div key={idx} className="flex items-start gap-2">
               <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               <span>{w}</span>
@@ -405,7 +412,7 @@ export function DebriefPanel({
         </div>
       ) : null}
 
-      {requiredUnassessed.length > 0 && !isCompleted ? (
+      {!learning && requiredUnassessed.length > 0 && !isCompleted ? (
         <div className="flex items-start gap-2 rounded-lg border border-warn/30 bg-warn/5 px-3 py-2 text-xs text-fg-secondary">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 text-warn shrink-0" />
           <span>
@@ -421,11 +428,13 @@ export function DebriefPanel({
       {debrief ? (
         <DebriefFeedbackGrid
           debrief={debrief}
+          learning={learning}
           expressionAnalysis={expressionAnalysis}
         />
       ) : null}
 
       <DebriefChecklist
+        learning={learning}
         rubric={rubric}
         effectiveAssessments={effectiveAssessments}
         manualDrafts={manualDrafts}
@@ -477,18 +486,7 @@ export function DebriefPanel({
       {solutionExposed && mode === "practice" && !isCompleted && <p className="text-xs text-warn">
         {locale === "zh" ? "已查看答案。建议选择 Again 或跳过评分，稍后独立再试。" : "Solution viewed. Choose Again or skip grading and try independently later."}
       </p>}
-      <RatingPanel mode={mode}
-        isCompleted={isCompleted}
-        completing={completing}
-        suggestedRating={suggestedRating}
-        userFinalRating={userFinalRating}
-        debrief={debrief}
-        fsrsPreview={fsrsPreview}
-        selectedRating={selectedRating}
-        setSelectedRating={setSelectedRating}
-        secondaryFinishAction={secondaryFinishAction}
-        handleConfirm={handleConfirm}
-      />
+      {!finishFirst && ratingPanel}
 
       {showRedo && onRedo ? (
         <DebriefRedoBanner redoing={redoing} onRedo={onRedo} />
