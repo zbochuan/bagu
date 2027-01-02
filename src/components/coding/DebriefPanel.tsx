@@ -238,12 +238,6 @@ export function DebriefPanel({
     });
   };
 
-  const requiredUnassessed = rubric.filter((crit) => {
-    if (!crit.required) return false;
-    const verdict = manualDrafts.get(crit.id)?.verdict;
-    return !verdict || verdict === "unassessed";
-  });
-
   const handleConfirm = useCallback(
     (skipRating = false) => {
       const ratingToSave = mode === "learning" || skipRating ? null : selectedRating;
@@ -297,7 +291,54 @@ export function DebriefPanel({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [reviewReady, isCompleted, mode, completing, selectedRating, handleConfirm]);
 
-  const activePrefillCount = Object.keys(prefills).filter((id) => !editedIds.has(id)).length;
+  const testVerdict = !learning && reviewReady ? latestRun?.verdict : undefined;
+  const passed = testVerdict === "AC";
+  const title = !testVerdict ? t(learning ? "debrief.learningTitle" : "debrief.title")
+    : passed ? (locale === "zh" ? "上次运行通过" : "Last run passed")
+    : `${locale === "zh" ? "上次运行" : "Last run"} · ${testVerdict}`;
+  const evaluationActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={evaluating || !aiOnline}
+        title={
+          aiOnline
+            ? `Evaluate with ${assistantStatus.model ?? assistantStatus.providerName ?? "AI"}`
+            : assistantStatus.reason ?? "No usable model configured"
+        }
+        onClick={() => onEvaluate(false)}
+        className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      >
+        {evaluating ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Sparkles className="h-3.5 w-3.5" />
+        )}
+        {aiOnline ? t("debrief.evaluateAi") : `${t("debrief.evaluateAi")} · Offline`}
+      </button>
+      {!aiOnline ? (
+        <Link
+          href="/settings"
+          onNavigate={async event => {
+            if (!guard?.current) return;
+            event.preventDefault();
+            if (await guard.current()) router.push("/settings");
+          }}
+          className="text-xs font-medium text-accent-cyan hover:underline whitespace-nowrap"
+        >
+          Configure model →
+        </Link>
+      ) : null}
+      <button
+        type="button"
+        disabled={evaluating}
+        onClick={() => { setShowManualOverrides(true); onEvaluate(true); }}
+        className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
+      >
+        {t("debrief.staticRubric")}
+      </button>
+    </div>
+  );
   const finishFirst = learning && !isCompleted && !debrief;
   const ratingPanel = (
     <RatingPanel mode={mode} isCompleted={isCompleted} completing={completing}
@@ -309,71 +350,38 @@ export function DebriefPanel({
     />
   );
   const warnings = (debrief?.warnings ?? []).filter(
-    warning => !learning || !warning.startsWith("Incomplete rubric coverage:"),
+    warning => !/^Incomplete rubric coverage: required criteria unassessed \(.+\)\.$/.test(warning),
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {finishFirst && ratingPanel}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-elevated/50 px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-elevated/50 px-3 py-2">
         <div className="flex items-center gap-2">
-          <ClipboardCheck className="h-4 w-4 text-accent-hover" />
+          {passed ? <CheckCircle2 className="h-4 w-4 text-pass" /> : <ClipboardCheck className="h-4 w-4 text-accent-hover" />}
           <div>
             <div className="text-xs font-semibold text-fg-primary">
-              {t(learning ? "debrief.learningTitle" : "debrief.title")}
+              {title}
             </div>
             <div className="text-xs text-fg-muted">
               {learning ? (finishFirst && !reviewReady && !evaluating && t("debrief.learningOptional"))
                 : !reviewReady ? (locale === "zh" ? "选择评估方式将结束作答并打开复盘。" : "Choose an evaluation to end this attempt and open the checklist.") : evaluating
                 ? "Auto-evaluating session evidence..."
                 : debrief
-                  ? `Evaluated via ${debrief.evaluatorType.toUpperCase()} checklist`
+                  ? `Evaluated via ${debrief.evaluatorType.toUpperCase()}`
                   : t("debrief.emptySubtitle")}
             </div>
           </div>
         </div>
         {!isCompleted ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={evaluating || !aiOnline}
-              title={
-                aiOnline
-                  ? `Evaluate with ${assistantStatus.model ?? assistantStatus.providerName ?? "AI"}`
-                  : assistantStatus.reason ?? "No usable model configured"
-              }
-              onClick={() => onEvaluate(false)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {evaluating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" />
-              )}
-              {aiOnline ? t("debrief.evaluateAi") : `${t("debrief.evaluateAi")} · Offline`}
-            </button>
-            {!aiOnline ? (
-              <Link
-                href="/settings"
-                onNavigate={async event => {
-                  if (!guard?.current) return;
-                  event.preventDefault();
-                  if (await guard.current()) router.push("/settings");
-                }}
-                className="text-xs font-medium text-accent-cyan hover:underline whitespace-nowrap"
-              >
-                Configure model →
-              </Link>
-            ) : null}
-            <button
-              type="button"
-              disabled={evaluating}
-              onClick={() => { setShowManualOverrides(true); onEvaluate(true); }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
-            >
-              {t("debrief.staticRubric")}
-            </button>
-          </div>
+          debrief && !learning ? (
+            <details className="text-xs open:w-full">
+              <summary className="cursor-pointer text-accent-hover hover:underline">
+                {locale === "zh" ? "重新评估" : "Re-evaluate"}
+              </summary>
+              <div className="mt-2">{evaluationActions}</div>
+            </details>
+          ) : evaluationActions
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-pass/35 bg-pass/10 px-2.5 py-0.5 font-mono text-xs text-pass">
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -392,15 +400,6 @@ export function DebriefPanel({
           fallbackLabel={fallbackLabel}
         />}
 
-      {!learning && !isCompleted && activePrefillCount > 0 ? (
-        <div className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-hover">
-          {activePrefillCount} criterion verdict{activePrefillCount === 1 ? "" : "s"} pre-filled
-          from deterministic test evidence (labeled <span className="font-mono">SUGGESTED</span>,
-          editable). Quick-check, press <span className="kbd">1</span>–<span className="kbd">4</span>{" "}
-          and <span className="kbd">Enter</span> to finish.
-        </div>
-      ) : null}
-
       {warnings.length > 0 ? (
         <div className="rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs text-warn space-y-1">
           {warnings.map((w, idx) => (
@@ -410,27 +409,6 @@ export function DebriefPanel({
             </div>
           ))}
         </div>
-      ) : null}
-
-      {!learning && requiredUnassessed.length > 0 && !isCompleted ? (
-        <div className="flex items-start gap-2 rounded-lg border border-warn/30 bg-warn/5 px-3 py-2 text-xs text-fg-secondary">
-          <AlertTriangle className="h-3.5 w-3.5 mt-0.5 text-warn shrink-0" />
-          <span>
-            {t("debrief.incompleteLead")}{" "}
-            <span className="font-medium text-warn">
-              {requiredUnassessed.map((c) => c.title).join(", ")}
-            </span>{" "}
-            {t("debrief.incompleteTail")}
-          </span>
-        </div>
-      ) : null}
-
-      {debrief ? (
-        <DebriefFeedbackGrid
-          debrief={debrief}
-          learning={learning}
-          expressionAnalysis={expressionAnalysis}
-        />
       ) : null}
 
       <DebriefChecklist
@@ -448,6 +426,15 @@ export function DebriefPanel({
         onEditCriterion={(id, next) => setEdits(prev => ({ ...prev, [id]: next }))}
         onJumpToEvidence={onJumpToEvidence}
       />
+
+      {debrief && (
+        <DebriefFeedbackGrid
+          debrief={debrief}
+          learning={learning}
+          testVerdict={testVerdict}
+          expressionAnalysis={expressionAnalysis}
+        />
+      )}
 
       <WeaknessFollowUpSection
         visible={showCompletionCard}

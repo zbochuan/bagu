@@ -69,7 +69,10 @@ test("AI coding → real Python runner → follow-up → manual grade → FSRS �
   expect((await detail(page, session.id)).snapshot.payload.solution_code).toBe("");
   await page.getByPlaceholder(/Answer follow-up/).fill("Scaling controls the variance of the logits.");
   await button(page, "Reply").click();
+  await page.locator(".examiner-pane summary").filter({ hasText: "Re-evaluate" }).click();
+  const manual = page.waitForResponse(r => r.url().endsWith(`/api/sessions/${session.id}/evaluate`));
   await button(page, "Offline / Static Rubric").click();
+  expect((await manual).ok()).toBeTruthy();
   await expect(page.getByText(/Evaluated via STATIC/)).toBeVisible();
   await expect(button(page, /Confirm & Complete/)).toBeDisabled();
   await button(page, /^pass$/i).first().click();

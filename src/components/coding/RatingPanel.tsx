@@ -105,7 +105,8 @@ export function RatingPanel({
             ) : null}
           </div>}
 
-          {debrief?.suggestedRatingReason ? (
+          {debrief?.suggestedRatingReason &&
+            debrief.suggestedRatingReason !== "Required checks are incomplete. Skip the suggestion or grade manually." ? (
             <p className="text-xs text-fg-secondary italic border-l-2 border-accent/40 pl-2.5">
               {debrief.suggestedRatingReason}
             </p>
