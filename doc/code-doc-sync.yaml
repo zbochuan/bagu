@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 71498ad284aa61cb42e65fd789c78602dc355df74db8d40c38bbed9c6db7ace2
-    code_aggregate_sha256: 5bf31851340a8d6eaa8447d045fc3d3833c7206ee8cd58c80b7868ca7bdf8ee3
+    doc_aggregate_sha256: eff5737fe0603c0dfc197256d31c101764c6c75ca9a63958775c61bed157d759
+    code_aggregate_sha256: 5b8e160b605fd320eab70a2e07676801478088e1fb309e69a43ca5dbc2e7aa13
     docs:
-      doc/subsystems/web-arenas.md: 2d8ab1f763684f1b6d0dde6ac78ecf992421750958fbedd66e8014724c58925e
-      doc/subsystems/web-arenas.zh.md: ee80b950b7552da4525e32eddfd8726f1bda03b834c5cac4febb50be57653ccc
+      doc/subsystems/web-arenas.md: bb38a04b9799cfb93ce4d48c8a7d8bf92089b3841f191e0cbe6de1cab9b2c3cf
+      doc/subsystems/web-arenas.zh.md: 168cfab943f7ef7b0e5ab329830d20db83ee32e79c463f0e649920e7b6c54f53
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -200,7 +200,7 @@ subsystems:
       src/app/review/page.tsx: 8a07966686baf026bad344c0afdff49e84e45d5c36c3f3adf7d3d9c7116deaf8
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
       src/components/bagu/BaguAnswerComposer.tsx: 096e65099b4d181c3f363010ad4651f4454fc6893262fdacbc5205ac87e65b2b
-      src/components/bagu/BaguArenaView.tsx: f0b2a8c931441198a48adeef2d3da7766030b592681254fea10091ae8fdc785a
+      src/components/bagu/BaguArenaView.tsx: b58567ef044d3ad2dc7c9f0e912a703ce43e27974bc869043b6afe4b652b9040
       src/components/bagu/ReferenceAnswerPanel.tsx: 3f480fd1d6451adef451fd984cb766227ba7708d3bdad874bec5b5512834fe64
       src/components/bagu/composer-helpers.ts: 6cef0dd75b3771509c872f5346e8b465efad78ab66e05aa70ee52bd07545de2e
       src/components/bagu/speech-helpers.ts: d888f34b27799689f28e5ee666c2d6ef1ba0b79db3bfbe55d9f6791eccbb54b6

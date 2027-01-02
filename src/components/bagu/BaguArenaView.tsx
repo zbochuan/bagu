@@ -385,9 +385,11 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
           />
         ) : null}
 
-        {isChecklistUnlocked && (!isCompleted || showDebrief) ? (
+        {isChecklistUnlocked ? (
           <div hidden={!showDebrief} inert={busy || isPaused || !showDebrief} className="rounded-xl border border-border-subtle bg-surface p-5">
             <DebriefPanel
+              key={session.id}
+              showCompletionCard={showDebrief}
               reviewReady={isCompleted || stage === "DEBRIEF" || stage === "GUIDED_REVIEW"}
               mode={session.mode}
               rubric={snapshot.payload.rubric}
