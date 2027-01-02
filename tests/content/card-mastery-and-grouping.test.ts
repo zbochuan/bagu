@@ -39,6 +39,7 @@ describe("computeCardMasteryMap", () => {
   it("prioritizes weakness > draft > due > mastered > studied > unpracticed", () => {
     const cards = [
       makeCard({ id: "c_weak", skillIds: ["attention.masking"] }),
+      makeCard({ id: "c_weak_only", skillIds: ["attention.masking"] }),
       makeCard({ id: "c_draft" }),
       makeCard({ id: "c_due" }),
       makeCard({ id: "c_mastered" }),
@@ -53,6 +54,8 @@ describe("computeCardMasteryMap", () => {
       studiedIds: ["c_weak", "c_mastered", "c_studied"],
       activeSessions: [
         { id: "s_weak", cardId: "c_weak", stage: "CODING", updatedAt: nowIso },
+        { id: "s_old", cardId: "c_weak", stage: "PAUSED", updatedAt: "2026-05-09T10:00:00.000Z" },
+        { id: "s_done", cardId: "c_weak_only", stage: "COMPLETED", updatedAt: nowIso },
         { id: "s_draft", cardId: "c_draft", stage: "FOLLOW_UP", updatedAt: nowIso },
       ],
       reviewItems: [
@@ -91,6 +94,7 @@ describe("computeCardMasteryMap", () => {
     });
 
     expect(map.c_weak?.status).toBe("weakness");
+    expect(map.c_weak?.activeSessionId).toBe("s_weak");
     expect(map.c_weak?.weaknessTitle).toBe("Causal mask broadcasting");
     expect(map.c_draft?.status).toBe("draft");
     expect(map.c_draft?.activeSessionId).toBe("s_draft");
@@ -104,6 +108,11 @@ describe("computeCardMasteryMap", () => {
     const groups = buildTopicGroups(cards, map);
     expect(groups[0]?.masteredCount).toBe(2);
     expect(groups[0]?.studiedCount).toBe(1);
+    expect(groups[0]?.weaknessCount).toBe(2);
+    expect(groups[0]?.draftCount).toBe(2);
+    expect(filterCards(cards, map, { mastery: "draft" }).map(c => c.id)).toEqual(["c_weak", "c_draft"]);
+    expect(filterCards(cards, map, { mastery: "weakness" }).map(c => c.id)).toEqual(["c_weak", "c_weak_only"]);
+    expect(filterCards(cards, map, { mastery: "draft", search: "masking" }).map(c => c.id)).toEqual(["c_weak"]);
     expect(filterCards(cards, map, { mastery: "studied" }).map((c) => c.id)).toEqual([
       "c_studied",
     ]);
