@@ -76,6 +76,7 @@ type HintRequestPayload = {
    - 左右方向键按周移动。相邻周没有可选的同一星期几时，焦点留在原日期。Home 和 End 分别跳到首个和最后一个可选日期。
    - 翻页或重试后，若原按钮消失或不可用，焦点移到可用的翻页按钮。选择「显示全部日期」后焦点回到日历。
    - 本地跨日后，今日页刷新时，已打开的学习记录会显示新日期。选中的日期即使移入上一周期也会保留。
+   - 「今日」「复盘」、题库草稿详情、编辑器保存状态和备份预览中的日期与时间按界面语言和设备时区显示。切换语言后，当前显示的时间格式立即更新，原始时间戳、草稿和备份数据保持不变。
 15. **练习偏好**。`SettingsView.tsx` 仅保留一个保存按钮。AI 手撕、算法、理论和语法微操按已保存的 `defaultMode` 新建会话。编码和语法微操还会读取已保存的 `defaultAssistLevel`。用户在 `ArenaCardPicker.tsx` 中手动选择的值优先，即使设置响应较晚也不会覆盖。设置加载中或加载失败时，选题器省略尚未确定的偏好，由服务端应用保存的值。继续草稿保留原有模式。数据库、契约和设置仓库均将 `vimEnabled` 默认设为 `false`，与首次进入编辑器时的 Standard 键位一致。
 16. **可读的辅助轮档位名称与说明**：`Badges.tsx` 中的 `AssistLevelMeta` 将三档命名为 `L1 · Full Hints`、`L2 · OA Mode`（明确说明关键字与本地标识符补全、关闭 lint、保留速查表）与 `L3 · Whiteboard`，并在所有可切换辅助档位的入口（`ArenaCardPicker.tsx`、`EditorOnboardingBanner.tsx`、`CodingToolbar.tsx`、`SettingsView.tsx`）以无需悬停的可见文字展示一行说明。
 17. **英文优先界面文案规范**：英文模式下，`TopicRoadmap.tsx`、`CardFilters.tsx`、`ArenaCardItem.tsx` 与 `CommandCenterView.tsx` 通过 `formatHot100Topic()` 展示英文力扣专题名并通过 `formatDomainLabel()`（使用 `Object.hasOwn` 防御 `constructor` / `__proto__` 等原型键）格式化领域标识。`BaguAnswerComposer.tsx` 仅在 `locale === "zh"` 时显示 `slot.zhLabel`，`ReferenceAnswerPanel.tsx`、`BaguArenaView.tsx` 与 `DebriefFeedbackGrid.tsx` 在英文模式下保持纯英文，并在中文模式下保留计时与重试引导。

@@ -24,6 +24,7 @@ import type {
 import type { StudyEntry } from "@/core/ports";
 import type { CramSheetData } from "@/core/cram";
 import type { DailyPlanResult } from "@/core/scheduling";
+import type { Locale } from "./i18n";
 
 export interface DueQueueEntry {
   reviewItem: ReviewItem;
@@ -223,11 +224,15 @@ export function formatDuration(seconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
 }
 
-export function formatShortDate(iso: string | null): string {
+export function dateLocale(locale: Locale) {
+  return locale === "zh" ? "zh-CN" : "en-US";
+}
+
+export function formatShortDate(iso: string | null, locale: Locale): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(dateLocale(locale), {
     month: "short",
     day: "numeric",
     hour: "2-digit",

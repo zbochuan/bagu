@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, Clock, Loader2, PanelLeftClose, PanelLeftOpen, Pause, Play } from "lucide-react";
 import { hot100 } from "@/core/hot100";
 import type { AssistLevel, SessionRecord } from "@/core/contracts";
-import { formatDuration, formatStageLabel } from "@/components/lib/ui-types";
+import { dateLocale, formatDuration, formatStageLabel } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
 import { Options } from "../ui/Options";
 import { useOrigin } from "../lib/practice-origin";
@@ -31,7 +31,7 @@ export interface CodingToolbarProps {
   elapsedSeconds: number;
   remainingSeconds: number;
   savingDraft: boolean;
-  lastSavedAt: string | null;
+  lastSavedAt: Date | null;
   cheatsheetOpen: boolean;
   onAssistChange: (level: AssistLevel) => void;
   onToggleVim: () => void;
@@ -156,7 +156,10 @@ export function CodingToolbar({
           </button>
         </Options>
         <span data-testid="assist-level-description">{meta.description}</span>
-        <span className="ml-auto">{savingDraft ? "Saving…" : lastSavedAt ? "Saved " + lastSavedAt : ""}</span>
+        <span className="ml-auto">
+          {savingDraft ? (zh ? "保存中…" : "Saving…") : lastSavedAt &&
+            (zh ? "已保存 " : "Saved ") + lastSavedAt.toLocaleTimeString(dateLocale(locale))}
+        </span>
         <button aria-expanded={cheatsheetOpen} onClick={onToggleCheatsheet}>
           <BookOpen size={14} />
           {t("arena.cheatsheet")}
