@@ -18,8 +18,8 @@ const DICTIONARY = {
     "nav.history": "History",
     "nav.settings": "Settings",
     "nav.shortcutHint": "library",
-    "locale.toggle": "中文",
-    "locale.toggleTitle": "切换到中文界面",
+    "locale.toggle": "Chinese",
+    "locale.toggleTitle": "Switch to Chinese",
 
     "privacy.local_only": "On this device",
     "privacy.cloud_minimal": "Current answer",
@@ -128,7 +128,7 @@ const DICTIONARY = {
     "nav.history": "历史复盘",
     "nav.settings": "设置",
     "nav.shortcutHint": "题库",
-    "locale.toggle": "EN",
+    "locale.toggle": "English",
     "locale.toggleTitle": "Switch to English UI",
 
     "privacy.local_only": "仅本机",

@@ -14,7 +14,7 @@ for (const width of [1024, 1536]) {
     await page.setViewportSize({ width, height: 850 });
     await page.route("**/api/cards/intake", route => route.fulfill({ json: { aiAvailable: false } }));
     await page.goto("/library");
-    if (width === 1024) await page.getByRole("button", { name: "切换到中文界面" }).click();
+    if (width === 1024) await page.getByRole("button", { name: "Switch to Chinese" }).click();
     await page.getByRole("button", { name: "Add question" }).click();
     const dialog = page.getByRole("dialog", { name: /Quick Intake/ });
     const ai = dialog.getByRole("button", { name: "Paste Notes (AI)" });

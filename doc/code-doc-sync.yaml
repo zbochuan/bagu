@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: b2b92cb5436c93060c26c9a8cc17415d35669b6059932bcad96923f8749b8cc2
-    code_aggregate_sha256: c238336babc984258d78d3c29564ba26a77b66f2736388be536ed17d2f4d4bdd
+    doc_aggregate_sha256: ea9b2259ea25f67d205dd405359ac80fd173c7019696b0f30e8422e3e14f3c85
+    code_aggregate_sha256: b308432b2f108a9e62bd8b8bb97b90d0681f669c67f71c49ecdecc2b3dec496d
     docs:
-      doc/subsystems/web-arenas.md: 101a9b8373d461e9adfc03bf617cb15122b8fb245b7320e2a28e708c563e92aa
-      doc/subsystems/web-arenas.zh.md: 084566741f8c1d5e98b95d3151baf653ed2a9afdeea31f26152a2986add25733
+      doc/subsystems/web-arenas.md: ae98f59cce205fa286dcdc697ba0a639792951146b297d80eebc903c6393408e
+      doc/subsystems/web-arenas.zh.md: c60ea0067d21068c65355fd4fc8b81c2a3a883b8fbc63daefe1b49e3168f0d89
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -258,7 +258,7 @@ subsystems:
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
       src/components/lib/daily-plan-queue.ts: 529a8c6beeba140417a1332535b16bd9df2097d065efbac7a853c3dd5701e81d
-      src/components/lib/i18n.tsx: 6df4e51c7c82d34f2d1cd4f5e59a3311976c09475e6e7772ed0c579c769ff81d
+      src/components/lib/i18n.tsx: fef909547dd070e94aa52a132a88cf914e7792161546d64a32f3460994e3f644
       src/components/lib/practice-navigation.ts: 97b573de231e9019b0bc708c7b3d790ebee88e1c2f1df403d96b9d23060a6d02
       src/components/lib/practice-origin.ts: 98879d20e07435556c78400e7243cef531d27c59af426dc2c5495cf9ba0b0543
       src/components/lib/ui-types.ts: 78cbfb6da0b79ec405f9ac7516b9c78e57c541b371ec085b928bdd7506c4d070

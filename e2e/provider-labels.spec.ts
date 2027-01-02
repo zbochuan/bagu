@@ -18,7 +18,7 @@ for (const width of [1024, 1536]) {
       } });
     });
     await page.goto("/settings");
-    if (width === 1024) await page.getByRole("button", { name: "切换到中文界面" }).click();
+    if (width === 1024) await page.getByRole("button", { name: "Switch to Chinese" }).click();
     await page.getByText("Advanced · Ollama and custom providers").click();
     await page.getByRole("button", { name: "Local Ollama" }).click();
     await expect(page.getByLabel("Base URL", { exact: true })).toHaveCount(2);

@@ -20,7 +20,7 @@ async function startReview(page: Page, zh: boolean) {
   await page.route("**/api/sessions", route => { launches.push(route); });
   await page.goto("/review");
   await page.evaluate(key => sessionStorage.setItem(key, "/library?tab=algorithms"), originKey);
-  if (zh) await page.getByRole("button", { name: "切换到中文界面" }).click();
+  if (zh) await page.getByRole("button", { name: "Switch to Chinese" }).click();
   const button = page.locator("#due .plan-row button");
   await expect(button).toHaveAccessibleName(zh ? "复习" : "Review");
   if (zh) await button.press("Enter");

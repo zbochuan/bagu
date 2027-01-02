@@ -15,7 +15,7 @@ for (const { width, zh, savedKey } of [
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/settings");
     try {
-      if (zh) await page.getByRole("button", { name: "切换到中文界面" }).click();
+      if (zh) await page.getByRole("button", { name: "Switch to Chinese" }).click();
       const mode = page.getByLabel(zh ? "默认模式" : "Default mode");
       const local = page.getByRole("group", { name: "Local Ollama" });
       const other = page.getByRole("group", { name: "OpenAI-Compatible Cloud" });

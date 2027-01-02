@@ -4,7 +4,7 @@ for (const zh of [false, true]) {
   test("Theory finds the skill shown in question details " + (zh ? "(Chinese, 1024px)" : "(English, desktop)"), async ({ page }) => {
     if (zh) await page.setViewportSize({ width: 1024, height: 800 });
     await page.goto("/library?tab=theory");
-    if (zh) await page.getByRole("button", { name: "切换到中文界面" }).click();
+    if (zh) await page.getByRole("button", { name: "Switch to Chinese" }).click();
     const flash = page.locator('[id="question-bagu.flash_attention"]');
     const details = flash.locator("summary");
     await details.hover();
