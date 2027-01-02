@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { useLocale } from "./i18n";
 
 const prefix = "bagu.origin.v1.";
+// Only canonical Library tabs and card IDs matching SafeIdentifierSchema.
+const libraryTab = /^\/library\?tab=(?:ai-coding|algorithms|theory|drills|python-course)(?:&card=[A-Za-z0-9][A-Za-z0-9._-]{0,127})?$/;
+
+function isPracticeOrigin(path: string) {
+  return path === "/" || path === "/review" || path === "/library" || libraryTab.test(path);
+}
 
 export function rememberOrigin(id: string, path: string) {
   try {
@@ -19,7 +25,7 @@ export function useOrigin(id?: string | null) {
   useEffect(() => {
     try {
       const path = id && sessionStorage.getItem(prefix + id);
-      setOrigin(path && /^(\/|\/review|\/library(\?tab=[a-z0-9-]+)?)$/.test(path) ? path : "");
+      setOrigin(path && isPracticeOrigin(path) ? path : "");
     } catch {
       setOrigin("");
     }
