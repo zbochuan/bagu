@@ -9,15 +9,14 @@ import {
   Download,
   Eye,
   EyeOff,
-  Loader2,
   Pin,
   Search,
-  Trash2,
   Zap,
 } from "lucide-react";
 import { formatCramMarkdown, type CramSheetData } from "@/core/cram";
 import { cardTypeRoute } from "@/components/lib/ui-types";
 import { AssessmentVerdictBadge, CardTypeBadge } from "@/components/ui/Badges";
+import { DeleteTakeawayButton } from "@/components/ui/DeleteTakeawayButton";
 
 type SectionKey = "takeaways" | "criteria" | "hard" | "syntax";
 
@@ -94,6 +93,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       const target = e.target as HTMLElement | null;
       if (
         !target ||
+        document.querySelector("dialog[open]") ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
         target.isContentEditable ||
         e.metaKey ||
@@ -211,7 +211,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
           <EmptyRow text="No personal takeaways saved yet. Add one-line pitfall notes inside any Debrief panel." />
         ) : (
           <ul className="divide-y divide-border-subtle">
-            {filtered.takeaways.map((t) => {
+            {filtered.takeaways.map((t, index) => {
               const masked = isMasked(`note:${t.id}`);
               return (
                 <li
@@ -245,19 +245,12 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                       <p className="text-fg-secondary leading-relaxed">{t.note}</p>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Delete takeaway"
-                    disabled={deletingId === t.id}
-                    onClick={() => void handleDelete(t.id)}
-                    className="shrink-0 rounded p-1 text-fg-muted hover:text-fail disabled:opacity-50"
-                  >
-                    {deletingId === t.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-3.5 w-3.5" />
-                    )}
-                  </button>
+                  <DeleteTakeawayButton
+                    id={t.id}
+                    preview={masked ? { cardTitle: t.cardTitle, position: index + 1 } : { note: t.note }}
+                    deletingId={deletingId}
+                    onDelete={handleDelete}
+                  />
                 </li>
               );
             })}
