@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 1c6b3b0a1264e285c6e65662d7b11a8e3879dbea46d054c6cbac3f10bbbb38ac
-    code_aggregate_sha256: 37443e099462b146548bdbda720809c69d0e0baaf0bb87395b5fd8b411b7a611
+    doc_aggregate_sha256: 97e7c09a76882d119f907fee7eb5df3857aaeb727b06eaf2b6f349549a5d78d7
+    code_aggregate_sha256: 52c594a0aaf5a5ec8b81f69c0937403680315de89768b5d54238f843e48bd1d1
     docs:
-      doc/subsystems/web-arenas.md: e2ed160224678ea0c77073e529571154bd415ad2abeb2889ca669680be1728f0
-      doc/subsystems/web-arenas.zh.md: 038982ca8230bf21308521d49df17f84a90f8ab65eefb210a0ac0abd1a417f1e
+      doc/subsystems/web-arenas.md: 6f8a3757ec4bfdc6fab62f3561072386baaa2900f826182324440f077284c656
+      doc/subsystems/web-arenas.zh.md: f4988ce2643f9dbd52263b372ee33e2351a9ab24e23deb557e39b11a867c972f
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -224,7 +224,7 @@ subsystems:
       src/components/coding/EvidencePill.tsx: fda796b9f0395a545bd625921233ddde9f2b3048382021cc9ff31061891612a9
       src/components/coding/ExaminerPane.tsx: 350dcbfb48dc8e9c3b598422f8c02fb0b7679dc1d1cdcdfbcc7a476917970580
       src/components/coding/GiveUpModal.tsx: 8f26935770dc2ed2ef18cb6026fcb4ed39467991847b8e677061ebcecc11119d
-      src/components/coding/PersonalTakeawayInput.tsx: 30c35768b54733924f506283f81f5883ef74626af65a9f49b2e22ed66f413bee
+      src/components/coding/PersonalTakeawayInput.tsx: 4240dc9b0b823145d5df8c546f094908e640e675c7deb979fcb85fe4e9a04d4d
       src/components/coding/PreCodingAlignmentStrip.tsx: 1c6c5477a7b496df82820346fe579dbe6275f5776ff9f1f488597460b6886b42
       src/components/coding/ProblemPanel.tsx: ba0e0e36311cbd3477e59d87d90ec6e48c8153e59435f143bef3948171ccaacb
       src/components/coding/QuickIntakeCandidateList.tsx: 990e440f2b77e0f52c718b0ec705da7748050db10a3135d604f897994da10134
