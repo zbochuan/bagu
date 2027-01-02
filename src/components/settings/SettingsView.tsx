@@ -28,10 +28,8 @@ import { DataMaintenancePanel } from "./DataMaintenancePanel";
 import { AssistLevelMeta } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
-import {
-  CustomProvidersPanel,
-  type ConnectionTestResultView,
-} from "./CustomProvidersPanel";
+import { CustomProvidersPanel } from "./CustomProvidersPanel";
+import { useConnectionTests } from "./useConnectionTests";
 
 export function SettingsView() {
   const { setPrivacyPolicy, setAssistantStatus } = usePrivacyPolicy();
@@ -42,8 +40,7 @@ export function SettingsView() {
   const [providerAuth, setProviderAuth] = useState<Record<string, ProviderAuthInfo>>({});
   const [apiKeyDrafts, setApiKeyDrafts] = useState<Record<string, string>>({});
   const [clearedKeys, setClearedKeys] = useState<Record<string, boolean>>({});
-  const [testingId, setTestingId] = useState<string | null>(null);
-  const [testResults, setTestResults] = useState<Record<string, ConnectionTestResultView>>({});
+  const { testingIds, testResults, run, invalidate } = useConnectionTests(settings);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -125,35 +122,9 @@ export function SettingsView() {
     }
   };
 
-  const handleTestConnection = async (provider: ProviderConfig) => {
-    if (!settings) return;
-    setTestingId(provider.providerId);
+  const handleTestConnection = (provider: ProviderConfig) => {
     setError(null);
-    try {
-      const draftKey = apiKeyDrafts[provider.providerId]?.trim();
-      const result = await apiPost<ConnectionTestResultView>("/api/settings/test", {
-        provider,
-        privacyPolicy: settings.privacyPolicy,
-        ...(draftKey ? { apiKey: draftKey } : {}),
-      });
-      setTestResults((prev) => ({ ...prev, [provider.providerId]: result }));
-    } catch (err) {
-      setTestResults((prev) => ({
-        ...prev,
-        [provider.providerId]: {
-          ok: false,
-          reachable: false,
-          authStatus: "unknown",
-          latencyMs: 0,
-          model: provider.model,
-          destination: provider.baseUrl,
-          apiKeySource: "none",
-          message: err instanceof Error ? err.message : "Connection test failed",
-        },
-      }));
-    } finally {
-      setTestingId(null);
-    }
+    void run(provider, apiKeyDrafts[provider.providerId]);
   };
 
   const handleSync = async () => {
@@ -263,7 +234,7 @@ export function SettingsView() {
     });
   };
 
-  const activeSubTest = active && isSubscription(active.kind) ? testResults[active.providerId] : null;
+  const activeSubTest = active && isSubscription(active.kind) ? testResults.get(active.providerId) : null;
 
   const dirty = JSON.stringify(settings)!==saved || Object.values(apiKeyDrafts).some(key=>key.trim()) || Object.values(clearedKeys).some(Boolean);
   return (
@@ -273,7 +244,7 @@ export function SettingsView() {
         <span role="status" className={dirty?"text-warn":"text-fg-secondary"}>
           {saving ? (zh?"保存中…":"Saving…") : dirty ? (zh?"更改尚未保存":"Unsaved changes") : message === "saved" ? (zh ? "设置已保存。" : "Settings saved.") : message}
         </span>
-        <button type="button" onClick={()=>void handleSave()} disabled={saving||loading||syncing||!!testingId} className="action primary">
+        <button type="button" onClick={()=>void handleSave()} disabled={saving||loading||syncing||testingIds.size > 0} className="action primary">
           {saving ? <Loader2 className="animate-spin" size={15}/> : <Save size={15}/>}
           {t("settings.save")}
         </button>
@@ -368,15 +339,16 @@ export function SettingsView() {
         {active && isSubscription(active.kind) && (
           <div className="space-y-2">
             <SubscriptionConnection key={active.kind} kind={active.kind} model={active.model}
+              onAuthChange={() => invalidate(active.providerId)}
               onModel={model => updateProvider(active.providerId, { model })} />
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={testingId === active.providerId}
-                onClick={() => void handleTestConnection(active)}
+                disabled={testingIds.has(active.providerId)}
+                onClick={() => handleTestConnection(active)}
                 className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50"
               >
-                {testingId === active.providerId ? (
+                {testingIds.has(active.providerId) ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
                 ) : (
                   <PlugZap className="h-3 w-3 text-accent-cyan" />
@@ -420,21 +392,23 @@ export function SettingsView() {
           providerAuth={providerAuth}
           apiKeyDrafts={apiKeyDrafts}
           clearedKeys={clearedKeys}
-          testingId={testingId}
+          testingIds={testingIds}
           testResults={testResults}
           onAdd={handleAddProvider}
           onSelect={selectProvider}
           onUpdate={updateProvider}
           onRemove={removeProvider}
           onApiKeyDraft={(id, value) => {
+            invalidate(id);
             setApiKeyDrafts((prev) => ({ ...prev, [id]: value }));
             if (value.trim()) setClearedKeys((prev) => ({ ...prev, [id]: false }));
           }}
           onClearStoredKey={(id) => {
+            invalidate(id);
             setClearedKeys((prev) => ({ ...prev, [id]: true }));
             setApiKeyDrafts((prev) => ({ ...prev, [id]: "" }));
           }}
-          onTest={(provider) => void handleTestConnection(provider)}
+          onTest={handleTestConnection}
         />
       </section>
 

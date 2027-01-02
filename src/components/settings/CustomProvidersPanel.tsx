@@ -34,7 +34,7 @@ export function CustomProvidersPanel({
   providerAuth,
   apiKeyDrafts,
   clearedKeys,
-  testingId,
+  testingIds,
   testResults,
   onAdd,
   onSelect,
@@ -50,8 +50,8 @@ export function CustomProvidersPanel({
   providerAuth: Record<string, ProviderAuthInfo>;
   apiKeyDrafts: Record<string, string>;
   clearedKeys: Record<string, boolean>;
-  testingId: string | null;
-  testResults: Record<string, ConnectionTestResultView>;
+  testingIds: ReadonlySet<string>;
+  testResults: ReadonlyMap<string, ConnectionTestResultView>;
   onAdd: (kind: ProviderConfig["kind"]) => void;
   onSelect: (provider: ProviderConfig) => void;
   onUpdate: (id: string, patch: Partial<ProviderConfig>) => void;
@@ -102,8 +102,8 @@ export function CustomProvidersPanel({
             const draftKey = apiKeyDrafts[p.providerId] ?? "";
             const hasSavedKey = Boolean(auth?.hasApiKey) && !isCleared;
             const local = isLocalUrl(p.baseUrl);
-            const testResult = testResults[p.providerId];
-            const testing = testingId === p.providerId;
+            const testResult = testResults.get(p.providerId);
+            const testing = testingIds.has(p.providerId);
 
             return (
               <div
@@ -126,7 +126,7 @@ export function CustomProvidersPanel({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={testing}
+                      disabled={testing || isCleared}
                       onClick={() => onTest(p)}
                       className="inline-flex items-center gap-1 rounded border border-border-strong bg-elevated px-2 py-1 text-xs font-medium text-fg-primary hover:bg-hover disabled:opacity-50"
                     >
@@ -234,6 +234,12 @@ export function CustomProvidersPanel({
                     </span>
                   </label>
                 ) : null}
+
+                {isCleared && (
+                  <p className="text-xs text-fg-secondary">
+                    Save the key removal or enter a replacement before testing this connection.
+                  </p>
+                )}
 
                 {testResult ? (
                   <div
