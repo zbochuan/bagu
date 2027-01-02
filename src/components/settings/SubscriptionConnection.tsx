@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { subscriptions, type Connection, type Subscription } from "@/core/subscriptions";
 
 type State = Connection | { status: "checking"; url?: never };
 
-export function SubscriptionConnection({ kind, model, onModel }: {
+export function SubscriptionConnection({ kind, model, onModel, onAuthChange }: {
   kind: Subscription; model: string; onModel: (value: string) => void;
+  onAuthChange: () => void;
 }) {
   const { name, cli, bin, help } = subscriptions[kind];
   const [state, setState] = useState<State>({ status: "checking" });
@@ -46,6 +47,9 @@ export function SubscriptionConnection({ kind, model, onModel }: {
   }, [endpoint, status, url]);
 
   const [starting, setStarting] = useState(false);
+  const invalidate = useEffectEvent(onAuthChange);
+  useEffect(() => { invalidate(); }, [status, starting]);
+
   async function connect() {
     setStarting(true);
     try {
