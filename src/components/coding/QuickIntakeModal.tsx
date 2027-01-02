@@ -48,6 +48,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   const [candidates, setCandidates] = useState<CandidateDraft[]>([]);
 
   const [saving, setSaving] = useState(false);
+  const busy = saving || extracting;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -104,6 +105,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   };
 
   const handleClose = () => {
+    if (busy) return;
     setError(null);
     setNotice(null);
     onClose();
@@ -111,6 +113,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
 
   const handleManualSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (manualCriteriaCount === 0) {
       setError("Add at least one non-empty key criterion.");
       return;
@@ -147,6 +150,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   };
 
   const handleExtract = async () => {
+    if (busy) return;
     setExtracting(true);
     setError(null);
     setNotice(null);
@@ -180,6 +184,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   };
 
   const handleSaveCandidates = async () => {
+    if (busy) return;
     const selected = candidates.filter((c) => c.selected);
     if (selected.length === 0) {
       setError("Select at least one candidate card to save.");
@@ -246,7 +251,8 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
             type="button"
             onClick={handleClose}
             aria-label="Close"
-            className="rounded-md p-1.5 text-fg-muted hover:bg-hover hover:text-fg-primary"
+            disabled={busy}
+            className="rounded-md p-1.5 text-fg-muted hover:bg-hover hover:text-fg-primary disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -256,6 +262,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
           <button
             type="button"
             aria-pressed={tab === "manual"}
+            disabled={busy}
             onClick={() => { setTab("manual"); setError(null); }}
             className="rounded-md px-3 py-1.5 font-medium text-fg-secondary hover:bg-hover aria-pressed:bg-accent aria-pressed:text-white"
           >
@@ -264,6 +271,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
           <button
             type="button"
             aria-pressed={tab === "ai"}
+            disabled={busy}
             onClick={() => { setTab("ai"); setError(null); }}
             className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium text-fg-secondary hover:bg-hover aria-pressed:bg-accent aria-pressed:text-white"
           >
@@ -275,7 +283,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
           </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <fieldset disabled={busy} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {error ? (
             <div className="rounded-lg border border-fail/40 bg-fail/10 px-3 py-2 text-xs text-fail">
               {error}
@@ -412,7 +420,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
                 <div className="mt-2 flex justify-end">
                   <button
                     type="button"
-                    disabled={extracting || !aiStatus?.aiAvailable || rawNotes.trim().length < 10}
+                    disabled={busy || !aiStatus?.aiAvailable || rawNotes.trim().length < 10}
                     onClick={() => void handleExtract()}
                     className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
                   >
@@ -429,13 +437,14 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
               />
             </div>
           )}
-        </div>
+        </fieldset>
 
         <div className="flex items-center justify-end gap-2 border-t border-border-subtle px-5 py-3">
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-md border border-border-subtle bg-elevated px-3 py-1.5 text-xs text-fg-secondary hover:bg-hover hover:text-fg-primary"
+            disabled={busy}
+            className="rounded-md border border-border-subtle bg-elevated px-3 py-1.5 text-xs text-fg-secondary hover:bg-hover hover:text-fg-primary disabled:opacity-50"
           >
             Cancel
           </button>
@@ -443,7 +452,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
             <button
               type="submit"
               form="quick-intake-manual-form"
-              disabled={saving}
+              disabled={busy}
               className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
@@ -452,7 +461,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
           ) : (
             <button
               type="button"
-              disabled={saving || candidates.filter((c) => c.selected).length === 0}
+              disabled={busy || !candidates.some((c) => c.selected)}
               onClick={() => void handleSaveCandidates()}
               className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
             >
