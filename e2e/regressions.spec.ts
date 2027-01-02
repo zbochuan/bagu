@@ -42,7 +42,7 @@ test("the most recent visible draft wins, including after filtering", async ({ p
   const cards = page.waitForResponse("**/api/cards?type=ai_coding");
   await page.goto("/coding");
   const first = (await (await cards).json()).cards[0];
-  await expect(page.getByRole("link", { name: "Resume Draft" })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /^Continue Practice draft · / })).toHaveCount(2);
   await expect(primary(page)).toHaveAttribute("href", "/coding/draft-1");
   await page.getByPlaceholder(/Search by title/).fill(first.id);
   await expect(primary(page)).toHaveAttribute("href", "/coding/draft-0");

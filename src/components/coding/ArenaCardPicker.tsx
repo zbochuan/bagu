@@ -473,7 +473,7 @@ export function ArenaCardPicker({
           renderCard={card=>(
             <ArenaCardItem
               key={card.id}
-              card={card}
+              card={card} selectedMode={mode}
               mastery={masteryByCardId[card.id] ?? DEFAULT_MASTERY}
               activeDraft={activeDrafts[card.id]}
               isPrimaryDraft={card.id === primaryDraftCardId}

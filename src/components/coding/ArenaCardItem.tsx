@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { Circle, CircleCheck, CircleDot, Clock, RotateCcw, TriangleAlert } from "lucide-react";
-import type { CardRecord } from "@/core/contracts";
+import { BookOpen, Circle, CircleCheck, CircleDot, Clock, PencilLine, RotateCcw, TriangleAlert } from "lucide-react";
+import type { CardRecord, SessionMode } from "@/core/contracts";
 import type { CardMasteryInfo } from "@/core/content/mastery";
 import { hot100 } from "@/core/hot100";
 import { formatSkillLabel } from "@/components/coding/evidence-labels";
@@ -29,6 +29,7 @@ export interface ArenaCardItemProps {
   card: CardRecord;
   mastery: CardMasteryInfo;
   activeDraft?: ActiveDraftSummary;
+  selectedMode?: SessionMode;
   isPrimaryDraft?: boolean;
   launching: boolean;
   discarding?: boolean;
@@ -41,6 +42,7 @@ export function ArenaCardItem({
   card,
   mastery,
   activeDraft: draft,
+  selectedMode,
   isPrimaryDraft,
   launching,
   discarding,
@@ -52,6 +54,8 @@ export function ArenaCardItem({
   const problem = hot100.get(card.id);
   const { locale } = useLocale();
   const zh = locale === "zh";
+  const modes = zh ? { learning: "学习", practice: "练习" } : { learning: "Learning", practice: "Practice" };
+  const ModeIcon = draft?.mode === "learning" ? BookOpen : PencilLine;
   const status = draft ? "draft" : mastery.status;
   const Icon = icons[status];
   const label = status === "mastered" ? (zh ? "独立通过" : "Independent pass") : status;
@@ -61,9 +65,17 @@ export function ArenaCardItem({
       <span className="state" title={mastery.weaknessTitle ?? label}>
         <Icon size={16} aria-label={label} />
       </span>
-      <span className="question-name">
-        {problem && <span className="text-fg-muted mr-2">#{problem.number}</span>}
-        {card.title}
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+        <span className="question-name">
+          {problem && <span className="text-fg-muted mr-2">#{problem.number}</span>}
+          {card.title}
+        </span>
+        {draft && (
+          <span className="inline-flex items-center gap-1 text-xs text-accent-hover">
+            <ModeIcon size={14} aria-hidden="true" />
+            {modes[draft.mode]}
+          </span>
+        )}
       </span>
       <span className="capitalize">{card.difficulty}</span>
       <span>{card.timeBudgetMin} min</span>
@@ -72,7 +84,7 @@ export function ArenaCardItem({
           onClick={() => onResume(draft.sessionId, card.id)}
           href={cardTypeRoute(card.type, draft.sessionId)}
           className={isPrimaryDraft ? "launch bg-accent primary" : "launch"}
-          aria-label="Resume Draft"
+          aria-label={zh ? `继续${modes[draft.mode]} · ${card.title}` : `Continue ${modes[draft.mode]} draft · ${card.title}`}
         >
           {zh ? "继续" : "Continue"}
         </Link>
@@ -100,7 +112,9 @@ export function ArenaCardItem({
               {formatShortDate(draft.updatedAt, locale)}
             </p>
             <button disabled={busy} onClick={() => onLaunch(card)}>
-              {zh ? "重新开始，保留草稿" : "Start fresh, keep draft"}
+              {selectedMode
+                ? zh ? `开始${modes[selectedMode]}，保留草稿` : `Start ${modes[selectedMode]} · keep draft`
+                : zh ? "重新开始，保留草稿" : "Start fresh, keep draft"}
             </button>
             <button disabled={busy} className="text-fail" onClick={() => dialog.current?.showModal()}>
               {zh ? "丢弃草稿…" : "Discard draft…"}

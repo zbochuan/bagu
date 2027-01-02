@@ -39,7 +39,7 @@ for (const resume of [false, true]) {
       }
       // The learner can also choose a different row after following the link.
       await page.goto(resume ? category + "&card=algo.three_sum" : twoSum);
-      const draft = row.getByRole("link", { name: "Resume Draft" });
+      const draft = row.getByRole("link", { name: resume ? "继续练习 · Two Sum" : /^Continue (Learning|Practice) draft · Two Sum$/ });
       const target = resume ? page.locator('[id="question-algo.three_sum"]') : row;
       await expect(target.locator(".launch")).toBeFocused();
       await page.evaluate(k => {

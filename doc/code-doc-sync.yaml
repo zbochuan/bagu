@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 35f4a617d44291acca5e582a48a9acbafe3a3087c8f85aac18702ecf638a5979
-    code_aggregate_sha256: 802f92380757642058bee0f9c262ba2e607f109c2ec3f6753c087af29c3174ff
+    doc_aggregate_sha256: 8a1448d3860183dbfb2c3763ecc7b676ecc3128d3164a7f2a30a7dfe8b20101e
+    code_aggregate_sha256: 1c67171744e5653fc6e2cfe18a1c3c55d18a20f8fc657301c61426da631e0425
     docs:
-      doc/subsystems/web-arenas.md: 9238c909327cbce2a14fa4a82ed6aa28dd57cd5c82253ae40b73b6e92638dce9
-      doc/subsystems/web-arenas.zh.md: 4636e6fb67e32cdb8dd385daebc1fa3e1af83c990e2ed9e678d008836e7d61f5
+      doc/subsystems/web-arenas.md: 32099b4972b2c6fa98eeec3ab58b84fb66a7ad2fd4c4f9b8c2ac56be88fe4f0a
+      doc/subsystems/web-arenas.zh.md: b9babb62c4283d872d777ea03fe1c43387c83b961285f198019d20d910b860f6
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -208,8 +208,8 @@ subsystems:
       src/components/bagu/composer-helpers.ts: 6cef0dd75b3771509c872f5346e8b465efad78ab66e05aa70ee52bd07545de2e
       src/components/bagu/speech-helpers.ts: d888f34b27799689f28e5ee666c2d6ef1ba0b79db3bfbe55d9f6791eccbb54b6
       src/components/bagu/useVoiceDictation.ts: 74684addc1f1d3cc55249c7d46b1a5da4b9c0d6d371a5b4fc0a4192359d4e981
-      src/components/coding/ArenaCardItem.tsx: bd37a07cff0c090f47386176ebef932568b8509e3acf2acb4ba3dc295de1d7f1
-      src/components/coding/ArenaCardPicker.tsx: 9e0ef3c46d08cc3568051d950e1a4cc156b64954acf43300e6699c0dce96aa7b
+      src/components/coding/ArenaCardItem.tsx: 555b7932eb728f53112f8bf43bc56ec0ebf2b28fb7601048520ba3aa954cd77e
+      src/components/coding/ArenaCardPicker.tsx: b6948c4271478e0ffdcbb1fee499e38a97c8150686480683a2f6dfe4e7d07057
       src/components/coding/CardFilters.tsx: 55e844f829dd135315ee2a2618d2125690784bebc8aa6058f2e8c5d6784f9d5c
       src/components/coding/CheatsheetDrawer.tsx: 2b11be7a21966d59c99a767f2fca9577a79f7c34455903f4c7f101fba0aea2b4
       src/components/coding/CodingArenaView.tsx: 67213c331e4274c10e281393b7fea250881a69d06b6842f22a3a868504070836
