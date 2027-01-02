@@ -16,14 +16,17 @@ if (args.join(" ") === "--restricted auth status --json") {
       },
     } });
   } else {
-    const first = input.includes("Requested hint tier") ? "Look for a complement." : "What about duplicates?";
-    for (const text of [first, " Think about indices."]) {
+    const question = input.includes("coding question directly");
+    const first = question ? "Use two different indices." :
+      input.includes("Requested hint tier") ? "Look for a complement." : "What about duplicates?";
+    const rest = question ? " The values can be equal." : " Think about indices.";
+    for (const text of [first, rest]) {
       emit({ type: "stream_event", event: {
         type: "content_block_delta", delta: { type: "text_delta", text },
       } });
       await delay(550);
     }
-    emit({ type: "result", subtype: "success", result: first + " Think about indices." });
+    emit({ type: "result", subtype: "success", result: first + rest });
   }
 } else {
   process.exitCode = 1;

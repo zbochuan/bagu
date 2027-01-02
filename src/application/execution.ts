@@ -139,7 +139,10 @@ export function executionCommands(deps: ApplicationContext): Pick<BaguApplicatio
               role: "examiner",
               content: prompt,
               hintTier: null,
-              metaJson: JSON.stringify({ kind: "follow_up" }),
+              metaJson: JSON.stringify({
+                kind: "follow_up",
+                carriedQuestion: Boolean(latest.draftAnswer.trim()),
+              }),
               createdAt: endIso,
               deletedAt: null,
             });

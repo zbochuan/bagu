@@ -371,7 +371,7 @@ export function CodingArenaView({
           hintLoading={hintLoading}
           progress={progress}
           onHint={(tier) => void handleHint(tier)}
-          onSendAnswer={(e) => void handleSendAnswer(e)}
+          onSendAnswer={handleSendAnswer}
           onEvaluate={(preferManual) => void handleEvaluate(preferManual)}
           onComplete={(rating, manual, enroll) => void handleComplete(rating, manual, enroll)}
           onWeaknessUpdated={() => void refresh()}

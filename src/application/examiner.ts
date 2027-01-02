@@ -1,5 +1,6 @@
 // @see doc/subsystems/examiner-and-assistant.md
-import { checkAssistant, releaseClaim } from "./assistant";
+import { isCodingQuestion } from "@/core/session/coding-question";
+import { answerCodingQuestion, checkAssistant, releaseClaim } from "./assistant";
 import type {
   ExaminerMessageRecord,
   ObservationRecord,
@@ -48,7 +49,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
 
         const snapshot = await requireSnapshot(session.snapshotDigest);
         const settings = await repos.settings.get();
-        const messages = await repos.messages.listBySessionId(session.id);
+        const messages = (await repos.messages.listBySessionId(session.id)).filter(m => !isCodingQuestion(m));
         const observations = await repos.observations.listBySessionId(session.id);
 
         const operationId = input.operationId ?? ids.nextId("op");
@@ -219,10 +220,15 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
       try {
         input.signal?.throwIfAborted();
         const session = await requireSession(input.sessionId);
+        const asking = input.intent === "question";
         validateCommandGuard({
           session,
           expectedVersion: input.expectedVersion,
+          expectedStage: asking ? "CODING" : undefined,
         });
+        if (asking && (input.skipRemainingProbes || !input.answer.trim())) {
+          throw new ApplicationError("VALIDATION_ERROR", "A question requires text and cannot skip probes.");
+        }
         if (session.stage === "COMPLETED" || session.stage === "PAUSED") {
           throw new ApplicationError(
             "INVALID_TRANSITION",
@@ -232,7 +238,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
 
         const snapshot = await requireSnapshot(session.snapshotDigest);
         const settings = await repos.settings.get();
-        const existingMessages = await repos.messages.listBySessionId(session.id);
+        const existingMessages = (await repos.messages.listBySessionId(session.id)).filter(m => !isCodingQuestion(m));
         const observations = await repos.observations.listBySessionId(session.id);
 
         const operationId = input.operationId ?? ids.nextId("op");
@@ -278,7 +284,13 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           snapshot.payload.type === "bagu" &&
           (session.stage === "CHECKLIST_DIFF" ||
             (session.stage === "DRILL_DOWN" && probeCount >= targetProbes));
-        if (!input.skipRemainingProbes && !lastCodingReply && !lastBaguReply) {
+        if (asking) {
+          const reply = await answerCodingQuestion(examiner, input, session, snapshot.payload, observations, settings);
+          examinerReplyText = reply.message;
+          isFallback = reply.isFallback;
+          model = reply.model;
+          promptVersion = reply.promptVersion;
+        } else if (!input.skipRemainingProbes && !lastCodingReply && !lastBaguReply) {
           const followUpIndex = usedCardOpeningPrompt ? completedFollowUps : probeCount;
           const nextFollowUp =
             snapshot.payload.follow_up_prompts[followUpIndex] ??
@@ -328,7 +340,9 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
           promptVersion = reply.promptVersion;
         }
 
-        checkAssistant(input, settings, isFallback);
+        // A connected question already checked for a failed stream. A local
+        // diagnostic is intentional even if privacy blocks a configured provider.
+        checkAssistant(input, settings, !asking && isFallback);
         return await unitOfWork.runInTransaction(async (txRepos) => {
           const latest = await requireSession(input.sessionId, txRepos);
           const freshness = isOperationReplyFresh({
@@ -360,18 +374,20 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
             role: "user",
             content: input.answer,
             hintTier: null,
-            metaJson: "{}",
+            metaJson: asking ? JSON.stringify({ kind: "coding_question" }) : "{}",
             createdAt: endIso,
             deletedAt: null,
           };
           await txRepos.messages.insert(userMsg);
 
-          const obs: ObservationRecord = {
+          // Repeating a local diagnostic adds no assistance. Connected help
+          // counts for independence but never consumes an interview turn.
+          const obs: ObservationRecord | null = asking && isFallback ? null : {
             id: ids.nextId("obs"),
             sessionId: latest.id,
             cardId: latest.cardId,
-            eventType: "answer_submit",
-            payloadJson: JSON.stringify({
+            eventType: asking ? "hint_request" : "answer_submit",
+            payloadJson: JSON.stringify(asking ? { kind: "coding_question" } : {
               stage: latest.stage,
               messageId: userMsg.id,
               answerLength: input.answer.length,
@@ -380,9 +396,9 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
             createdAt: endIso,
             deletedAt: null,
           };
-          await txRepos.observations.insert(obs);
+          if (obs) await txRepos.observations.insert(obs);
 
-          const nextStage = input.skipRemainingProbes
+          const nextStage = asking ? latest.stage : input.skipRemainingProbes
             ? "DEBRIEF"
             : resolveTransitionAfterSubmit(
                 snapshot.payload.type,
@@ -391,7 +407,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
                 targetProbes,
                 suggestedAction,
               );
-          assertTransition(latest.stage, nextStage);
+          if (!asking) assertTransition(latest.stage, nextStage);
 
           const shouldSuppressExaminerMessage =
             nextStage === "DEBRIEF" ||
@@ -407,7 +423,9 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
               role: "examiner",
               content: examinerReplyText,
               hintTier: null,
-              metaJson: JSON.stringify({ model, promptVersion, isFallback }),
+              metaJson: JSON.stringify({
+                kind: asking ? "coding_question" : undefined, model, promptVersion, isFallback,
+              }),
               createdAt: endIso,
               deletedAt: null,
             };
@@ -418,8 +436,7 @@ export function examinerCommands(deps: ApplicationContext): Pick<BaguApplication
             ...latest,
             stage: nextStage,
             draftAnswer: "", // The submitted answer is now part of the transcript.
-            endReason:
-              latest.endReason ??
+            endReason: asking ? latest.endReason : latest.endReason ??
               (input.skipRemainingProbes ? "skipped" : "submitted"),
             pendingOperationId: null,
             version: latest.version + 1,

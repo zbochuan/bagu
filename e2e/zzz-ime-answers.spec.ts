@@ -26,7 +26,7 @@ for (const { arena, cardId, schema, zh, submit } of cases) {
     if (zh) await page.locator(".locale-button").click();
     if (schema) await page.getByRole("button", { name: "Bullet Schema" }).click();
     const fields = schema ? page.locator("form label textarea") :
-      page.getByPlaceholder(arena === "bagu" ? /Write your explanation/ : /Answer follow-up/);
+      page.getByPlaceholder(arena === "bagu" ? /Write your explanation/ : zh ? /向考官提问/ : /Ask the examiner/);
     await expect(fields).toHaveCount(schema ? 3 : 1);
 
     const ime = await page.context().newCDPSession(page);
@@ -63,7 +63,7 @@ for (const { arena, cardId, schema, zh, submit } of cases) {
     for (let i = 0; i <= last; i++) expect(draft).toContain("Draft " + i + "\n我的答案");
     expect(draft).not.toContain("da an");
     expect(answers).toEqual([]);
-    if (submit === "button") await page.getByRole("button", { name: "Reply", exact: true }).click();
+    if (submit === "button") await page.getByRole("button", { name: "Ask", exact: true }).click();
     else await fields.last().press(submit);
     await expect.poll(async () => (await read()).session.draftAnswer).toBe("");
     expect(answers).toEqual([draft]);

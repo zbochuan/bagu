@@ -41,8 +41,8 @@ test("an empty coding thread previews follow-up until the first hint", async ({ 
     await expect(thread).toContainText("hint: intuition");
     await expect(thread).not.toContainText("If tests pass");
     const saved = page.waitForResponse(r => r.url().endsWith("/" + id + "/checkpoint"));
-    await page.getByPlaceholder(/Answer follow-up/).fill("I will check earlier positions.");
-    await expect(page.getByRole("button", { name: "Reply", exact: true })).toBeEnabled();
+    await page.getByPlaceholder(/Ask the examiner/).fill("I will check earlier positions.");
+    await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeEnabled();
     expect((await saved).ok()).toBeTruthy();
   } finally {
     const discarded = await page.request.post("/api/sessions/" + id + "/discard", { headers, data: {} });

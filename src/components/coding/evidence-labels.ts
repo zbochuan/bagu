@@ -3,6 +3,7 @@ import type {
   ObservationRecord,
   RunnerResult,
 } from "@/core/contracts";
+import { isCodingQuestion } from "@/core/session/coding-question";
 import type { Locale } from "@/components/lib/i18n";
 
 export type EvidenceTarget =
@@ -72,7 +73,7 @@ export function buildEvidenceMap(
   const map = new Map<string, EvidenceTarget>();
 
   const activeMessages = messages
-    .filter((m) => m.deletedAt === null)
+    .filter((m) => m.deletedAt === null && !isCodingQuestion(m))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   let userTurn = 0;

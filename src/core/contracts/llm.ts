@@ -52,6 +52,7 @@ export const ExaminerTurnRequestSchema = z.object({
     )
     .default([]),
   requestedHintTier: HintTierSchema.optional(),
+  questionLocale: z.enum(["en", "zh"]).optional(),
   confirmedGapSummaries: z.array(z.string()).default([]),
   probeCountSoFar: z.number().int().nonnegative().default(0),
 });

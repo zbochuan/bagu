@@ -12,6 +12,7 @@ import type {
 import type { ManualAssessmentDraft } from "@/components/coding/DebriefPanel";
 import type { AssistantTask } from "./AssistantProgress";
 import type { SessionDetailData } from "./ui-types";
+import { useLocale } from "./i18n";
 import { usePracticeNavigation } from "./practice-navigation";
 import { apiGet, apiPost } from "./api-client";
 
@@ -19,6 +20,7 @@ type Draft = Pick<SessionRecord, "draftCode" | "draftAnswer" | "assistLevel">;
 type Action = "pause" | "resume" | "give-up" | "hint" | "answer" | "evaluate" | "complete" | "run" | "observe";
 
 export function usePracticeSession(sessionId: string) {
+  const { locale } = useLocale();
   const url = `/api/sessions/${encodeURIComponent(sessionId)}`;
   const [data, setData] = useState<SessionDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,12 +52,13 @@ export function usePracticeSession(sessionId: string) {
     }
   }, [task]);
 
-  function restore(detail: SessionDetailData) {
+  function restore(detail: SessionDetailData, keepElapsed = false) {
     const { draftCode, draftAnswer, assistLevel, version: current, elapsedSeconds } = detail.session;
     version.current = current;
-    elapsed.current = savedElapsed.current = elapsedSeconds;
+    savedElapsed.current = elapsedSeconds;
+    elapsed.current = keepElapsed ? Math.max(elapsed.current, elapsedSeconds) : elapsedSeconds;
     setDraft({ draftCode, draftAnswer, assistLevel });
-    setElapsedSeconds(elapsedSeconds);
+    setElapsedSeconds(elapsed.current);
     setData(detail);
   }
 
@@ -149,6 +152,7 @@ export function usePracticeSession(sessionId: string) {
     locked.current = true;
     setPending(action);
     setRetry(null);
+    const asking = action === "answer" && fields.intent === "question";
     const assistant = action === "hint" || action === "answer" || (action === "evaluate" && !fields.preferManual);
     const controller = new AbortController();
     active.current = controller;
@@ -165,7 +169,7 @@ export function usePracticeSession(sessionId: string) {
         start = performance.now();
         performance.mark("assistant.start", { startTime: start });
         firstPaint.current = null;
-        setTask({ action, start, phase: "starting", text: "" });
+        setTask({ action: asking ? "question" : action, start, phase: "starting", text: "" });
       }
       const result = await apiPost<{ stale?: boolean; session: SessionRecord }>(url + "/" + action, {
         ...fields,
@@ -180,7 +184,7 @@ export function usePracticeSession(sessionId: string) {
       committed = true;
       if (result.stale) throw new Error("Session changed. Reload to review the latest draft.");
       const detail = await apiGet<SessionDetailData>(url);
-      restore(detail);
+      restore(detail, asking);
       if (assistant) performance.measure("assistant.complete", { start });
       return detail;
     } catch (err) {
@@ -216,10 +220,12 @@ export function usePracticeSession(sessionId: string) {
     }
   }
 
-  function submit(e?: FormEvent) {
+  function submit(e?: FormEvent, intent: "answer" | "question" = "answer") {
     e?.preventDefault();
     const answer = draft.draftAnswer;
-    if (answer.trim()) return command("answer", { answer });
+    if (answer.trim()) {
+      return command("answer", intent === "question" ? { answer, intent, locale } : { answer });
+    }
   }
 
   async function saveBeforeLeaving() {
