@@ -23,11 +23,11 @@ import {
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { SubscriptionConnection } from "./SubscriptionConnection";
 import { subscriptions, isSubscription } from "@/core/subscriptions";
-import { BackupPanel } from "./BackupPanel";
+import { BackupPanel, RestoreNotice, type RestoreResult } from "./BackupPanel";
 import { DataMaintenancePanel } from "./DataMaintenancePanel";
 import { AssistLevelMeta } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
-import { usePrivacyPolicy } from "@/components/layout/AppShell";
+import { DEFAULT_OFFLINE_STATUS, usePrivacyPolicy } from "@/components/layout/AppShell";
 import { CustomProvidersPanel } from "./CustomProvidersPanel";
 import { useConnectionTests } from "./useConnectionTests";
 
@@ -42,6 +42,9 @@ export function SettingsView() {
   const [clearedKeys, setClearedKeys] = useState<Record<string, boolean>>({});
   const { testingIds, testResults, run, invalidate } = useConnectionTests(settings);
   const [loading, setLoading] = useState(true);
+  const [readAttempt, setReadAttempt] = useState(0);
+  const [restoring, setRestoring] = useState(false);
+  const [restored, setRestored] = useState<RestoreResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,27 +61,43 @@ export function SettingsView() {
     [setAssistantStatus, setPrivacyPolicy],
   );
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    const controller = new AbortController();
+    void apiGet<SettingsApiResponse>("/api/settings", controller.signal)
+      .then(res => {
+        if (!controller.signal.aborted) applySettingsResponse(res);
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Failed to load settings");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [applySettingsResponse, readAttempt]);
+
+  function reloadSettings() {
     setLoading(true);
     setError(null);
-    try {
-      const res = await apiGet<SettingsApiResponse>("/api/settings");
-      applySettingsResponse(res);
-      setApiKeyDrafts({});
-      setClearedKeys({});
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load settings");
-    } finally {
-      setLoading(false);
-    }
-  }, [applySettingsResponse]);
+    setReadAttempt(n => n + 1);
+  }
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  function handleRestore(result: RestoreResult) {
+    // The replacement already committed. Never let a failed read revive the old form.
+    setRestored(result);
+    setSettings(null);
+    setSaved("");
+    setMessage(null);
+    setProviderAuth({});
+    setApiKeyDrafts({});
+    setClearedKeys({});
+    setPrivacyPolicy("local_only");
+    setAssistantStatus(DEFAULT_OFFLINE_STATUS);
+    reloadSettings();
+  }
 
   const handleSave = async () => {
-    if (!settings || saving || loading) return;
+    if (!settings || saving || loading || restoring) return;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -112,6 +131,7 @@ export function SettingsView() {
         vimEnabled: settings.vimEnabled,
       });
       applySettingsResponse(updated);
+      setRestored(null);
       setApiKeyDrafts({});
       setClearedKeys({});
       setMessage("saved");
@@ -211,8 +231,20 @@ export function SettingsView() {
 
   if (!settings) {
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-sm text-fg-muted">
-        {loading ? "Loading settings..." : <>{error}<button className="action" onClick={()=>void load()}>Retry</button></>}
+      <div className="desk preferences space-y-4 text-sm text-fg-secondary">
+        <h1>{t("settings.title")}</h1>
+        {restored && <RestoreNotice result={restored} />}
+        {loading ? (zh ? "正在读取设置…" : "Loading settings…") : (
+          <>
+            <p role="alert" className="text-fail">
+              {restored ? (zh ? "无法读取恢复后的设置。请重试，无需再次导入。" :
+                "Could not load the restored settings. Retry without importing again.") : error}
+            </p>
+            <button type="button" className="action" onClick={reloadSettings}>
+              {zh ? "重试" : "Retry"}
+            </button>
+          </>
+        )}
       </div>
     );
   }
@@ -242,15 +274,16 @@ export function SettingsView() {
       <header>
         <h1>{t("settings.title")}</h1>
         <span role="status" className={dirty?"text-warn":"text-fg-secondary"}>
-          {saving ? (zh?"保存中…":"Saving…") : dirty ? (zh?"更改尚未保存":"Unsaved changes") : message === "saved" ? (zh ? "设置已保存。" : "Settings saved.") : message}
+          {restoring ? (zh ? "正在恢复…" : "Restoring…") :
+            saving ? (zh?"保存中…":"Saving…") : dirty ? (zh?"更改尚未保存":"Unsaved changes") : message === "saved" ? (zh ? "设置已保存。" : "Settings saved.") : message}
         </span>
-        <button type="button" onClick={()=>void handleSave()} disabled={saving||loading||syncing||testingIds.size > 0} className="action primary">
+        <button type="button" onClick={()=>void handleSave()} disabled={saving||loading||restoring||syncing||testingIds.size > 0} className="action primary">
           {saving ? <Loader2 className="animate-spin" size={15}/> : <Save size={15}/>}
           {t("settings.save")}
         </button>
         {error && <p role="alert" className="text-fail w-full">{error}</p>}
       </header>
-      <div inert={saving||loading} className="settings-body">
+      <div inert={saving||loading||restoring} className="settings-body">
       <h2>{zh?"练习偏好":"Practice preferences"}</h2>
       <section className="rounded-xl border border-border-subtle bg-surface p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
@@ -432,7 +465,9 @@ export function SettingsView() {
           />
         </section>
 
-      <BackupPanel onRestore={async () => { setMessage(null); await load(); }} />
+      <BackupPanel disabled={saving || syncing || testingIds.size > 0} onPreview={() => setRestored(null)}
+        onRestoringChange={setRestoring} onRestore={handleRestore} />
+      {restored && <RestoreNotice result={restored} />}
       <DataMaintenancePanel />
 
       <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-4 text-xs text-fg-secondary">

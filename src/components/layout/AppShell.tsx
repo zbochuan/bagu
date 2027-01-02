@@ -12,7 +12,7 @@ import { apiGet } from "@/components/lib/api-client";
 import { LocaleProvider, useLocale, type TranslationKey } from "@/components/lib/i18n";
 import { AssistantStatusBadge, PrivacyBadge } from "@/components/ui/Badges";
 
-const DEFAULT_OFFLINE_STATUS: AssistantStatus = {
+export const DEFAULT_OFFLINE_STATUS: AssistantStatus = {
   mode: "offline",
   activeProviderId: null,
   providerName: null,
@@ -81,17 +81,25 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   };
   const { toggleLocale, t } = useLocale();
   const [privacyPolicy, setPrivacyPolicy] = useState<PrivacyPolicy>("local_only");
-  const [assistantStatus, setAssistantStatus] = useState<AssistantStatus>(DEFAULT_OFFLINE_STATUS);
+  const [assistantStatus, setStatus] = useState<AssistantStatus>(DEFAULT_OFFLINE_STATUS);
+  const statusVersion = useRef(0);
+  const setAssistantStatus = useCallback((status: AssistantStatus) => {
+    // A settings save or restore supersedes an older workspace status request.
+    statusVersion.current++;
+    setStatus(status);
+  }, []);
   const gPressedRef = useRef<number | null>(null);
 
   const refreshPrivacyPolicy = useCallback(async () => {
+    const version = ++statusVersion.current;
     try {
       const settings = await apiGet<Partial<SettingsApiResponse>>("/api/settings");
+      if (version !== statusVersion.current) return;
       if (settings?.privacyPolicy) {
         setPrivacyPolicy(settings.privacyPolicy);
       }
       if (settings?.assistantStatus) {
-        setAssistantStatus(settings.assistantStatus);
+        setStatus(settings.assistantStatus);
       }
     } catch {
       // Keep fail-safe default "local_only" & offline status
