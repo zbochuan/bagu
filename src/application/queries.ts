@@ -352,7 +352,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         takeaways,
         transferMetric,
       ] = await Promise.all([
-        repos.sessions.listRecent(limit),
+        repos.sessions.listRecent(limit, { includeAllDrafts: options?.limit === undefined }),
         repos.cards.list({ includeArchived: true }),
         repos.weaknesses.list(),
         repos.fsrs.listLogs({ limit: limit * 2 }),
@@ -364,11 +364,13 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         computeWorkspaceTransferMetric(repos),
       ]);
       const cardById = new Map(allCards.map((c) => [c.id, c]));
+      const assessmentsBySession = Map.groupBy(allAssessments, a => a.sessionId);
       const assessments: AssessmentRecord[] = [];
       const enrichedSessions: HistoryData["sessions"] = [];
 
       for (const s of sessions) {
-        const list = await repos.assessments.listBySessionId(s.id);
+        const list = assessmentsBySession.get(s.id) ?? [];
+        list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
         assessments.push(...list);
         enrichedSessions.push({
           session: s,
@@ -401,8 +403,9 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       };
 
       const weakSessionIds = new Set(weakAssessments.map((a) => a.sessionId));
-      const sessionById = new Map<string, { snapshotDigest: string }>();
+      const sessionById = new Map<string, { snapshotDigest: string }>(sessions.map(s => [s.id, s]));
       for (const sessionId of weakSessionIds) {
+        if (sessionById.has(sessionId)) continue;
         const sess = await repos.sessions.findById(sessionId);
         if (sess) sessionById.set(sessionId, { snapshotDigest: sess.snapshotDigest });
       }
