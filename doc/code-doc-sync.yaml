@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 085938b5f1f380054cd49d7b3f9467c80486d3c3186b91008d2ff1ba41df1216
-    code_aggregate_sha256: c5c956dc13a1f0e5d033a90ca8a8b577a21635fd106fcebdccd3538642bfc107
+    doc_aggregate_sha256: d157e11dbe8615d2e6df623183f3db11ad6cb8729921ab8ad7fa68191f5d170c
+    code_aggregate_sha256: 7eecb2283517d36c5065e70bfea5e6aef23c9a949b88a64ff00e23cb1b4ebd8f
     docs:
-      doc/subsystems/web-arenas.md: 8456a2415514f7af32d0af45e0a0ae6c0829ecfe83ff2932b9f7191844d62c98
-      doc/subsystems/web-arenas.zh.md: 2105ed9913f987a3b11e0912a94b719d00e9ba6e52d40becc4aa4fea29453e4f
+      doc/subsystems/web-arenas.md: 13f16ec0284e084245d3f382ea61b541348dc481d1ed6b5e3e7226d71e9b072c
+      doc/subsystems/web-arenas.zh.md: abeb27216cbb84154f173bb390adddaed6efb3067d8897e86d742ccb3b81242e
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -210,7 +210,7 @@ subsystems:
       src/components/bagu/useVoiceDictation.ts: 74684addc1f1d3cc55249c7d46b1a5da4b9c0d6d371a5b4fc0a4192359d4e981
       src/components/coding/ArenaCardItem.tsx: bd37a07cff0c090f47386176ebef932568b8509e3acf2acb4ba3dc295de1d7f1
       src/components/coding/ArenaCardPicker.tsx: 9e0ef3c46d08cc3568051d950e1a4cc156b64954acf43300e6699c0dce96aa7b
-      src/components/coding/CardFilters.tsx: b5d09745c8b2707c9a5a0d3443d824b72c719b1f3e4836b8a57225ad5d827bcb
+      src/components/coding/CardFilters.tsx: 55e844f829dd135315ee2a2618d2125690784bebc8aa6058f2e8c5d6784f9d5c
       src/components/coding/CheatsheetDrawer.tsx: 2b11be7a21966d59c99a767f2fca9577a79f7c34455903f4c7f101fba0aea2b4
       src/components/coding/CodingArenaView.tsx: 67213c331e4274c10e281393b7fea250881a69d06b6842f22a3a868504070836
       src/components/coding/CodingToolbar.tsx: 0e68e8bfb0fb63a543555518c03973f05eea1698ad6556243d26dba8bfa96df3
