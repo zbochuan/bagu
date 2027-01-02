@@ -128,6 +128,8 @@ Short drill suggestions require a matching `syntax_drill` with a budget of at mo
 
 For targeted coding checks, the session API defers the success condition until review. A short check on a larger problem shows the original task as context and asks only about the selected step. During independent work the fixture preview keeps hidden case identifiers for grouping results and omits their inputs and expected values. The course sends `reuseDraft: "independent"` to resume the latest unassisted Practice draft in coding or paused from coding with matching assistance level and strictness. Hints, lookups, solution reveals, linked retries and prior L1 use disqualify a draft. Existing `reuseDraft: true` callers retain normal resumption across stages.
 
+Clearing a session or expiring its observations preserves one fact in `clearedL1` when a removed assist change involved L1. The payload becomes `{}`. A backup carries that flag so the attempt still counts as studied but cannot earn an independent pass. Older backups can use surviving assist changes. An already erased change cannot establish earlier L1 use.
+
 ## 4. Verified Usage Example
 
 ```ts check

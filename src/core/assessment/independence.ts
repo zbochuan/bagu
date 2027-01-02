@@ -2,11 +2,17 @@
 import type { AssessmentRecord, ObservationRecord, SessionRecord } from "../contracts";
 
 type Evidence = Pick<ObservationRecord, "eventType" | "payloadJson">;
-export function assistanceFlags(session: Pick<SessionRecord, "assistLevel" | "solutionExposed">, events: readonly Evidence[]) {
+type SessionAssistance = Pick<SessionRecord, "assistLevel" | "clearedL1">;
+
+export function assessmentAssistLevel(session: SessionAssistance) {
+  return session.clearedL1 ? "L1" : session.assistLevel;
+}
+
+export function assistanceFlags(session: SessionAssistance & Pick<SessionRecord, "solutionExposed">, events: readonly Evidence[]) {
   return {
     hadHints: events.some(e => e.eventType === "hint_request"),
     hadLookups: events.some(e => e.eventType === "syntax_lookup"),
-    hadAutocomplete: session.assistLevel === "L1" || events.some(e =>
+    hadAutocomplete: assessmentAssistLevel(session) === "L1" || events.some(e =>
       e.eventType === "assist_change" && e.payloadJson.includes('"L1"')),
     solutionExposed: session.solutionExposed || events.some(e => e.eventType === "solution_reveal"),
   };

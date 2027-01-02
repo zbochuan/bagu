@@ -84,6 +84,7 @@ type Connection = {
    - 在 **Top-K Largest with Python heapq** 中，**关键 API** 列出可用的堆操作。**伪代码** 提示学员在 `k` 非正时返回空列表，用最小堆保留最多 `k` 个值，分别计入重复值，最后按降序返回结果。旧草稿保留原快照，离线时会收到涵盖相同步骤的简短提示。两种提示均计入辅助记录。
 6. **确定性表达结构反馈**：`src/core/assessment/expression.ts`（`analyzeExpressionStructure`、`formatExpressionFeedback`、`mergeExpressionFeedback`）对中英文作答进行结论先行、层次结构与 90s 篇幅冗长度启发式分析；`buildStaticRubricDebrief` 与 `EvaluatorAdapter`（系统提示词、离线回退与 LLM 输出合并）均会将具体表达改进建议写入 `interview_feedback.expression`。
 7. **证据与迁移。** 离线 `computeDeterministicPrefills` 仅在无辅助、有测例和观察记录的 AC 或 WA 时，对尚未评分的 `correctness` 提出建议。解释和复杂度需独立证据。建议 Good 要求所有必评项都通过。`src/application/transfer.ts` 按技能和会话汇总，在首次记录薄弱点后寻找第一次符合条件的独立变式练习。之后的成功不能覆盖首次失败。模型与离线评级在建议回忆成功前都要检查必评项是否完整。练习过程中使用过 L1 即计入辅助，最终评级仍由用户决定。变式在作答前已有揭晓记录时，即使清除了原始内容也不计入迁移。后来的揭晓不影响之前已完成的检验。评估和结算使用重做开始时保存的 `retryAfterReveal` 判断是否借助过原题答案，丢弃原草稿不会改变这项判断。
+   - 清除涉及 L1 的档位变更记录后，`clearedL1` 仍会限制建议评级，并将本次作答排除在独立迁移检验之外。模型请求不会包含已删除的观察记录。
 
 ## 4. 可编译调用示例
 

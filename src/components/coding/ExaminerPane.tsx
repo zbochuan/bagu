@@ -9,6 +9,7 @@ import {
   Send,
 } from "lucide-react";
 import type { FsrsRating, HintTier, WeaknessEnrollment } from "@/core/contracts";
+import { assessmentAssistLevel } from "@/core/assessment";
 import type { SessionDetailData } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
@@ -243,7 +244,7 @@ export function ExaminerPane({
             key={session.id}
             showCompletionCard={visible && reviewing}
             reviewReady={ready}
-            assistLevel={session.assistLevel}
+            assistLevel={assessmentAssistLevel(session)}
             mode={session.mode}
             rubric={snapshot.payload.rubric}
             debrief={data.debrief}

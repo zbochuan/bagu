@@ -1,4 +1,4 @@
-import { inArray, exists, notExists, sql, or, count, gte, lte, and, asc, desc, eq, isNull, lt, max, min, ne } from "drizzle-orm";
+import { inArray, exists, notExists, sql, or, count, gte, lte, and, asc, desc, eq, isNull, lt, max, min, ne, type SQL } from "drizzle-orm";
 import type {
   AssistLevel,
   EndReason,
@@ -31,6 +31,7 @@ function mapSessionRow(row: typeof sessions.$inferSelect): SessionRecord {
     reviewItemId: row.reviewItemId ?? null,
     parentSessionId: row.parentSessionId ?? null,
     retryAfterReveal: row.retryAfterReveal,
+    clearedL1: row.clearedL1,
     mode: row.mode as SessionMode,
     strictness: row.strictness as Strictness,
     assistLevel: row.assistLevel as AssistLevel,
@@ -82,6 +83,9 @@ function mapMessageRow(
   };
 }
 
+const l1Change = and(eq(observations.eventType, "assist_change"), sql`${observations.payloadJson} like '%"L1"%'`);
+const duringSession = or(isNull(sessions.endedAt), lte(observations.createdAt, sessions.endedAt));
+
 export class DrizzleSessionRepository implements SessionRepository {
   constructor(private readonly db: DbExecutor) {}
 
@@ -131,12 +135,12 @@ export class DrizzleSessionRepository implements SessionRepository {
     return and(
       eq(sessions.mode, "practice"), eq(sessions.stage, "COMPLETED"),
       eq(sessions.solutionExposed, false), ne(sessions.assistLevel, "L1"),
+      eq(sessions.clearedL1, false),
       // Clearing the raw evidence does not make a guided attempt independent.
       notExists(this.db.select({ id: observations.id }).from(observations).where(and(
         eq(observations.sessionId, sessions.id),
-        or(isNull(sessions.endedAt), lte(observations.createdAt, sessions.endedAt)),
-        or(inArray(observations.eventType, ["hint_request", "syntax_lookup", "solution_reveal"]),
-          and(eq(observations.eventType, "assist_change"), sql`${observations.payloadJson} like '%"L1"%'`)),
+        duringSession,
+        or(inArray(observations.eventType, ["hint_request", "syntax_lookup", "solution_reveal"]), l1Change),
       ))),
       eq(sessions.retryAfterReveal, false),
     );
@@ -247,6 +251,7 @@ export class DrizzleSessionRepository implements SessionRepository {
       reviewItemId: session.reviewItemId,
       parentSessionId: session.parentSessionId,
       retryAfterReveal: session.retryAfterReveal,
+      clearedL1: session.clearedL1,
       mode: session.mode,
       strictness: session.strictness,
       assistLevel: session.assistLevel,
@@ -272,6 +277,7 @@ export class DrizzleSessionRepository implements SessionRepository {
     session: SessionRecord,
     expectedVersion: number,
   ): Promise<boolean> {
+    // Only redaction can set clearedL1. A previously loaded session must never reset it.
     const result = await this.db
       .update(sessions)
       .set({
@@ -370,31 +376,27 @@ export class DrizzleObservationRepository implements ObservationRepository {
     return rows.map(mapObservationRow);
   }
 
-  async softDeleteBefore(cutoffIso: string): Promise<number> {
-    const nowIso = new Date().toISOString();
-    const rows = await this.db
-      .update(observations)
-      .set({ deletedAt: nowIso, payloadJson: "{}" })
-      .where(
-        and(isNull(observations.deletedAt), lt(observations.createdAt, cutoffIso)),
-      )
-      .returning({ id: observations.id });
-    return rows.length;
+  private redact(scope: SQL): Promise<number> {
+    const target = and(isNull(observations.deletedAt), scope);
+    return this.db.transaction(async tx => {
+      // Once per session, retain only whether any erased change involved L1.
+      const assisted = tx.select({ id: observations.sessionId }).from(observations)
+        .innerJoin(sessions, eq(sessions.id, observations.sessionId))
+        .where(and(target, duringSession, l1Change));
+      await tx.update(sessions).set({ clearedL1: true }).where(inArray(sessions.id, assisted));
+      const rows = await tx.update(observations)
+        .set({ deletedAt: new Date().toISOString(), payloadJson: "{}" })
+        .where(target).returning({ id: observations.id });
+      return rows.length;
+    });
   }
 
-  async softDeleteBySession(sessionId: string): Promise<number> {
-    const nowIso = new Date().toISOString();
-    const rows = await this.db
-      .update(observations)
-      .set({ deletedAt: nowIso, payloadJson: "{}" })
-      .where(
-        and(
-          eq(observations.sessionId, sessionId),
-          isNull(observations.deletedAt),
-        ),
-      )
-      .returning({ id: observations.id });
-    return rows.length;
+  softDeleteBefore(cutoffIso: string): Promise<number> {
+    return this.redact(lt(observations.createdAt, cutoffIso));
+  }
+
+  softDeleteBySession(sessionId: string): Promise<number> {
+    return this.redact(eq(observations.sessionId, sessionId));
   }
 
   async deleteBySession(sessionId: string): Promise<number> {
