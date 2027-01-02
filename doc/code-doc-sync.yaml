@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: d22ffb9796a09c13fe40193b7b04c3b23b56309be995e7c40770565c1a0add02
-    code_aggregate_sha256: c32658e86e9d99e8171941be63df7a5a680ecd5d838a96f673a6745f3d964152
+    doc_aggregate_sha256: e2d77d02e68dd61be1d06447356aec9056cb51ea1a40d9b3baae834e881b9312
+    code_aggregate_sha256: ee72bee150d0605045535fa5eb3d379b6de8d19bc91311404915c76a4d5cfc77
     docs:
-      doc/subsystems/web-arenas.md: 8d8d10a7da94de02229ef250c13993a69c63ee7a705172060c3bce4efa5a1d9d
-      doc/subsystems/web-arenas.zh.md: 79c837023d9e0076e127bb800ba81c5ee98bf4266535a6f5c83425a84e5af81c
+      doc/subsystems/web-arenas.md: 316bd04769ec7b9105b59c6c63e45bca37b54624d82db6e94e63482687c18f70
+      doc/subsystems/web-arenas.zh.md: 06812c4115b50c97a9a6058167a08472b824e4cd784a9fc29f516eeef6bc2d6a
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -261,7 +261,7 @@ subsystems:
       src/components/library/LibraryView.tsx: 17014dbb6dc6fe9ae806e432fbcf68194f7cf23c901b8ebc98d9d392a92e27e8
       src/components/library/usePickerState.ts: e070a35f0a58be7d831fd88e25e494bc7084b52cc5dc1de295d8dc48b07e3af7
       src/components/settings/BackupPanel.tsx: ba25dc78faa2d7e74c653aa8828595c5e552ca9a4bb0528dd5deaa4449499e38
-      src/components/settings/CustomProvidersPanel.tsx: 4e4d5a97eaa3207c2d967e78854587284716456752801b892ee06f176a8bc66e
+      src/components/settings/CustomProvidersPanel.tsx: caa7d1e9fb073aed067adb623bad810c1f210b4c9436fa34c3b11dbcaf784b7a
       src/components/settings/DataMaintenancePanel.tsx: d839a20d472452212598730a471ead91d57dfa866e41ca0b4943651eea4deaf8
       src/components/settings/SettingsView.tsx: a0c313870478c4127e0faa1358187f1581a66198bda2c854a6a4be08e3cf7620
       src/components/settings/SubscriptionConnection.tsx: 8a341a86e05a5f5539346800a98b3c1b49033768c4bbf6f43ba93af38ac8c849

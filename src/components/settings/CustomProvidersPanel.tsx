@@ -60,6 +60,7 @@ export function CustomProvidersPanel({
   onClearStoredKey: (id: string) => void;
   onTest: (provider: ProviderConfig) => void;
 }) {
+  const panelId = React.useId();
   const customProviders = providers.filter((p) => !isSubscription(p.kind));
 
   return (
@@ -94,7 +95,8 @@ export function CustomProvidersPanel({
         </p>
       ) : (
         <div className="space-y-3">
-          {customProviders.map((p) => {
+          {customProviders.map((p, index) => {
+            const fieldPrefix = `${panelId}-provider-${index}`;
             const auth = providerAuth[p.providerId];
             const isCleared = Boolean(clearedKeys[p.providerId]);
             const draftKey = apiKeyDrafts[p.providerId] ?? "";
@@ -106,6 +108,8 @@ export function CustomProvidersPanel({
             return (
               <div
                 key={p.providerId}
+                role="group"
+                aria-label={p.displayName}
                 className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,10 +150,11 @@ export function CustomProvidersPanel({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-mono text-xs text-fg-muted mb-1">
+                    <label htmlFor={`${fieldPrefix}-url`} className="block font-mono text-xs text-fg-muted mb-1">
                       Base URL
                     </label>
                     <input
+                      id={`${fieldPrefix}-url`}
                       type="text"
                       value={p.baseUrl}
                       onChange={(e) => onUpdate(p.providerId, { baseUrl: e.target.value })}
@@ -157,10 +162,11 @@ export function CustomProvidersPanel({
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-xs text-fg-muted mb-1">
+                    <label htmlFor={`${fieldPrefix}-model`} className="block font-mono text-xs text-fg-muted mb-1">
                       Model ID
                     </label>
                     <input
+                      id={`${fieldPrefix}-model`}
                       type="text"
                       value={p.model}
                       onChange={(e) => onUpdate(p.providerId, { model: e.target.value })}
@@ -171,7 +177,7 @@ export function CustomProvidersPanel({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-1 font-mono text-xs text-fg-muted">
+                    <label htmlFor={`${fieldPrefix}-key`} className="inline-flex items-center gap-1 font-mono text-xs text-fg-muted">
                       <KeyRound className="h-3 w-3" />
                       API Key {local ? "(optional for local Ollama)" : "(stored locally, never exported)"}
                     </label>
@@ -193,6 +199,7 @@ export function CustomProvidersPanel({
                     ) : null}
                   </div>
                   <input
+                    id={`${fieldPrefix}-key`}
                     type="password"
                     autoComplete="off"
                     value={draftKey}
