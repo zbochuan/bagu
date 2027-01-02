@@ -1,4 +1,4 @@
-import { inArray, exists, notExists, sql, or, count, gte, lte, and, asc, desc, eq, isNull, lt, ne } from "drizzle-orm";
+import { inArray, exists, notExists, sql, or, count, gte, lte, and, asc, desc, eq, isNull, lt, max, min, ne } from "drizzle-orm";
 import type {
   AssistLevel,
   EndReason,
@@ -17,9 +17,10 @@ import type {
   MessageRepository,
   ObservationRepository,
   SessionRepository,
+  StudyEntry,
   TransferEvidence,
 } from "@/core/ports";
-import { assessments, cards, examinerMessages, observations, reviewItems, sessions } from "../schema";
+import { assessments, cards, cardSnapshots, examinerMessages, observations, reviewItems, sessions } from "../schema";
 import type { DbExecutor } from "./utils";
 
 function mapSessionRow(row: typeof sessions.$inferSelect): SessionRecord {
@@ -92,16 +93,31 @@ export class DrizzleSessionRepository implements SessionRepository {
     return rows[0] ? mapSessionRow(rows[0]) : null;
   }
 
-  async activitySince(sinceIso: string) {
-    const rows = await this.db.select({ endedAt: sessions.endedAt, elapsedSeconds: sessions.elapsedSeconds })
-      .from(sessions).where(and(eq(sessions.stage, "COMPLETED"), gte(sessions.endedAt, sinceIso)));
-    return rows.flatMap(row => row.endedAt ? [{ ...row, endedAt: row.endedAt }] : []);
+  async studyActivity(fromIso: string, toIso: string): Promise<StudyEntry[]> {
+    return this.db.select({
+      sessionId: sessions.id,
+      cardId: sessions.cardId,
+      cardTitle: sql<string>`coalesce(json_extract(${cardSnapshots.payloadJson}, '$.title'), ${cards.title})`,
+      cardType: sql<StudyEntry["cardType"]>`coalesce(json_extract(${cardSnapshots.payloadJson}, '$.type'), ${cards.type})`,
+      endedAt: sql<string>`${sessions.endedAt}`,
+      elapsedSeconds: sessions.elapsedSeconds,
+      mode: sql<SessionMode>`${sessions.mode}`,
+      independentPass: sql`case when ${this.independentPass()} then 1 else 0 end`.mapWith(Boolean),
+      solutionExposed: sessions.solutionExposed,
+    }).from(sessions)
+      .innerJoin(cards, eq(cards.id, sessions.cardId))
+      .leftJoin(cardSnapshots, eq(cardSnapshots.digest, sessions.snapshotDigest))
+      .where(and(eq(sessions.stage, "COMPLETED"), gte(sessions.endedAt, fromIso), lt(sessions.endedAt, toIso)))
+      .orderBy(desc(sessions.endedAt), desc(sessions.id));
   }
 
-  async countCompleted(): Promise<number> {
-    const [row] = await this.db.select({ total: count() }).from(sessions)
-      .where(eq(sessions.stage, "COMPLETED"));
-    return row?.total ?? 0;
+  async completionStats() {
+    const [stats] = await this.db.select({
+      totalCompletedSessions: count(),
+      firstActivityAt: min(sessions.endedAt),
+      lastActivityAt: max(sessions.endedAt),
+    }).from(sessions).where(eq(sessions.stage, "COMPLETED"));
+    return stats!;
   }
 
   async countCompletedSince(sinceIso: string): Promise<number> {
@@ -150,29 +166,34 @@ export class DrizzleSessionRepository implements SessionRepository {
     return rows.map(row => ({ ...row, verdict: row.verdict as TransferEvidence["verdict"] }));
   }
 
+  private independentPass() {
+    return and(
+      this.unassistedPractice(), eq(sessions.endReason, "ac"),
+      or(isNull(sessions.userFinalRating), ne(sessions.userFinalRating, "again")),
+      notExists(this.db.select({ id: reviewItems.id }).from(reviewItems).where(and(
+        eq(reviewItems.id, sessions.reviewItemId), eq(reviewItems.targetType, "skill_task"),
+      ))),
+      exists(this.db.select({ id: observations.id }).from(observations).where(and(
+        eq(observations.sessionId, sessions.id), eq(observations.eventType, "code_run"),
+        isNull(observations.deletedAt),
+        sql`case when json_valid(${observations.payloadJson}) then
+          json_extract(${observations.payloadJson}, '$.verdict') = 'AC' and
+          json_extract(${observations.payloadJson}, '$.totalCount') > 0 end`,
+      ))),
+    );
+  }
+
   async passedCardIds(): Promise<string[]> {
     const rows = await this.db.selectDistinct({ cardId: sessions.cardId }).from(sessions)
-      .where(and(
-        this.unassistedPractice(), eq(sessions.endReason, "ac"),
-        or(isNull(sessions.userFinalRating), ne(sessions.userFinalRating, "again")),
-        notExists(this.db.select({ id: reviewItems.id }).from(reviewItems).where(and(
-          eq(reviewItems.id, sessions.reviewItemId), eq(reviewItems.targetType, "skill_task"),
-        ))),
-        exists(this.db.select({ id: observations.id }).from(observations).where(and(
-          eq(observations.sessionId, sessions.id), eq(observations.eventType, "code_run"),
-          isNull(observations.deletedAt),
-          sql`case when json_valid(${observations.payloadJson}) then
-            json_extract(${observations.payloadJson}, '$.verdict') = 'AC' and
-            json_extract(${observations.payloadJson}, '$.totalCount') > 0 end`,
-        ))),
-      ));
+      .where(this.independentPass());
     return rows.map(row => row.cardId);
   }
 
-  async completedPracticeCardIds(): Promise<string[]> {
-    const rows = await this.db.selectDistinct({ cardId: sessions.cardId }).from(sessions)
-      .where(and(eq(sessions.mode, "practice"), eq(sessions.stage, "COMPLETED")));
-    return rows.map(row => row.cardId);
+  async studiedCards() {
+    return this.db.select({
+      cardId: sessions.cardId,
+      practiced: sql`max(${sessions.mode} = 'practice')`.mapWith(Boolean),
+    }).from(sessions).where(eq(sessions.stage, "COMPLETED")).groupBy(sessions.cardId);
   }
 
   async findActive(): Promise<SessionRecord | null> {

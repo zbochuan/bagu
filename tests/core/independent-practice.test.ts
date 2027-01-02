@@ -93,6 +93,8 @@ describe("Independent practice evidence", () => {
         await repos.observations.softDeleteBySession(sessionId);
       }
       expect(await app.passedCardIds()).toEqual(kind === "clean" ? [session.cardId] : []);
+      const { activity } = await app.getCommandCenter();
+      expect(activity).toMatchObject([{ sessionId, independentPass: kind === "clean" }]);
     },
   );
 

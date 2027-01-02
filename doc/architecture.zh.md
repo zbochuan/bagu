@@ -50,6 +50,7 @@
 | `/api/evidence/delete` | `POST` | 软删除原始会话观测与对话记录，同时保留 FSRS 复习排期 |
 | `/api/export` | `GET` | 导出并下载完整的 `bagu-workspace` v1 JSON 备份文件 |
 | `/api/history` | `GET` | 读取历史训练会话、评估明细、FSRS 日志与迁移率统计 |
+| `/api/history/activity` | `GET` | 按时间范围读取已完成的课程与练习，单次最多 186 天 |
 | `/api/import` | `POST` | 预览或原子恢复经结构校验的 `bagu-workspace` JSON 备份 |
 | `/api/sessions` | `POST` | 基于题卡当前快照创建新的练习模式或学习模式会话 |
 | `/api/sessions/[id]` | `GET` | 加载完整会话状态、题卡快照、对话、观测事件与 FSRS 间隔预览 |

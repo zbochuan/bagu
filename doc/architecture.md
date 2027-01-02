@@ -50,6 +50,7 @@ Every Route Handler under `src/app/api/` and its exported HTTP methods must matc
 | `/api/evidence/delete` | `POST` | Soft-delete raw session observations and messages while keeping FSRS schedules |
 | `/api/export` | `GET` | Download a complete `bagu-workspace` v1 JSON backup |
 | `/api/history` | `GET` | Fetch past sessions, assessments, FSRS logs, and transfer metrics |
+| `/api/history/activity` | `GET` | List completed lessons and exercises for a date range of up to 186 days |
 | `/api/import` | `POST` | Preview or atomically restore a validated `bagu-workspace` JSON backup |
 | `/api/sessions` | `POST` | Start a new practice or learning session pinned to the active card snapshot |
 | `/api/sessions/[id]` | `GET` | Load full session state, snapshot, messages, observations, and FSRS preview |

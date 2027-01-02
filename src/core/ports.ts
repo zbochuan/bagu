@@ -23,6 +23,7 @@ import type {
   ReviewItemStatus,
   RunnerRequest,
   RunnerResult,
+  SessionMode,
   SessionRecord,
   SkillRecord,
   SyncMetaRecord,
@@ -146,14 +147,30 @@ export type TransferEvidence = Pick<AssessmentRecord,
   "cardId" | "skillId" | "sessionId" | "required" | "verdict" | "evidenceInvalidated"
 > & { startedAt: string; taskKey: string };
 
+export type StudyEntry = {
+  sessionId: string;
+  cardId: string;
+  cardTitle: string;
+  cardType: CardType;
+  endedAt: string;
+  elapsedSeconds: number;
+  mode: SessionMode;
+  independentPass: boolean;
+  solutionExposed: boolean;
+};
+
 export interface SessionRepository {
   listUnassistedTransferEvidence(skillIds: string[]): Promise<TransferEvidence[]>;
   firstSolutionReveals(): Promise<Array<{ taskKey: string; revealedAt: string }>>;
-  activitySince(sinceIso: string): Promise<Array<{ endedAt: string; elapsedSeconds: number }>>;
-  countCompleted(): Promise<number>;
+  studyActivity(fromIso: string, toIso: string): Promise<StudyEntry[]>;
+  completionStats(): Promise<{
+    totalCompletedSessions: number;
+    firstActivityAt: string | null;
+    lastActivityAt: string | null;
+  }>;
   countCompletedSince(sinceIso: string): Promise<number>;
   passedCardIds(): Promise<string[]>;
-  completedPracticeCardIds(): Promise<string[]>;
+  studiedCards(): Promise<Array<{ cardId: string; practiced: boolean }>>;
   listIdsUpdatedThrough(cutoffIso: string): Promise<string[]>;
   findById(sessionId: string): Promise<SessionRecord | null>;
   findActive(): Promise<SessionRecord | null>;

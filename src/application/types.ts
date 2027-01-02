@@ -30,6 +30,7 @@ import type {
 } from "@/core/contracts";
 import type { TransferMetric } from "@/core/assessment";
 import type { CramSheetData } from "@/core/cram";
+import type { StudyEntry } from "@/core/ports";
 import type { DailyPlanResult, DueQueueEntry } from "@/core/scheduling";
 
 export interface StartSessionInput {
@@ -266,8 +267,10 @@ export interface CommandCenterOptions {
 }
 
 export interface CommandCenterData {
-  activity: Array<{ endedAt: string; elapsedSeconds: number }>;
-  tracks: Array<{ tab: string; label: string; passed: number; total: number }>;
+  activity: StudyEntry[];
+  firstActivityAt: string | null;
+  lastActivityAt: string | null;
+  tracks: Array<{ tab: string; label: string; studied: number; passed: number; total: number }>;
   activeSession: {
     session: SessionRecord;
     card: CardRecord | null;
@@ -389,6 +392,7 @@ export interface BaguApplication {
   }): Promise<CardRecord[]>;
   getCardDetail(cardId: string): Promise<CardDetailData>;
   getHistory(options?: { limit?: number }): Promise<HistoryData>;
+  getStudyActivity(fromIso: string, toIso: string): Promise<StudyEntry[]>;
   getSettings(): Promise<AppSettingsRecord>;
 }
 

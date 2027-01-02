@@ -6,8 +6,8 @@ pair:
   en: "doc/architecture.md"
   zh: "doc/architecture.zh.md"
 document:
-  en_sha256: "3b49d5fc9670db5de318bc45b8f57d907ff3c5fe03b7d882b59260cb5971b52a"
-  zh_sha256: "020495de84da105ab23036341cc098ebea6f90154a71fc8010b75915999b2a23"
+  en_sha256: "613904fc2f3d0abb6f7c630971767c905bebec5ee5504d5217b9e230ed79efeb"
+  zh_sha256: "99b181c90548e3dfa76f23503da21713a792d9b48034e2dc28f74e68684e7e0b"
 sections:
   - index: 0
     level: 1
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. BFF HTTP API Catalog"
     zh_heading: "3. BFF HTTP 接口目录"
-    en_sha256: "13fe4523c12e632936084e2496223dcfbe1c77c6d260df549ee38c3c4026d872"
-    zh_sha256: "0074b3aaab785f7654d33e0d109622ba451df5dee7c635332d9840f722bc098d"
+    en_sha256: "5f761b7d75fd0c4250ffb08a4d64f6c5c2272966075aed3195aa908f60ff0ec1"
+    zh_sha256: "0f45cd6c2bea02048a144622cca9d599dc22275f27153bcaf8a84ee7394bcbbb"
   - index: 4
     level: 2
     en_heading: "4. SQLite Persistence Schema Catalog"

@@ -26,6 +26,7 @@ import {
 import type { DailyPlanTask } from "@/core/scheduling";
 import type { CardRecord, SessionMode } from "@/core/contracts";
 import { DailyPlanCard } from "./DailyPlanCard";
+import { StudyActivity } from "./StudyActivity";
 import { PracticeHistory } from "./PracticeHistory";
 
 function getPlan(minutes: number, ids: string[], signal?: AbortSignal, queue?: ActivePlanQueueState | null) {
@@ -346,65 +347,8 @@ export function CommandCenterView() {
             </details>
           )}
         </div>
-        <Progress data={data} />
+        <StudyActivity data={data} />
       </div>
     </div>
-  );
-}
-
-function Progress({ data }: { data: CommandCenterData }) {
-  const zh = useLocale().locale === "zh";
-  const now = new Date();
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(now);
-    day.setDate(now.getDate() - 6 + i);
-    const sessions = data.activity.filter((a) => new Date(a.endedAt).toDateString() === day.toDateString());
-    return { day, count: sessions.length, seconds: sessions.reduce((sum, s) => sum + s.elapsedSeconds, 0) };
-  });
-  const count = days.reduce((sum, d) => sum + d.count, 0);
-  const max = Math.max(1, ...days.map((d) => d.seconds));
-  const summary = (sessions: number, seconds: number) => {
-    const time = seconds > 0 && seconds < 60 ? "<1" : Math.round(seconds / 60);
-    return zh ? `${sessions} 次练习 · ${time} 分钟` :
-      `${sessions} ${sessions === 1 ? "session" : "sessions"} · ${time} min`;
-  };
-  return (
-    <aside className="progress-panel">
-      <h2>{zh ? "近七天" : "Last 7 days"}</h2>
-      <p className="mt-2">
-        {summary(count, days.reduce((sum, d) => sum + d.seconds, 0))}
-      </p>
-      <div className="week">
-        {days.map(({ day, count, seconds }) => (
-          <div
-            key={day.toDateString()}
-            title={
-              day.toLocaleDateString(zh ? "zh-CN" : "en-US") + " · " + summary(count, seconds)
-            }
-          >
-            <div>
-              <i style={{ height: count ? Math.max(6, (seconds / max) * 100) + "%" : 0 }} />
-            </div>
-            {day.toLocaleDateString(zh ? "zh-CN" : "en-US", { weekday: "narrow" })}
-          </div>
-        ))}
-      </div>
-      <h2>{zh ? "独立通过" : "Independent passes"}</h2>
-      {data.tracks.map((track) => (
-        <Link key={track.tab} href={"/library?tab=" + track.tab}>
-          <span className="flex justify-between gap-2">
-            <strong>{track.label}</strong>
-            {track.passed}/{track.total}
-          </span>
-          <progress value={track.passed} max={track.total || 1} aria-label={track.label + " passed"} />
-        </Link>
-      ))}
-      <Link href="/review#due">
-        {data.stats.dueCount} {zh ? "项待复习" : data.stats.dueCount === 1 ? "review due" : "reviews due"}
-      </Link>
-      <Link href="/review#weaknesses">
-        {data.stats.activeWeaknesses} {zh ? "项薄弱点" : data.stats.activeWeaknesses === 1 ? "weak spot" : "weak spots"}
-      </Link>
-    </aside>
   );
 }
