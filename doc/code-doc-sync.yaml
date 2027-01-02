@@ -180,14 +180,14 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: c9b093e02780c349d26e70f3accd418f0db72f9c43afc9497fb415aa212e6f7d
-    code_aggregate_sha256: 144af0fbc744647938b492318956511b3ed64584699f99c56e8501777e031d23
+    doc_aggregate_sha256: 4e774c94e4902c4b52ca515a01749ece5fcd3e611458e56212fd0c4f36c1d44d
+    code_aggregate_sha256: ffb247bf0658126f754ba06e09119b4a496874dee30014ee4ae39dafc391f11a
     docs:
-      doc/subsystems/web-arenas.md: af58852154da2f985350ecbbbc62e033bcb0e97670986b6deb553db82207ae89
-      doc/subsystems/web-arenas.zh.md: 913e419fcff15285e87b9b1d36f46647077473ffe2c069825606b82ab764a1a3
+      doc/subsystems/web-arenas.md: f135fb96313743a91aedf2c504c930b48fe3e0c4657fde9018b7d156e248cbd2
+      doc/subsystems/web-arenas.zh.md: a15b12227dd2afc697e5de577447b9aa3ab87a4cc28ee4705b898e87f024fe82
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
-      src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
+      src/app/activity.css: 57d926c35ad78ef3a3b4bfeba711fb6ec515f252be523d02c3332cd5812ea8b3
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
       src/app/bagu/page.tsx: 44f3cf523a9cd9d22fce32f4e77141b3d2d8e9a4d5849890b0aae140959f127a
       src/app/coding/[sessionId]/page.tsx: db2e0efb3895e077484cd1a70d3988c104e0c9c9410d8608ff4746f79720787a
@@ -245,7 +245,7 @@ subsystems:
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d
       src/components/command-center/StudyActivity.tsx: d26b3c90358a1fc577c170fe77eefd211f0bfa9cb393a031e1e42af722913073
       src/components/command-center/StudyLog.tsx: 48c299f1857d8bad159d77013eae304ce652b3cfa75646d347bf9dfd7753e915
-      src/components/command-center/StudyMap.tsx: 761d3010e6b579500a14a41c3c611c3318945c7eaa2c8fbc450ce1e28ecf57a4
+      src/components/command-center/StudyMap.tsx: 00bb71d0c79fb10517aa83a9173d19bbd4bf921da678aa5f0da3250232e3b7eb
       src/components/command-center/activity-calendar.ts: 3f54c7447445b8e64dd1d81ac06e6d4e48ed6ca3e41ca933e1a002a2c3142cb6
       src/components/editor/CodeEditor.tsx: 26a0328626d6a36ea947daf04215956cbdf70688386a76c4da1a512947c3b009
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
