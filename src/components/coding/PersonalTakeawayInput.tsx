@@ -1,7 +1,7 @@
 "use client";
 // @see doc/subsystems/web-arenas.md
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import { Loader2, Pin } from "lucide-react";
 import type { PersonalTakeawayRecord } from "@/core/contracts";
 import { apiDelete, apiPost } from "@/components/lib/api-client";
@@ -26,6 +26,7 @@ export function PersonalTakeawayInput({
   onChanged,
 }: PersonalTakeawayInputProps) {
   const zh = useLocale().locale === "zh";
+  const noteId = useId();
   const uniqueSkills = useMemo(() => {
     const set = new Set<string>(skillIds);
     if (preferredSkillId) set.add(preferredSkillId);
@@ -77,26 +78,22 @@ export function PersonalTakeawayInput({
 
   return (
     <div className="@container rounded-lg border border-border-subtle bg-canvas/60 p-3 space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Pin className="h-3.5 w-3.5 text-accent-cyan" />
-          <h4 className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-            {zh ? "个人笔记（可选）" : "Personal Takeaway (Optional)"}
-          </h4>
-        </div>
-        <span className="font-mono text-xs text-fg-muted">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <label htmlFor={noteId} className="flex items-center gap-1.5 text-fg-secondary">
+          <Pin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent-cyan" />
+          {zh ? "个人笔记（可选）" : "Takeaway (optional)"}
+        </label>
+        <span id={noteId + "-count"} className="shrink-0 whitespace-nowrap font-mono text-fg-muted">
           {note.length}/280
         </span>
       </div>
 
-      <p className="text-xs text-fg-secondary">
-        {zh ? "写下下次要提醒自己的一件事。" : "What would you remind yourself next time?"}
-      </p>
-
       <div className="flex flex-wrap gap-2">
         <input
+          id={noteId}
           type="text"
           aria-label={zh ? "个人笔记" : "Personal takeaway"}
+          aria-describedby={noteId + "-count"}
           disabled={saving}
           maxLength={280}
           value={note}
