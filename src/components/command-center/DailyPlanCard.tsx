@@ -140,6 +140,17 @@ export function DailyPlanCard({
               : null}
           </p>
         </>
+      ) : completedCount > 0 ? (
+        <div className="my-4 space-y-3">
+          <p className="text-fg-secondary">
+            {zh ? `已完成 ${completedCount} 题 · 预计 ${completedMinutes} / ${budgetMinutes} 分钟` :
+              `${completedCount} done · estimated ${completedMinutes} / ${budgetMinutes} min`}
+          </p>
+          <p>{zh ? "当前计划暂无待做题目。" : "No exercises are scheduled for the rest of this plan."}</p>
+          <button className="action" disabled={busy} onClick={() => onBudget(budgetMinutes)}>
+            {zh ? "再练一组" : "Build another plan"}
+          </button>
+        </div>
       ) : (
         <p className="my-6 text-fg-secondary">
           {zh ? "暂无计划任务。" : "No exercises scheduled. "}

@@ -5,8 +5,10 @@ import { TsFsrsAdapter } from "@/infrastructure/fsrs";
 import {
   consumePlanStepForSession,
   clearPlan,
+  fitResumedPlan,
   markPlanStepLaunched,
   readActivePlanState,
+  resumePlanStepIds,
   readDeferred, saveDeferred,
   saveActivePlanSession,
   savePlanBudget,
@@ -326,6 +328,52 @@ describe("daily-plan-queue session binding", () => {
   const taskWhole = { id: "ri_whole_a", card: cardA, reviewItemId: "ri_whole_a", reason: "due" as const, estimatedMinutes: 10 };
   const taskSkill = { id: "ri_skill_a", card: cardA, reviewItemId: "ri_skill_a", reason: "due" as const, estimatedMinutes: 3 };
   const taskB = { id: "card.b", card: makeCard("card.b", "bagu", 8), reason: "new" as const, estimatedMinutes: 8 };
+
+  for (const started of [false, true]) {
+    it(`keeps progress when deferring the last ${started ? "started" : "unstarted"} task`, () => {
+      const storage = createMemoryStorage();
+      savePlanBudget(15, storage);
+      saveActivePlanSession([taskWhole, taskSkill], taskWhole.id, "first", storage);
+      consumePlanStepForSession("first", storage);
+      if (started) markPlanStepLaunched(taskSkill.id, "second", storage);
+      saveDeferred([taskSkill.id], new Date(), storage);
+      updateRemainingPlan([], storage);
+      const completed = [{ id: taskWhole.id, estimatedMinutes: 10 }];
+      expect(readActivePlanState(storage)).toMatchObject({
+        completed, budgetMinutes: 15, steps: [], activeStepId: null, activeSessionId: null,
+      });
+      expect(readActivePlanState(storage)?.completedDay).toBeUndefined();
+      expect(consumePlanStepForSession("second", storage).isPlanSession).toBe(false);
+      expect(consumePlanStepForSession("first", storage).isPlanSession).toBe(false);
+      saveDeferred([], new Date(), storage);
+      updateRemainingPlan([taskSkill], storage);
+      expect(readActivePlanState(storage)).toMatchObject({ completed, steps: [{ id: taskSkill.id }] });
+      saveActivePlanSession([taskSkill], taskSkill.id, "second", storage);
+      consumePlanStepForSession("second", storage);
+      expect(readActivePlanState(storage)).toMatchObject({
+        completed: [...completed, { id: taskSkill.id, estimatedMinutes: 3 }],
+        completedDay: new Date().toDateString(), steps: [],
+      });
+    });
+  }
+
+  it("uses remaining time when undoing multiple deferrals after a swap", () => {
+    const storage = createMemoryStorage();
+    const other = { ...taskB, id: "other", estimatedMinutes: 5 };
+    saveActivePlanSession([taskWhole, taskB, taskSkill, other], taskWhole.id, "one", storage);
+    consumePlanStepForSession("one", storage);
+    saveDeferred([taskSkill.id, other.id, "unrelated"], new Date(), storage);
+    updateRemainingPlan([taskB], storage);
+    const swapped = { ...taskB, id: "swapped", estimatedMinutes: 17 };
+    updateRemainingPlan([swapped], storage);
+    const queue = readActivePlanState(storage)!;
+    expect(resumePlanStepIds(queue)).toEqual([swapped.id, taskSkill.id, other.id]);
+    const restored = fitResumedPlan({
+      budgetMinutes: 30, totalEstimatedMinutes: 25, tasks: [swapped, taskSkill, other], remainingCandidatesCount: 0,
+    }, queue);
+    expect(restored.tasks.map(task => task.id)).toEqual([swapped.id, taskSkill.id]);
+    expect(restored.totalEstimatedMinutes).toBe(20);
+  });
 
   it("tracks only plan work through a return to Today, a swap, and a new budget", () => {
     const storage = createMemoryStorage();

@@ -1,5 +1,5 @@
 import type { CardType } from "@/core/contracts";
-import { DEFAULT_DAILY_PLAN_MINUTES, type DailyPlanTask } from "@/core/scheduling";
+import { DEFAULT_DAILY_PLAN_MINUTES, type DailyPlanResult, type DailyPlanTask } from "@/core/scheduling";
 
 const BUDGET_KEY = "bagu.daily_plan.budget_minutes.v1";
 const QUEUE_KEY = "bagu.daily_plan.active_queue.v2";
@@ -25,6 +25,8 @@ export interface ActivePlanQueueState {
   budgetMinutes: number;
   completed: Pick<QueuedPlanStep, "id" | "estimatedMinutes">[];
   steps: QueuedPlanStep[];
+  /** Plan-specific IDs to revalidate on undo, never launch targets while deferred. */
+  heldStepIds?: string[];
   activeStepId: string | null;
   activeSessionId: string | null;
   lastConsumedSessionId: string | null;
@@ -80,23 +82,27 @@ export function readActivePlanState(storage?: StorageLike, date = new Date()): A
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<ActivePlanQueueState> | null;
     if (!parsed || !Array.isArray(parsed.steps) || parsed.steps.length > 80 || !parsed.steps.every(validStep)) return null;
-    if (new Set(parsed.steps.map(step => step.id)).size !== parsed.steps.length) return null;
+    const held = parsed.heldStepIds ?? [];
+    if (!Array.isArray(held) || !held.every(id => typeof id === "string" && id.length > 0)) return null;
+    const ids = [...parsed.steps.map(step => step.id), ...held];
+    if (ids.length > 80 || new Set(ids).size !== ids.length) return null;
     const day = date.toDateString();
     const budgetMinutes = readSavedPlanBudget(storage);
     // Legacy entries only dated the completed state. Don't resume undated work on a later day.
     if ((parsed.day ?? parsed.completedDay) !== day) return null;
     if (parsed.budgetMinutes !== undefined && parsed.budgetMinutes !== budgetMinutes) return null;
-    if (!parsed.steps.length && parsed.completedDay !== day) return null;
     const completed = parsed.completed ?? [];
     if (!Array.isArray(completed) || !completed.every(step =>
       typeof step?.id === "string" && Number.isFinite(step.estimatedMinutes) && step.estimatedMinutes > 0
     )) return null;
+    if (!parsed.steps.length && parsed.completedDay !== day && !(completed.length && held.length)) return null;
     return {
       day,
       budgetMinutes,
       completed,
       completedDay: parsed.completedDay,
       steps: parsed.steps,
+      heldStepIds: held.length ? held : undefined,
       activeStepId: typeof parsed.activeStepId === "string" ? parsed.activeStepId : null,
       activeSessionId: typeof parsed.activeSessionId === "string" ? parsed.activeSessionId : null,
       lastConsumedSessionId:
@@ -111,7 +117,7 @@ function writeActivePlanState(state: ActivePlanQueueState | null, storage?: Stor
   const s = getStorage(storage);
   if (!s) return;
   try {
-    if (!state || (state.steps.length === 0 && !state.lastConsumedSessionId)) {
+    if (!state || (!state.steps.length && !state.completedDay && !state.heldStepIds?.length)) {
       s.removeItem(QUEUE_KEY);
     } else {
       s.setItem(QUEUE_KEY, JSON.stringify(state));
@@ -137,15 +143,41 @@ function queuedSteps(tasks: readonly DailyPlanTask[]): QueuedPlanStep[] {
   }));
 }
 
+export function resumePlanStepIds(state: ActivePlanQueueState) {
+  return [...state.steps.map(step => step.id), ...(state.heldStepIds ?? [])];
+}
+
+/** Swaps may have spent time freed by a deferral. Keep the current rows ahead of restored ones. */
+export function fitResumedPlan(plan: DailyPlanResult, state: ActivePlanQueueState): DailyPlanResult {
+  if (!state.heldStepIds?.length) return plan;
+  const held = new Set(state.heldStepIds);
+  const completedMinutes = state.completed.reduce((sum, step) => sum + step.estimatedMinutes, 0);
+  let totalEstimatedMinutes = plan.tasks.reduce((sum, task) => sum + (held.has(task.id) ? 0 : task.estimatedMinutes), 0);
+  const tasks = plan.tasks.filter(task => {
+    if (!held.has(task.id)) return true;
+    if (completedMinutes + totalEstimatedMinutes + task.estimatedMinutes > state.budgetMinutes) return false;
+    totalEstimatedMinutes += task.estimatedMinutes;
+    return true;
+  });
+  const skipped = plan.tasks.length - tasks.length;
+  return { ...plan, tasks, totalEstimatedMinutes, remainingCandidatesCount: plan.remainingCandidatesCount + skipped };
+}
+
 /** Synchronize changes to a launched queue without counting swapped or unavailable tasks as completed. */
 export function updateRemainingPlan(tasks: readonly DailyPlanTask[], storage?: StorageLike) {
   const state = readActivePlanState(storage);
-  if (!state?.steps.length) return;
+  if (!state || state.completedDay) return;
   const steps = queuedSteps(tasks);
+  const deferred = readDeferred(new Date(), storage);
+  // Keep an empty partial plan resumable even if its last exercise is no longer eligible.
+  const held = resumePlanStepIds(state).filter(id =>
+    !steps.some(step => step.id === id) && (!steps.length || deferred.includes(id)));
   const keepActive = steps.some(step => step.id === state.activeStepId);
-  writeActivePlanState(steps.length ? {
+  writeActivePlanState(steps.length || state.completed.length ? {
     ...state,
     steps,
+    heldStepIds: held.length ? held : undefined,
+    lastConsumedSessionId: steps.length ? state.lastConsumedSessionId : null,
     activeStepId: keepActive ? state.activeStepId : null,
     activeSessionId: keepActive ? state.activeSessionId : null,
   } : null, storage);
@@ -164,6 +196,7 @@ export function saveActivePlanSession(
       day: new Date().toDateString(),
       budgetMinutes: readSavedPlanBudget(storage),
       completed: previous?.steps.length ? previous.completed : [],
+      heldStepIds: previous?.heldStepIds,
       steps: queuedSteps(tasks),
       activeStepId: launchedStepId,
       activeSessionId: sessionId,
@@ -231,6 +264,7 @@ export function consumePlanStepForSession(
       ...state,
       completed: [...state.completed, { id: current.id, estimatedMinutes: current.estimatedMinutes }],
       completedDay: remaining.length ? undefined : new Date().toDateString(),
+      heldStepIds: remaining.length ? state.heldStepIds : undefined,
       steps: remaining,
       activeStepId: null,
       activeSessionId: null,
