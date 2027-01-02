@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 0784b7bb89238d8ea21f008e5742e31b734f6d5f20d17005dafeab8c4d5af92e
-    code_aggregate_sha256: b2fae8220a22c2911e0da62ea1cc520e33f301b30535984ffd27bf50ee18aebb
+    doc_aggregate_sha256: b9c1d16365c4d00e1943acd919d6f11ee8c0763fe2e2b36846f3ca8746e918eb
+    code_aggregate_sha256: af383d7f36848be73f926c4f1f7682b1881397dd439ce97b8cd99caee663a389
     docs:
-      doc/subsystems/web-arenas.md: 28034d68f72a7ec42eab6494f435e69468aff179d50a0326bff23579a344bb58
-      doc/subsystems/web-arenas.zh.md: a4de8f6d9dd05ed0c45622b688e78623fd3b46a32de15ef07e1f4bc5959496ed
+      doc/subsystems/web-arenas.md: 213993bbd7465495b2ca38d3df6140880c357a822fc77b619de08b6156c9c29a
+      doc/subsystems/web-arenas.zh.md: 0a19dcc27514beea1c7f7559babdc38b1ae7e3d958eae026129c6fa598f61ccc
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -269,7 +269,7 @@ subsystems:
       src/components/lib/weakness-helpers.ts: 8402f44e54ee20240322edcb2cd799494de031f46230ad1b24153686fbd9c429
       src/components/library/LibraryView.tsx: 1318930feda97ff18a4c75a7380bf7b3bb543655015e3fcab74bed4de716d307
       src/components/library/usePickerState.ts: 482b1fc5788625082ccf391d13048bccc63e5beb06d0baf86eff01589d21137c
-      src/components/settings/BackupPanel.tsx: 4e0ddf2b346fb59d881c9b78c2e8cebe04597f4dd935dee9a0edda3d2883b39d
+      src/components/settings/BackupPanel.tsx: 435280567c06263f813a9fc4245067a6972bd5a0a1d3dfdad7c3ac0dcbf38765
       src/components/settings/CustomProvidersPanel.tsx: e5c023472251d06bd64bdb3dfb0efaf717d8be8f8eb8198acc230905dbc9bda8
       src/components/settings/DataMaintenancePanel.tsx: 571cefa9d0ae5b9e42cdfc3ca3eb2cb1e28a0cf605587c5ff9c0524a3e584ee5
       src/components/settings/SettingsView.tsx: 92f15ac11e339fb4d4e846a7a46fc71828eb63ae169df1fea6d3342f691c61d2

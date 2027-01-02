@@ -27,10 +27,13 @@ export interface RestoreResult {
   takeaways?: number;
 }
 
+function count(n: number, noun: string) {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
 export function RestoreNotice({ result }: { result: RestoreResult }) {
   const { locale } = useLocale();
   const { sessions, reviews, takeaways = 0 } = result;
-  const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
   return (
     <p role="status" className="text-sm text-pass">
       {locale === "zh"
@@ -117,7 +120,14 @@ export function BackupPanel({ disabled, onPreview, onRestoringChange, onRestore 
       </p>
       {backup && (
         <div className="space-y-3 rounded-lg border border-warn/40 p-4 text-xs">
-          <p>{new Date(backup.exportedAt).toLocaleString(dateLocale(locale))} · {backup.cards.length} cards · {backup.sessions.length} sessions · {backup.messages.length} messages · {backup.fsrsReviewLogs.length} reviews · {backup.takeaways?.length ?? 0} takeaways</p>
+          <p>{[
+            new Date(backup.exportedAt).toLocaleString(dateLocale(locale)),
+            count(backup.cards.length, "card"),
+            count(backup.sessions.length, "session"),
+            count(backup.messages.length, "message"),
+            count(backup.fsrsReviewLogs.length, "review"),
+            count(backup.takeaways?.length ?? 0, "takeaway"),
+          ].join(" · ")}</p>
           <p className="text-warn leading-relaxed">
             Restore replaces all local records and settings. Close other practice tabs first.
             A copy of the current workspace will download before replacement.
