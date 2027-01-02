@@ -38,11 +38,11 @@ subsystems:
       src/infrastructure/content/snapshot-resolver.ts: 04ab1d86937f402e167d78829b469435150c9964ea9688aa7103594e8d930456
       src/infrastructure/content/sync.ts: b8f6fc9443ffb7cbadc1aff2f8204374c97a2168370c6e7914a3319a513b6d7b
   session-and-scheduling:
-    doc_aggregate_sha256: 3d1740831eb7750360cc44108eccac3592e122b5cb6a3a581599d1e3b1db250b
-    code_aggregate_sha256: be5400e17cda6cf2348c5bd3c8daf03be0f3802ab34f21346ad4340f5f99fe06
+    doc_aggregate_sha256: 226055319ea156395e5216c075a6c12b6502f4a920b833189d05048f9952b976
+    code_aggregate_sha256: b5448262d1f355ea81f35b10697879b47dad4c9c8359e2b7ab3eedfda1737b3a
     docs:
-      doc/subsystems/session-and-scheduling.md: 2ae7379cd018bbfe095c06984cb61c6e8f07bc9a86c46d8ad7c283e3c66b8c68
-      doc/subsystems/session-and-scheduling.zh.md: f21967f2202a3336a81455477863a3560ee59de64d44048410d8de65dcba83df
+      doc/subsystems/session-and-scheduling.md: d7e5a7b306ec3798c3f629be138022345d93d49ddbac920e4c42119ec16e1eb3
+      doc/subsystems/session-and-scheduling.zh.md: a5814ff892be86b77bc57de51a83e866d24ce050524c8f28325aa62f50bc43cd
     code:
       src/app/api/_lib/adapters.ts: 03368070478804483d3cc1fbac484b6cea239a9631486c4d37ec8ac7822c5180
       src/app/api/command-center/route.ts: a2c69d89a54d6fd7a648099bf492f7d96a7401d30041c6babce9dee6e74cc4c1
@@ -77,7 +77,7 @@ subsystems:
       src/application/index.ts: adedb0faab29ec0a321a3144fd3a6c06fafb221c7bbeb9d7b4e043a469c00cf9
       src/application/plan-drafts.ts: d0827693e29a2110363c66e0bdefccc0e4706241892ebcf3c080af37bc09e0f6
       src/application/ports-defaults.ts: 2f6dc61920668efa6778c05928027a3428135ce767eb82265192ec2be41354f1
-      src/application/queries.ts: a20c3f9462d1bcc63b4f8e8917bb49c035623de8af3cdc6be695adb65e176de7
+      src/application/queries.ts: 451cf222f8a6267724f561c21a1d44dfd07c360376efa271b004eaae746789c0
       src/application/sessions.ts: e140d11de2a59f03d774c1ba51fa79284b939a09a0aa648b23061a49bacce44f
       src/application/types.ts: 273288d1c61f2690d261442233f96d082e064b31253dce17f5ffdefeee28cdb6
       src/application/weakness-enrollment.ts: aa963a45c0968e0ebb40dab494dcfb165bbf9fee364d21a524bb40e764fd62dc
@@ -87,7 +87,7 @@ subsystems:
       src/core/contracts/common.ts: 9a61236085f58e00e9b9fb99ea7939da9c7dd5825721924e88b36da30859d69b
       src/core/contracts/session.ts: 6d742bcd739475e15a13a39d70524de729e12308c937c26953ccb78994e81127
       src/core/cram.ts: 7dde6cc41779bb515a2b1dd8586291607e0055315fd5ce1f890f63f38caeb784
-      src/core/ports.ts: b5e4ac4f09e63e83bd5af452a1b21622f09c2679081ea5f143b841c0e8edb53a
+      src/core/ports.ts: ecc1ca17b52a9255afe46ba974c587a7c231b5d706706c1c654328b1c288fb31
       src/core/scheduling/daily-plan.ts: 364c12518a6f01e2bd552ebe9ccef4feb3828193d0739b3716132446bc9520a4
       src/core/scheduling/index.ts: 1dcb58805f80209bcde2313c31ce15ced08ec670100bfd9606040d6b28f809a1
       src/core/scheduling/policy.ts: 517f401adb16f2067f9051b286ce04da87d1c2f9f2f0a42c2e39979424a7fafd
@@ -101,7 +101,7 @@ subsystems:
       src/infrastructure/db/repositories/card-repository.ts: 654077ea212841a6e6ed49c6955274af8ccb46207993fcc980c6c5d5de450293
       src/infrastructure/db/repositories/index.ts: 032aaf951d64ae1d6b70b92d22c473958d39d0e78aebdd195efde20237c4ab3a
       src/infrastructure/db/repositories/review-repository.ts: 7fba932daddf47d53f4261c3003aa7b0c0223802f18af13e852d8c2b161faefe
-      src/infrastructure/db/repositories/session-repository.ts: 39dd10803720edfed01687562bb385db5740bb6be96baf3af96b3083d8e96c20
+      src/infrastructure/db/repositories/session-repository.ts: d6e1a0e06cb80b1053fcb9ba075f1ba4ea1ac91f22058866ee2b44de3b0775ba
       src/infrastructure/db/repositories/settings-repository.ts: a26883005e9d014e12a918f427cb56291e4f5c6e0dd1969d83f068715c577228
       src/infrastructure/db/repositories/takeaway-repository.ts: c75f0da1ce85f7f6f98859bbd09c33851920ccb40810ec7eaf4bb4650482762d
       src/infrastructure/db/repositories/unit-of-work.ts: b4792b0ec8450bc826196bbbccf59af03a46d261d09b64e461a554cfd502869c

@@ -175,7 +175,7 @@ export interface SessionRepository {
   findById(sessionId: string): Promise<SessionRecord | null>;
   findActive(): Promise<SessionRecord | null>;
   listActive(): Promise<SessionRecord[]>;
-  listRecent(limit?: number): Promise<SessionRecord[]>;
+  listRecent(limit?: number, options?: { includeAllDrafts?: boolean }): Promise<SessionRecord[]>;
   listByCardId(cardId: string): Promise<SessionRecord[]>;
   insert(session: SessionRecord): Promise<void>;
   update(session: SessionRecord, expectedVersion: number): Promise<boolean>;

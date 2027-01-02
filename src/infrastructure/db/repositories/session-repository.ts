@@ -219,12 +219,14 @@ export class DrizzleSessionRepository implements SessionRepository {
     return rows.map(({ id }) => id);
   }
 
-  async listRecent(limit = 30): Promise<SessionRecord[]> {
-    const rows = await this.db
-      .select()
-      .from(sessions)
-      .orderBy(desc(sessions.startedAt))
-      .limit(limit);
+  async listRecent(limit = 30, options?: { includeAllDrafts?: boolean }): Promise<SessionRecord[]> {
+    const byStart = desc(sessions.startedAt);
+    const query = this.db.select().from(sessions).orderBy(byStart);
+    if (!options?.includeAllDrafts) return (await query.limit(limit)).map(mapSessionRow);
+
+    // Keep the recent window intact and include every older draft once, even on the same card.
+    const recentIds = this.db.select({ id: sessions.id }).from(sessions).orderBy(byStart).limit(limit);
+    const rows = await query.where(or(ne(sessions.stage, "COMPLETED"), inArray(sessions.id, recentIds)));
     return rows.map(mapSessionRow);
   }
 
