@@ -17,6 +17,7 @@ import { DebriefPanel, type ManualAssessmentDraft } from "@/components/coding/De
 import type { EvidenceTarget } from "@/components/coding/evidence-labels";
 
 export interface ExaminerPaneProps {
+  visible: boolean;
   data: SessionDetailData;
   isDrill: boolean;
   isCompleted: boolean;
@@ -49,6 +50,7 @@ export interface ExaminerPaneProps {
 }
 
 export function ExaminerPane({
+  visible,
   data,
   isDrill,
   isCompleted,
@@ -239,7 +241,7 @@ export function ExaminerPane({
         <div hidden={!reviewing} inert={busy || isPaused || !reviewing} className="min-h-0 flex-1 overflow-y-auto p-3">
           <DebriefPanel
             key={session.id}
-            showCompletionCard={reviewing}
+            showCompletionCard={visible && reviewing}
             reviewReady={ready}
             assistLevel={session.assistLevel}
             mode={session.mode}
