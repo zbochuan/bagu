@@ -54,7 +54,7 @@ type SyncReport = z.infer<typeof SyncReportSchema>;
 3. **故障闭合扫描**：遇到重复 `card_id`、越出 `content/` 的路径穿越、未授权判题器标识或未经 `confirmEmptyArchive` 确认的空库扫描时，均在写入 SQLite 前直接中止并保留上一版有效索引。
 4. **可选八股参考范本字段**：`CardFrontmatterSchema` 与 `CardSnapshotPayloadSchema` 支持可选的严格 `reference_answer` 结构（直觉解析、ASCII/Mermaid 图解、三段式 90 秒口述范本与踩坑对比），仅在字段存在时计入 `contentHash`，确保既有题卡摘要保持不变。
 5. **力扣专题中英文双语检索**：`src/core/hot100.ts` 通过 `formatHot100Topic(topic, locale)` 将全部中文专题映射为英文名称，`src/core/content/mastery.ts` 中的 `filterCards` 同时匹配原始中文专题与英文专题名。
-6. **2 小时 Python 3.12 语法速成课程**：`content/syntax-drills/pycourse-01-*.md` 至 `pycourse-12-*.md`（12 张可运行 `syntax_drill` 题卡，`domain: python_basics`，每节 10 分钟共 120 分钟）配套 `content/cheatsheets/python-syntax-crash-course.md` 速查表。`src/core/content/mastery.ts` 中的 `resolveCardTopicGroup` 将 `lesson-01`..`lesson-12` 聚合为 4 个有序的 30 分钟学习模块（`Part 1`–`Part 4`）。
+6. **2 小时 Python 3.12 语法速成课程**：`content/syntax-drills/pycourse-01-*.md` 至 `pycourse-12-*.md`（12 张可运行 `syntax_drill` 题卡，`domain: python_basics`，每节 10 分钟共 120 分钟）配套 `content/cheatsheets/python-syntax-crash-course.md` 速查表。`src/core/content/mastery.ts` 中的 `resolveCardTopicGroup` 将 `lesson-01`..`lesson-12` 聚合为 4 个有序的 30 分钟学习模块（`Part 1`–`Part 4`）。搜索 `04` 或 `12` 时，课程及其他非 Hot 100 题卡按文本匹配，Hot 100 题卡按题号精确匹配。数字前加 `#`（如 `#1`）可限定只查对应的 Hot 100 题号。已选的筛选条件仍生效。
 7. **独立通过。** 完成后可记为已学习。内部 `mastered` 标记要求完成整题练习、有有效的测试通过记录，且未使用提示、查表、参考解、L1 或评为 Again。排期间隔不代表独立通过。有任务标识的薄弱点只标记对应任务，优先级保持为 `weakness > draft > due > mastered > studied > unpracticed`。
 
 129 张种子题卡包括 12 节 Python 课和 5 张独立短练题。每节课把语法示例放在 `## Task` 前面，任务区单独说明函数契约和具体输入输出，便于独立作答。第 04 课与 Two Sum 练习同一种查找任务。另一张题卡 `drill.python_count_pairs` 要求统计不同下标配对的数量，覆盖重复值、正负数和空输入。评分时分别检查配对是否正确、频次是否得到利用。
