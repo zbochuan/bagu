@@ -118,14 +118,7 @@ export function BaguAnswerComposer({
   const voice = useVoiceDictation({
     disabled: isPaused || busy || sending,
     onFinalTranscript: applyDictatedChunk,
-    onSessionEnd: () => {
-      if (submitAfterDictationRef.current) {
-        submitAfterDictationRef.current = false;
-        setSubmitAfterDictation(true);
-      }
-    },
   });
-  const submitAfterDictationRef = useRef(false);
 
   useEffect(() => {
     if (!submitAfterDictation || voice.isListening) return;
@@ -138,8 +131,7 @@ export function BaguAnswerComposer({
   const requestSubmit = (e?: FormEvent) => {
     e?.preventDefault();
     if (voice.isListening) {
-      submitAfterDictationRef.current = true;
-      voice.stopDictation(false);
+      voice.stopDictation({ onSuccess: () => setSubmitAfterDictation(true) });
       return;
     }
     if (voice.interimText) return;
