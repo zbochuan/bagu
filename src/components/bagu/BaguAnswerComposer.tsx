@@ -119,6 +119,11 @@ export function BaguAnswerComposer({
     disabled: isPaused || busy || sending,
     onFinalTranscript: applyDictatedChunk,
   });
+  const speechCode = voice.speechLang === "zh-CN" ? "ZH" : "EN";
+  const speechAction = locale === "zh"
+    ? (speechCode === "ZH" ? "中文听写，切换到英语" : "英语听写，切换到中文")
+    : (speechCode === "ZH" ? "Chinese dictation. Switch to English." : "English dictation. Switch to Chinese.");
+  const speechLabel = `${speechCode} · ${speechAction}`;
 
   useEffect(() => {
     if (!submitAfterDictation || voice.isListening) return;
@@ -272,10 +277,11 @@ export function BaguAnswerComposer({
               type="button"
               disabled={isPaused || voice.speechSupported === false || voice.isListening}
               onClick={voice.toggleLanguage}
-              title="Toggle voice dictation language (EN / 中文)"
+              title={speechLabel}
+              aria-label={speechLabel}
               className="rounded px-1.5 py-0.5 font-mono text-xs text-fg-muted hover:text-fg-primary disabled:opacity-40"
             >
-              {voice.speechLang === "zh-CN" ? "中文" : "EN"}
+              {speechCode}
             </button>
             <button
               type="button"

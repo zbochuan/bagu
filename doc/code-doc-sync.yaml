@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: ea9b2259ea25f67d205dd405359ac80fd173c7019696b0f30e8422e3e14f3c85
-    code_aggregate_sha256: b308432b2f108a9e62bd8b8bb97b90d0681f669c67f71c49ecdecc2b3dec496d
+    doc_aggregate_sha256: 0784b7bb89238d8ea21f008e5742e31b734f6d5f20d17005dafeab8c4d5af92e
+    code_aggregate_sha256: b2fae8220a22c2911e0da62ea1cc520e33f301b30535984ffd27bf50ee18aebb
     docs:
-      doc/subsystems/web-arenas.md: ae98f59cce205fa286dcdc697ba0a639792951146b297d80eebc903c6393408e
-      doc/subsystems/web-arenas.zh.md: c60ea0067d21068c65355fd4fc8b81c2a3a883b8fbc63daefe1b49e3168f0d89
+      doc/subsystems/web-arenas.md: 28034d68f72a7ec42eab6494f435e69468aff179d50a0326bff23579a344bb58
+      doc/subsystems/web-arenas.zh.md: a4de8f6d9dd05ed0c45622b688e78623fd3b46a32de15ef07e1f4bc5959496ed
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -202,7 +202,7 @@ subsystems:
       src/app/practice.css: 659b84f5c7c66d2f8dc8a7e69f86e9eba7eb2442ac31012f5a6fd39903e71e8f
       src/app/review/page.tsx: 8a07966686baf026bad344c0afdff49e84e45d5c36c3f3adf7d3d9c7116deaf8
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
-      src/components/bagu/BaguAnswerComposer.tsx: 880393c7dbf8f24c704461d74415a146d5251f3bee83652ef7a8573e2c80a5a5
+      src/components/bagu/BaguAnswerComposer.tsx: 2151144c5ccfaa63af01c283a6322af09eb6692058467790eed0417c5e342b67
       src/components/bagu/BaguArenaView.tsx: b58567ef044d3ad2dc7c9f0e912a703ce43e27974bc869043b6afe4b652b9040
       src/components/bagu/ReferenceAnswerPanel.tsx: 3f480fd1d6451adef451fd984cb766227ba7708d3bdad874bec5b5512834fe64
       src/components/bagu/composer-helpers.ts: 6cef0dd75b3771509c872f5346e8b465efad78ab66e05aa70ee52bd07545de2e

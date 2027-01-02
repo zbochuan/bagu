@@ -272,7 +272,8 @@ describe("EN/ZH locale helpers", () => {
         children: React.createElement(BaguAnswerComposer, composerProps),
       }),
     );
-    expect(composerEn.replace(/<[^>]+>/g, " ")).not.toMatch(cjkRe);
+    // Include tooltips and accessible names as well as the visible text.
+    expect(composerEn).not.toMatch(cjkRe);
     expect(composerZh).toContain("一句话定性结论");
 
     const refEn = renderToStaticMarkup(
