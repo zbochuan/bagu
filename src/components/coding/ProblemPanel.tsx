@@ -14,7 +14,7 @@ import { type SessionDetailData } from "@/components/lib/ui-types";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { CourseContinuation } from "./CourseContinuation";
 import { formatSkillLabel } from "./evidence-labels";
-import { ScratchpadPanel, type ScratchpadState } from "./ScratchpadPanel";
+import { ScratchpadPanel, type ScratchpadPanelProps } from "./ScratchpadPanel";
 import { TestRunPanel } from "./TestCaseViews";
 
 export type ProblemTab = "problem" | "tests" | "rubric" | "solution";
@@ -34,8 +34,8 @@ export function ProblemPanel({
 }: {
   data: SessionDetailData;
   code: string;
-  scratchpad: ScratchpadState;
-  onScratchpadChange: (patch: Partial<ScratchpadState>) => void;
+  scratchpad: ScratchpadPanelProps["state"];
+  onScratchpadChange: ScratchpadPanelProps["onChange"];
   onScratchpadReset: () => void;
   leftTab: ProblemTab;
   setLeftTab: (tab: ProblemTab) => void;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { ChevronDown, ChevronRight, Loader2, Play, RotateCcw, Terminal } from "lucide-react";
 import type { RunVerdict } from "@/core/contracts";
 import { apiPost } from "@/components/lib/api-client";
@@ -19,6 +19,7 @@ export interface ScratchpadResult {
 export interface ScratchpadState {
   open: boolean;
   snippet: string;
+  activeRun: symbol | null;
   result: ScratchpadResult | null;
   reqError: string | null;
 }
@@ -27,7 +28,7 @@ export interface ScratchpadPanelProps {
   sessionId: string;
   code: string;
   state: ScratchpadState;
-  onChange: (patch: Partial<ScratchpadState>) => void;
+  onChange: Dispatch<SetStateAction<ScratchpadState>>;
   onReset: () => void;
   disabled?: boolean;
 }
@@ -40,25 +41,25 @@ export function ScratchpadPanel({
   onReset,
   disabled = false,
 }: ScratchpadPanelProps) {
-  const [running, setRunning] = useState(false);
+  const running = state.activeRun !== null;
 
   async function handleRunScratchpad() {
     if (!state.snippet.trim() || running || disabled) return;
-    setRunning(true);
-    onChange({ result: null, reqError: null });
+    // A reset can restore the exact same text, so comparing snippets cannot identify a run.
+    const run = Symbol();
+    onChange(prev => ({ ...prev, activeRun: run, result: null, reqError: null }));
+    function finish(result: ScratchpadResult | null, reqError: string | null) {
+      onChange(prev => prev.activeRun === run ? { ...prev, activeRun: null, result, reqError } : prev);
+    }
+
     try {
       const res = await apiPost<ScratchpadResult>(
         `/api/sessions/${encodeURIComponent(sessionId)}/scratchpad`,
         { code, snippet: state.snippet },
       );
-      onChange({ result: res, reqError: null });
+      finish(res, null);
     } catch (err) {
-      onChange({
-        reqError:
-          err instanceof Error ? err.message : "Scratchpad execution failed",
-      });
-    } finally {
-      setRunning(false);
+      finish(null, err instanceof Error ? err.message : "Scratchpad execution failed");
     }
   }
 
@@ -67,7 +68,7 @@ export function ScratchpadPanel({
       <button
         type="button"
         aria-expanded={state.open}
-        onClick={() => onChange({ open: !state.open })}
+        onClick={() => onChange(prev => ({ ...prev, open: !prev.open }))}
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-fg-secondary hover:bg-hover/50 hover:text-fg-primary transition-colors"
       >
         <div className="flex items-center gap-1.5">
@@ -100,7 +101,10 @@ export function ScratchpadPanel({
             rows={6}
             value={state.snippet}
             disabled={disabled}
-            onChange={(e) => onChange({ snippet: e.target.value })}
+            onChange={(e) => {
+              const snippet = e.target.value;
+              onChange(prev => ({ ...prev, snippet, activeRun: null, result: null, reqError: null }));
+            }}
             spellCheck={false}
             aria-label="Custom scratchpad Python snippet"
             className="w-full resize-y rounded-md border border-border-subtle bg-[#0d0d10] p-2 font-mono text-xs text-fg-primary focus:border-accent-cyan focus:outline-none disabled:opacity-60"
