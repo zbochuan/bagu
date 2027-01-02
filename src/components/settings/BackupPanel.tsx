@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { apiPost } from "@/components/lib/api-client";
 import type { WorkspaceBackup } from "@/core/contracts/backup";
+import { useLocale } from "@/components/lib/i18n";
 
 const button = "inline-flex items-center gap-2 rounded-md border border-border-strong bg-elevated px-3 py-2 text-xs hover:bg-hover disabled:opacity-50";
 
@@ -18,16 +19,39 @@ async function saveCurrentCopy() {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export function BackupPanel({ onRestore }: { onRestore: () => Promise<void> }) {
+export interface RestoreResult {
+  sessions: number;
+  reviews: number;
+  takeaways?: number;
+}
+
+export function RestoreNotice({ result }: { result: RestoreResult }) {
+  const { locale } = useLocale();
+  const { sessions, reviews, takeaways = 0 } = result;
+  const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+  return (
+    <p role="status" className="text-sm text-pass">
+      {locale === "zh"
+        ? `已恢复 ${sessions} 次练习、${reviews} 条复习记录和 ${takeaways} 条笔记。重新连接前，助手保持离线。`
+        : `Restored ${count(sessions, "session")}, ${count(reviews, "review")}, and ${count(takeaways, "takeaway")}. AI is offline until you reconnect.`}
+    </p>
+  );
+}
+
+export function BackupPanel({ disabled, onPreview, onRestoringChange, onRestore }: {
+  disabled: boolean;
+  onPreview: () => void;
+  onRestoringChange: (busy: boolean) => void;
+  onRestore: (result: RestoreResult) => void;
+}) {
   const file = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<WorkspaceBackup | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   async function preview(input: File) {
     setBusy(true);
-    setMessage("");
+    onPreview();
     setError("");
     setBackup(null);
     try {
@@ -45,22 +69,21 @@ export function BackupPanel({ onRestore }: { onRestore: () => Promise<void> }) {
   }
 
   async function restore() {
-    if (!backup) return;
+    if (!backup || busy || disabled) return;
+    onRestoringChange(true);
     setBusy(true);
     setError("");
     try {
       await saveCurrentCopy();
-      const result = await apiPost<{ sessions: number; reviews: number; takeaways?: number }>("/api/import", {
+      const result = await apiPost<RestoreResult>("/api/import", {
         backup, replace: true,
       });
       setBackup(null);
-      setMessage(
-        `Restored ${result.sessions} sessions, ${result.reviews} reviews, and ${result.takeaways ?? 0} takeaways. AI is offline until you reconnect.`,
-      );
-      await onRestore();
+      onRestore(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Restore failed.");
     } finally {
+      onRestoringChange(false);
       setBusy(false);
     }
   }
@@ -97,14 +120,13 @@ export function BackupPanel({ onRestore }: { onRestore: () => Promise<void> }) {
           </p>
           <div className="flex gap-2">
             <button type="button" disabled={busy} className={button} onClick={() => setBackup(null)}>Cancel</button>
-            <button type="button" disabled={busy} className={button + " text-warn"} onClick={restore}>
+            <button type="button" disabled={busy || disabled} className={button + " text-warn"} onClick={restore}>
               {busy ? "Restoring…" : "Back up & replace workspace"}
             </button>
           </div>
         </div>
       )}
       {error && <p role="alert" className="text-xs text-fail">{error}</p>}
-      {message && <p role="status" className="text-xs text-pass">{message}</p>}
     </section>
   );
 }
