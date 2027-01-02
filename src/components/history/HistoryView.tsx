@@ -281,8 +281,8 @@ export function HistoryView() {
                   ) : null}
                   <div className="text-xs text-fg-muted">
                     {locale === "zh"
-                      ? `${w.evidenceCount} 条依据 · ${w.distinctAttemptCount} 次练习 · 更新于 ${formatShortDate(w.lastSeenAt)}${w.proposedReviewItemId ? " · 已加入复习队列" : ""}`
-                      : `${w.evidenceCount} supporting record${w.evidenceCount === 1 ? "" : "s"} · ${w.distinctAttemptCount} attempt${w.distinctAttemptCount === 1 ? "" : "s"} · updated ${formatShortDate(w.lastSeenAt)}${w.proposedReviewItemId ? " · queued in Due Review" : ""}`}
+                      ? `${w.evidenceCount} 条依据 · ${w.distinctAttemptCount} 次练习 · 更新于 ${formatShortDate(w.lastSeenAt, locale)}${w.proposedReviewItemId ? " · 已加入复习队列" : ""}`
+                      : `${w.evidenceCount} supporting record${w.evidenceCount === 1 ? "" : "s"} · ${w.distinctAttemptCount} attempt${w.distinctAttemptCount === 1 ? "" : "s"} · updated ${formatShortDate(w.lastSeenAt, locale)}${w.proposedReviewItemId ? " · queued in Due Review" : ""}`}
                   </div>
                 </div>
 
@@ -414,7 +414,7 @@ export function HistoryView() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs text-fg-muted">
-                      {formatShortDate(session.startedAt)}
+                      {formatShortDate(session.startedAt, locale)}
                     </span>
                     {session.stage !== "COMPLETED" ? (
                       <>

@@ -26,7 +26,7 @@ export function usePracticeSession(sessionId: string) {
   const [pending, setPending] = useState<Action | null>(null);
   const [hintLoading, setHintLoading] = useState<HintTier | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
-  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [draft, setDraft] = useState<Draft>({ draftCode: "", draftAnswer: "", assistLevel: "L2" });
   const dirty = useRef<Draft | null>(null);
@@ -121,7 +121,7 @@ export function usePracticeSession(sessionId: string) {
         if (snapshot === dirty.current) dirty.current = null;
         setData((prev) => prev && { ...prev, session });
         setSaveError(null);
-        if (!dirty.current) setLastSavedAt(new Date().toLocaleTimeString());
+        if (!dirty.current) setLastSavedAt(new Date());
       } while (dirty.current);
     };
     inFlight.current = save().finally(() => {

@@ -50,7 +50,8 @@ export function ArenaCardItem({
 }: ArenaCardItemProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const problem = hot100.get(card.id);
-  const zh = useLocale().locale === "zh";
+  const { locale } = useLocale();
+  const zh = locale === "zh";
   const status = draft ? "draft" : mastery.status;
   const Icon = icons[status];
   const label = status === "mastered" ? (zh ? "独立通过" : "Independent pass") : status;
@@ -96,7 +97,7 @@ export function ArenaCardItem({
             <p>
               {draft.count} {draft.count === 1 ? "draft" : "drafts"} · {formatStageLabel(draft.stage)}
               <br />
-              {formatShortDate(draft.updatedAt)}
+              {formatShortDate(draft.updatedAt, locale)}
             </p>
             <button disabled={busy} onClick={() => onLaunch(card)}>
               {zh ? "重新开始，保留草稿" : "Start fresh, keep draft"}
@@ -119,7 +120,7 @@ export function ArenaCardItem({
           <h2>{zh ? "丢弃草稿？" : "Discard draft?"}</h2>
           <strong>{card.title}</strong>
           <p>
-            {draft.mode} · {formatStageLabel(draft.stage)} · {formatShortDate(draft.updatedAt)}
+            {draft.mode} · {formatStageLabel(draft.stage)} · {formatShortDate(draft.updatedAt, locale)}
           </p>
           <p>
             {zh

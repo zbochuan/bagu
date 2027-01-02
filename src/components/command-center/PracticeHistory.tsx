@@ -142,7 +142,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
                   </div>
                 </div>
                 <span className="font-mono text-xs text-fg-muted shrink-0">
-                  {formatShortDate(session.updatedAt)}
+                  {formatShortDate(session.updatedAt, locale)}
                 </span>
               </Link>
             ))

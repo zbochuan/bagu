@@ -6,6 +6,7 @@ import { apiPost } from "@/components/lib/api-client";
 import { clearWorkspacePlan } from "@/components/lib/daily-plan-queue";
 import type { WorkspaceBackup } from "@/core/contracts/backup";
 import { useLocale } from "@/components/lib/i18n";
+import { dateLocale } from "@/components/lib/ui-types";
 
 const button = "inline-flex items-center gap-2 rounded-md border border-border-strong bg-elevated px-3 py-2 text-xs hover:bg-hover disabled:opacity-50";
 
@@ -45,6 +46,7 @@ export function BackupPanel({ disabled, onPreview, onRestoringChange, onRestore 
   onRestoringChange: (pending: Promise<RestoreResult> | null) => void;
   onRestore: (result: RestoreResult) => void;
 }) {
+  const { locale } = useLocale();
   const file = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<WorkspaceBackup | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +117,7 @@ export function BackupPanel({ disabled, onPreview, onRestoringChange, onRestore 
       </p>
       {backup && (
         <div className="space-y-3 rounded-lg border border-warn/40 p-4 text-xs">
-          <p>{new Date(backup.exportedAt).toLocaleString()} · {backup.cards.length} cards · {backup.sessions.length} sessions · {backup.messages.length} messages · {backup.fsrsReviewLogs.length} reviews · {backup.takeaways?.length ?? 0} takeaways</p>
+          <p>{new Date(backup.exportedAt).toLocaleString(dateLocale(locale))} · {backup.cards.length} cards · {backup.sessions.length} sessions · {backup.messages.length} messages · {backup.fsrsReviewLogs.length} reviews · {backup.takeaways?.length ?? 0} takeaways</p>
           <p className="text-warn leading-relaxed">
             Restore replaces all local records and settings. Close other practice tabs first.
             A copy of the current workspace will download before replacement.
