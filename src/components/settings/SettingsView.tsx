@@ -227,6 +227,12 @@ export function SettingsView() {
     });
   };
 
+  function clearProviderKey(id: string) {
+    invalidate(id);
+    setClearedKeys((prev) => ({ ...prev, [id]: true }));
+    setApiKeyDrafts((prev) => ({ ...prev, [id]: "" }));
+  }
+
   const removeProvider = (id: string) => {
     if (!settings) return;
     const providers = settings.providers.filter((p) => p.providerId !== id);
@@ -236,7 +242,7 @@ export function SettingsView() {
       privacyPolicy: settings.activeProviderId === id ? "local_only" : settings.privacyPolicy,
       activeProviderId: settings.activeProviderId === id ? null : settings.activeProviderId,
     });
-    setClearedKeys((prev) => ({ ...prev, [id]: true }));
+    clearProviderKey(id);
   };
 
   if (!settings) {
@@ -447,11 +453,7 @@ export function SettingsView() {
             setApiKeyDrafts((prev) => ({ ...prev, [id]: value }));
             if (value.trim()) setClearedKeys((prev) => ({ ...prev, [id]: false }));
           }}
-          onClearStoredKey={(id) => {
-            invalidate(id);
-            setClearedKeys((prev) => ({ ...prev, [id]: true }));
-            setApiKeyDrafts((prev) => ({ ...prev, [id]: "" }));
-          }}
+          onClearStoredKey={clearProviderKey}
           onTest={handleTestConnection}
         />
       </section>

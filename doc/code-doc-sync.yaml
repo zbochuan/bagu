@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 5da867b2e30511058e4d539500a121ef059645f8dfbbee894c17b48ff75fc466
-    code_aggregate_sha256: 6d3c251c6d115bfbec19715f3adfe7ff54477db4c67099021a8abda4a8ae732b
+    doc_aggregate_sha256: 12888f2b7b63366dfdd4e582c995dcca82cc4b741b56df721db80c9e645235ee
+    code_aggregate_sha256: 8a58d1236a91d4b72c5c6bf047e7e72e970b3332ea9e911cb414d51505b9dbd7
     docs:
-      doc/subsystems/web-arenas.md: 03be8c7f7415e1fde014219e3fad923fd31de557ef0dd21e7839c1435751baff
-      doc/subsystems/web-arenas.zh.md: 364a25dfabd20165270df39804d0e6afb09c2b30a3cbc8314ba2bdcd9bc394b7
+      doc/subsystems/web-arenas.md: 6ce80989bcca0ed5bf2a8958f4343faf424e17894d358d85f630a16fe5bbf6f8
+      doc/subsystems/web-arenas.zh.md: 157786219a38fd3275de9a66caf27bee1025041e642b776fb6b6b0da8c18b496
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -265,7 +265,7 @@ subsystems:
       src/components/settings/BackupPanel.tsx: a0e09b424ad1507d47fdfc3c36f1526f52161eda5cdffa367173e560e2df1e58
       src/components/settings/CustomProvidersPanel.tsx: e5c023472251d06bd64bdb3dfb0efaf717d8be8f8eb8198acc230905dbc9bda8
       src/components/settings/DataMaintenancePanel.tsx: 571cefa9d0ae5b9e42cdfc3ca3eb2cb1e28a0cf605587c5ff9c0524a3e584ee5
-      src/components/settings/SettingsView.tsx: 562851fd7517f9d31e602dacbb450d068645f14bed6d271ed6bb9b6ec3eab900
+      src/components/settings/SettingsView.tsx: 92f15ac11e339fb4d4e846a7a46fc71828eb63ae169df1fea6d3342f691c61d2
       src/components/settings/SubscriptionConnection.tsx: b9f6a99eb01d6633f378049d303156132d30df85c4d07533c307fc69ffa7188e
       src/components/settings/useConnectionTests.ts: 5341a94b0d9b3cceae66dfd9c2cf2d82b9d6ac26aa5ac3bb1ba066f48934039a
       src/components/ui/Badges.tsx: 777f2959d22e4b31b54730127b23b1d55918e0f14f70e19befa7311a520d8109
