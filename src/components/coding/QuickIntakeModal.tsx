@@ -44,6 +44,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   const [slug, setSlug] = useState("");
 
   const [rawNotes, setRawNotes] = useState("");
+  const [extractedNotes, setExtractedNotes] = useState("");
   const [extracting, setExtracting] = useState(false);
   const [candidates, setCandidates] = useState<CandidateDraft[]>([]);
 
@@ -93,17 +94,6 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   const manualCriteriaCount = splitCriteriaLines(keyCriteria).length;
   const manualOverLimit = manualCriteriaCount > MAX_CRITERIA_LINES;
 
-  const resetForm = () => {
-    setQuestion("");
-    setKeyCriteria("");
-    setReferenceNotes("");
-    setSlug("");
-    setRawNotes("");
-    setCandidates([]);
-    setError(null);
-    setNotice(null);
-  };
-
   const handleClose = () => {
     if (busy) return;
     setError(null);
@@ -139,7 +129,10 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
         tags: [],
       };
       await apiPost("/api/cards/intake", { action: "save", cards: [payload] });
-      resetForm();
+      setQuestion("");
+      setKeyCriteria("");
+      setReferenceNotes("");
+      setSlug("");
       onSaved(1);
       onClose();
     } catch (err) {
@@ -166,6 +159,7 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
         setNotice(res.reason ?? "Could not extract cards. Use the offline 3-field form.");
         return;
       }
+      setExtractedNotes(rawNotes);
       setCandidates(
         res.candidates.map((c, idx) => ({
           ...c,
@@ -210,7 +204,11 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
     try {
       const cardsPayload = selected.map(({ selected: _s, localId: _l, ...rest }) => rest);
       await apiPost("/api/cards/intake", { action: "save", cards: cardsPayload });
-      resetForm();
+      setCandidates(candidates.filter((c) => !c.selected));
+      if (selected.length === candidates.length) {
+        setRawNotes((current) => current === extractedNotes ? "" : current);
+        setExtractedNotes("");
+      }
       onSaved(cardsPayload.length);
       onClose();
     } catch (err) {
