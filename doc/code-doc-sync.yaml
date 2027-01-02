@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: f847c79ed259feec780b59e2925e0fc351053de0edae537e6bbb9225780a462e
-    code_aggregate_sha256: b84db37bd019b760d8bbd55fae5f45af492f808553a76e1e09021815d6fa7ce0
+    doc_aggregate_sha256: c9fc02d838e4e9dca2bbb0d857b034497181918896149251eca9e0d0cce49634
+    code_aggregate_sha256: e2282944e9cddd2c06439d7099a5c00fb76109f82ef8047b7799f5ec686406cc
     docs:
-      doc/subsystems/web-arenas.md: bae84fb3d307898658a79b0cc8c50db6dce0dc1c44cef699b24a13df30f838ac
-      doc/subsystems/web-arenas.zh.md: 8bf8654ed0e335e1e7248f67822d1a559677f2539e1e323973aaeff7f28cec25
+      doc/subsystems/web-arenas.md: 643b35f72c8c414b8145122bf83f52a07f854df95b8f8ea7f50fd200be41c715
+      doc/subsystems/web-arenas.zh.md: 9598e9b81d938c81310c77ab59f4c7c4fcd821c9f8d7b0eaf9b2cf99599bef75
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 08141dddfa209aa49d68bc087d795c5940625ce5b8bd3d8d917deac37186aea0
@@ -244,7 +244,7 @@ subsystems:
       src/components/command-center/PracticeHistory.tsx: dd5e61b8c08ec5a660d1d571607eb27f2c3cbaacbdb66195fd3721f7d6b9a874
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d
       src/components/command-center/StudyActivity.tsx: 1c98b6846f53615401b8f46ea79912090c0876db4b76b1db6aa92eaf372750c2
-      src/components/command-center/StudyLog.tsx: fb77775bba1ce7de0fd319c8e443a0a8f4651264e4cac4f5997ed79fedc09361
+      src/components/command-center/StudyLog.tsx: c0570216662746339769f68ed12b40c70a6932ab2154d1977bf37f399643b861
       src/components/command-center/StudyMap.tsx: 761d3010e6b579500a14a41c3c611c3318945c7eaa2c8fbc450ce1e28ecf57a4
       src/components/command-center/activity-calendar.ts: 3f54c7447445b8e64dd1d81ac06e6d4e48ed6ca3e41ca933e1a002a2c3142cb6
       src/components/editor/CodeEditor.tsx: f40d52e322ad147d9af4d742c2d5b8f2fd0143ee3b085f37ef786c5af9e5091d
