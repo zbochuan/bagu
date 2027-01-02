@@ -12,8 +12,10 @@ import { useLocale } from "@/components/lib/i18n";
 import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
   clearPlan,
+  fitResumedPlan,
   readActivePlanState,
   readDeferred,
+  resumePlanStepIds,
   saveDeferred,
   readSavedPlanBudget,
   saveActivePlanSession,
@@ -28,7 +30,7 @@ import { PracticeHistory } from "./PracticeHistory";
 
 function getPlan(minutes: number, ids: string[], signal?: AbortSignal, queue?: ActivePlanQueueState | null) {
   const params = new URLSearchParams({ budgetMinutes: String(minutes), exclude: ids.join(",") });
-  queue?.steps.forEach(step => params.append("resume", step.id));
+  if (queue) resumePlanStepIds(queue).forEach(id => params.append("resume", id));
   if (queue?.activeSessionId) params.set("resumeSession", queue.activeSessionId);
   return apiGet<CommandCenterData>("/api/command-center?" + params, signal);
 }
@@ -82,11 +84,15 @@ export function CommandCenterView() {
     getPlan(options.budget, options.deferred, controller.signal, saved)
       .then((result) => {
         if (controller.signal.aborted) return;
-        if (saved?.steps.length) {
+        if (saved && !saved.completedDay) {
+          const eligible = result.dailyPlan.tasks.length;
+          result.dailyPlan = fitResumedPlan(result.dailyPlan, saved);
           const tasks = result.dailyPlan.tasks;
           updateRemainingPlan(tasks);
-          const expected = saved.steps.filter(step => !options.deferred.includes(step.id));
-          if (tasks.length < expected.length) {
+          const expected = resumePlanStepIds(saved).filter(id => !options.deferred.includes(id));
+          if (tasks.length < eligible) {
+            setNotice("over-budget");
+          } else if (tasks.length < expected.length) {
             setNotice("unavailable");
           }
           if (!tasks.length && !readActivePlanState()) {
@@ -187,7 +193,7 @@ export function CommandCenterView() {
   }
 
   function defer(deferred: string[]) {
-    if (!deferred.length) clearPlan();
+    if (!deferred.length && !completed.length) clearPlan();
     setNotice(saveDeferred(deferred) ? "" : zh ? "存储不可用，更改仅本次有效。" : "Storage unavailable. Changes apply only to this visit.");
     setOptions({ budget: plan.budgetMinutes, deferred });
   }
@@ -262,6 +268,8 @@ export function CommandCenterView() {
             <p role="status" className="mb-4 text-warn">
               {notice === "unavailable"
                 ? zh ? "已略过不再可用的练习。" : "Skipped exercises that are no longer available."
+                : notice === "over-budget"
+                ? zh ? "部分暂缓题目已超出剩余时间，未加入当前计划。" : "Some deferred exercises no longer fit the remaining time."
                 : notice}
             </p>
           )}
