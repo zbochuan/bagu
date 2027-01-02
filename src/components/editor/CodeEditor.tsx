@@ -311,21 +311,8 @@ export function CodeEditor({
             {vimEnabled ? `-- ${vimMode} --` : "STANDARD"}
           </span>
           <span className="whitespace-nowrap shrink-0">Python 3.12</span>
-          <span className="text-fg-muted">
-            {assistLevel === "L1"
-              ? "L1 · Full Hints (curated + lint)"
-              : assistLevel === "L2"
-                ? "L2 · OA Mode (local ids)"
-                : "L3 · Whiteboard (highlight only)"}
-          </span>
         </div>
-        {readOnly ? (
-          <span className="text-warn">Read-only</span>
-        ) : onRun && (
-          <span className="whitespace-nowrap">
-            <span className="kbd mr-1">Ctrl/⌘ ↵</span>Run
-          </span>
-        )}
+        {readOnly && <span className="text-warn">Read-only</span>}
       </div>
     </div>
   );

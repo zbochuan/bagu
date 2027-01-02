@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 35c84062373b8fcc54358e1ddcc35357f11cb1c4eae8128fe3c60a87b0d893c9
-    code_aggregate_sha256: bdd8a9a01cd2c69d9c8cf1e7780b89a02d4d0d7e735037245efc2cfb675aa059
+    doc_aggregate_sha256: caa93a16a8f414db4906747eb2b26abd0ca14761e2e6b6085dd4c8ec2505f067
+    code_aggregate_sha256: 8a14323cc4a5e98b4de45b1384f53abf45c6d77abb31713137e0792a34a578b0
     docs:
-      doc/subsystems/web-arenas.md: 09992a4b30fedac53282e40663482b16311e298160541d37e9aa68e1d80132e6
-      doc/subsystems/web-arenas.zh.md: 500bf3322e674467c859bb3d8b4370163ddca2bc0a9ba7b86f1c06d4e585aa71
+      doc/subsystems/web-arenas.md: 41b705bc261140ca6f83e471d2505aa7416198283a73ceac3a49928dd552ddc7
+      doc/subsystems/web-arenas.zh.md: aea22116b8d39501fe727085f6f9c49d094aae9c32f0da40d7856b1e1deedfe1
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -247,7 +247,7 @@ subsystems:
       src/components/command-center/StudyLog.tsx: 2ec3adb364a9e4fa544d486a81b55a5d9ddac5ab9020e7de9cf2f2950c66c222
       src/components/command-center/StudyMap.tsx: 761d3010e6b579500a14a41c3c611c3318945c7eaa2c8fbc450ce1e28ecf57a4
       src/components/command-center/activity-calendar.ts: 3f54c7447445b8e64dd1d81ac06e6d4e48ed6ca3e41ca933e1a002a2c3142cb6
-      src/components/editor/CodeEditor.tsx: f40d52e322ad147d9af4d742c2d5b8f2fd0143ee3b085f37ef786c5af9e5091d
+      src/components/editor/CodeEditor.tsx: 26a0328626d6a36ea947daf04215956cbdf70688386a76c4da1a512947c3b009
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
       src/components/history/CramModeView.tsx: 1f1d036c5fd4cda0fef944207bd75615c23b76b65856d6408442da201a51394e
       src/components/history/DueReviews.tsx: ea9874b509f1126314d1d85350b3169105ed8b8bbc3ea4c333ee0fe52d9bf7eb

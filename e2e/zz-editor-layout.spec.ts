@@ -19,6 +19,10 @@ function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
 
+function editorFooter(page: Page) {
+  return page.locator("[data-vim-mode] > div").filter({ hasText: "Python 3.12" });
+}
+
 async function checkPanes(page: Page) {
   await expect.poll(() => page.locator(".coding-panes > section").evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(360);
   await expect.poll(() => page.locator(".coding-panes").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
@@ -116,6 +120,28 @@ test("first-use setup discards uncommitted choices, Escape cancels a reveal and 
   await checkPanes(page);
 });
 
+test("the editor footer keeps live status while assistance details stay in the toolbar", async ({ page }) => {
+  await launch(page, "algo.two_sum");
+  const editor = page.locator(".cm-content");
+  await editor.focus();
+  await page.keyboard.insertText("# keep my draft\n");
+  const options = page.locator(".coding-tools summary");
+  for (const tier of ["L2", "L1", "L3"]) {
+    await options.click();
+    const choice = page.locator(".coding-tools button").filter({ hasText: tier });
+    await expect(choice.locator("small")).toBeVisible();
+    await choice.click();
+    await expect(options).toContainText(tier);
+    await expect(editorFooter(page)).toHaveText(/^STANDARD\s*Python 3\.12$/);
+  }
+  await page.locator(".locale-button").click();
+  await expect(button(page, "运行代码")).toBeEnabled();
+  await options.click();
+  await button(page, "Vim").click();
+  await expect(editorFooter(page)).toHaveText(/^-- NORMAL --\s*Python 3\.12$/);
+  await expect(editor).toContainText("# keep my draft");
+});
+
 test("a solved drill restores tests and locks run controls during debrief", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 760 });
   await launch(page, "pycourse.02_lists_slicing");
@@ -127,14 +153,22 @@ test("a solved drill restores tests and locks run controls during debrief", asyn
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(solution);
-  await button(page, "Run Code").click();
+  await expect(button(page, "Run Code")).toBeEnabled();
+  await expect(editorFooter(page)).toHaveText(/^STANDARD\s*Python 3\.12$/);
+  let runs = 0;
+  page.on("request", req => {
+    if (req.method() === "POST" && req.url().endsWith("/run")) runs++;
+  });
+  await editor.press("ControlOrMeta+Enter");
   await expect(page.locator(".problem-pane")).toBeVisible();
   await expect(page.locator('[data-read-only="true"]')).toBeVisible();
+  await expect(editorFooter(page)).toHaveText(/^STANDARD\s*Python 3\.12\s*Read-only$/);
   await expect(button(page, "Run Code")).toBeHidden();
   await expect(button(page, "Give Up / Reveal Solution")).toBeHidden();
   await checkPanes(page);
   const notes = page.getByRole("textbox", { name: "Personal takeaway" });
   await expect(notes).toBeVisible();
+  expect(runs).toBe(1);
   expect((await notes.boundingBox())!.width).toBeGreaterThan(170);
   const ratings = page.getByRole("button", { name: /^(Again|Hard|Good|Easy)\b/ });
   await expect(ratings).toHaveCount(4);
