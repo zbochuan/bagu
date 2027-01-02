@@ -6,7 +6,7 @@ title: Top-K Largest with Python heapq
 domain: algorithms
 difficulty: easy
 tags: [syntax-drill, python, heapq]
-content_revision: 1
+content_revision: 2
 rubric_revision: 1
 source: seed
 skill_ids:
@@ -61,6 +61,12 @@ rubric:
 hints:
   - tier: key_api
     content: heapq.heappush, heapq.heapreplace, or heapq.nlargest(k, nums).
+  - tier: pseudocode
+    content: |
+      1. If `k <= 0`, return an empty list.
+      2. Keep up to `k` values in a min-heap. Count duplicates separately.
+      3. Once the heap is full, replace the minimum only when a larger value arrives.
+      4. Return the retained values in descending order.
 ---
 
 # Top-K Largest with Python `heapq`

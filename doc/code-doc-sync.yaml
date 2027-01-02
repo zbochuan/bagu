@@ -137,11 +137,11 @@ subsystems:
       src/infrastructure/runner/python-runner.ts: eea8ed561b853662523fdc930341283a5d49775c31e94cebda4fd4f888592d97
       src/infrastructure/security/request-guard.ts: 0e767031e0764d19fc93e9f87fb0226f8d7a3affa5e82154137f833243889bc7
   examiner-and-assistant:
-    doc_aggregate_sha256: 08232b40a8d0b2f4236ea7619389683e89b9babac010fd889d1446a10ad6da03
-    code_aggregate_sha256: 23cf56830e5d59cda4ea2bbdedba0e7423f6f926ab07d78ed01ca3b27b70ba96
+    doc_aggregate_sha256: dfbabc79ce3f69afd7aab405179d32a67d00e24e168b1c94089a1846147c155b
+    code_aggregate_sha256: 729cff7a9a05fc7e6c7e971091312799113fc4020b016ed582d145fb3a97d422
     docs:
-      doc/subsystems/examiner-and-assistant.md: 4190dcd4974da15ce43c5cafa0702712420a20973731bcb29a1112fac145b8f7
-      doc/subsystems/examiner-and-assistant.zh.md: 3c95c9c40d535899bb3f15ada58c4272ab5a592e2fed14e8a5b00d2afaa2f1d4
+      doc/subsystems/examiner-and-assistant.md: 70be75dcf4618f70608be292d5fdd94c5c9ebe75c0369603c51a43961b1169d2
+      doc/subsystems/examiner-and-assistant.zh.md: ebc914f6d967d89a7bb5caff3c78cc0eabb8bef35172c59e750b73cc1dbf3344
     code:
       src/app/api/_lib/assistant.ts: bbc4702b14988bce5fb4c419947fd00e46287b4d138cfb38e6986615473f86ea
       src/app/api/_lib/subscription.ts: 8f375f136c53a0679e2f12b08e5dd949a1b1c4d66a38790d30850074e13e9562
@@ -173,7 +173,7 @@ subsystems:
       src/infrastructure/llm/eval-check.ts: d6f8dfbc0fa5b235d24eac2451ce7d920de6a81d4f28edf1f923bdd3675895d5
       src/infrastructure/llm/eval-fixtures.ts: 655d82ecc57d8b3e1b280f41e6db130f068c14a8e9d20307fdf15d40d68c476c
       src/infrastructure/llm/evaluator.ts: 64d8030a401ccb5a81b139a1b4e26d6a1a527dd85f7e7f81831189b0deb6127e
-      src/infrastructure/llm/examiner.ts: ddd0de09dc2d04c1b238f477750645ac40e8a80c35fffe3409a01f2a44f3198d
+      src/infrastructure/llm/examiner.ts: 992619d254696750d040d54e83365bd153f31eb7e5d311eb5b19cdff60c598c4
       src/infrastructure/llm/http-stream.ts: 0f8efe8d5c28f05383dc31649fba3243e097f15d33138d48f1150758bea84345
       src/infrastructure/llm/index.ts: 53d4f1e5a5475fdc6ebaf8052e71b8238c2bb9e76dcbb10f50a3c0c5d059496d
       src/infrastructure/llm/outbound-client.ts: 244700a688199f83a324739998a34ad36830edc93daa53b182aa9792ba3ecfc5

@@ -193,6 +193,15 @@ function getFallbackHintMessage(
       return [hint, "Trace your state after each step of the first example. Check the second example before returning the result."].join("\n");
     }
   }
+  // The original heapq drill has only a Key API hint. Other heap tasks share the skill.
+  if (tier === "pseudocode" && firstCriterion?.id === "heap_api" && firstCriterion.skill_id === "algo.heap_topk") {
+    return [
+      "Start with an empty result for `k <= 0`.",
+      "Trace a min-heap holding up to `k` values, counting duplicates separately.",
+      "Once full, which incoming values can displace the minimum?",
+      "Return the retained values in descending order.",
+    ].join(" ");
+  }
   if (tier === "outline") {
     return `[Offline Examiner — Outline] Structure your answer around: (1) core bottleneck or problem, (2) underlying mechanism, (3) key trade-offs and complexity, and (4) edge cases or failure modes.`;
   }
