@@ -342,8 +342,7 @@ export function filterCards(
     }
 
     if (!q) return true;
-    if (isNumberQuery && problem) return problem.number === queryNum;
-    if (isNumberQuery && !problem) return false;
+    if (isNumberQuery && (problem || q.startsWith("#"))) return problem?.number === queryNum;
 
     return (
       card.title.toLowerCase().includes(q) ||

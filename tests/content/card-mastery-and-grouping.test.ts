@@ -217,6 +217,33 @@ describe("buildTopicGroups and filterCards", () => {
     ]);
   });
 
+  it("searches course numbers as text alongside the selected filters", () => {
+    const lesson4 = makeCard({
+      id: "pycourse.04_dicts_lookup", type: "syntax_drill", domain: "python_basics",
+      title: "04 · Dictionaries & Fast Lookup (Two Sum)", tags: ["lesson-04"], difficulty: "easy",
+    });
+    const lesson12 = makeCard({
+      id: "pycourse.12_classes_recursion", type: "syntax_drill", domain: "python_basics",
+      title: "12 · Classes, Nodes & Recursion (nonlocal)", tags: ["lesson-12"],
+    });
+    const lessons = [lesson4, lesson12];
+    expect(filterCards(lessons, {}, { search: " 04 ", topicKey: "pycourse:part2" })).toEqual([lesson4]);
+    expect(filterCards(lessons, {}, { search: "04", topicKey: "pycourse:part4" })).toEqual([]);
+    expect(filterCards(lessons, {}, { search: "12" })).toEqual([lesson12]);
+    expect(filterCards(lessons, {}, { search: "12", difficulty: "easy" })).toEqual([]);
+  });
+
+  it("matches Hot 100 numbers exactly and reserves #number for Hot 100", () => {
+    const first = makeCard({ id: "algo.two_sum", type: "leetcode" });
+    const eleventh = makeCard({ id: "algo.max_area", type: "leetcode", title: "Problem 11" });
+    const other = makeCard({ id: "notes", tags: ["chapter-#1"] });
+    const mixed = [first, eleventh, other];
+    expect(filterCards(mixed, {}, { search: "1" })).toEqual([first, other]);
+    expect(filterCards(mixed, {}, { search: "#1" })).toEqual([first]);
+    expect(filterCards(mixed, {}, { search: "1", track: "hot100" })).toEqual([first]);
+    expect(filterCards(mixed, {}, { search: "#1", track: "ai_coding" })).toEqual([]);
+  });
+
   it("matches Hot 100 cards by both English and Chinese topic names", () => {
     const hashingCards = [
       makeCard({ id: "algo.two_sum", type: "leetcode", title: "Two Sum", domain: "algorithms" }),
