@@ -1,0 +1,139 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const lesson = {
+  cardId: "pycourse.03_loops_enumerate", cardTitle: "03 · Loops, range, enumerate & zip",
+  cardType: "syntax_drill", mode: "learning", independentPass: false, solutionExposed: false,
+};
+// Both sides of midnight in Los Angeles fall on the same UTC date.
+const recent = [
+  { ...lesson, sessionId: "before", endedAt: "2026-11-04T07:59:00Z", elapsedSeconds: 32 },
+  { ...lesson, sessionId: "after", endedAt: "2026-11-04T08:01:00Z", elapsedSeconds: 90 },
+  { ...lesson, sessionId: "again", endedAt: "2026-11-04T18:30:00Z", elapsedSeconds: 240,
+    mode: "practice", independentPass: true },
+];
+const earlier = { ...lesson, sessionId: "older", endedAt: "2026-03-03T19:00:00Z", elapsedSeconds: 60 };
+
+async function openToday(page: Page, empty = false) {
+  await page.clock.setFixedTime(new Date("2026-11-05T20:00:00Z"));
+  await page.route("**/api/command-center?*", async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ response, json: {
+      ...data, activity: empty ? [] : recent,
+      firstActivityAt: empty ? null : earlier.endedAt, lastActivityAt: empty ? null : recent[2]!.endedAt,
+      tracks: data.tracks.map((track: { tab: string }) => {
+        const count = !empty && track.tab === "python-course" ? 1 : 0;
+        return { ...track, studied: count, passed: count };
+      }),
+    } });
+  });
+  await page.goto("/");
+  return page.locator(".progress-panel");
+}
+
+function day(scope: Locator, date: string) {
+  return scope.locator(`.activity-map button[data-date="${date}"]`);
+}
+
+test.describe("Today study activity", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("the calendar follows local days and keeps separate attempts on a lesson", async ({ page }) => {
+    const panel = await openToday(page);
+    await expect(panel).toContainText("Study activity");
+    const first = day(panel, "2026-11-03");
+    await first.hover();
+    await first.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(day(panel, "2026-10-27")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(first).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(day(panel, "2026-11-04")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(first).toBeFocused();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    const records = dialog.locator("a[data-session-id]");
+    await expect(records).toHaveCount(1);
+    await expect(records).toHaveAttribute("href", "/drills/before");
+    await day(dialog, "2026-11-04").click();
+    await expect(records).toHaveCount(2);
+    for (const id of ["after", "again"]) {
+      await expect(dialog.locator(`[data-session-id="${id}"]`)).toHaveAttribute("href", "/drills/" + id);
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(first).toBeFocused();
+    await day(panel, "2026-11-04").click();
+    await expect(records).toHaveCount(2);
+  });
+
+  test("the full log retries the same previous period and returns to this period", async ({ page }) => {
+    const ranges: string[][] = [];
+    await page.route("**/api/history/activity?*", route => {
+      const params = new URL(route.request().url()).searchParams;
+      const from = params.get("from") ?? "";
+      const to = params.get("to") ?? "";
+      ranges.push([from, to]);
+      if (ranges.length === 1) return route.fulfill({ status: 503, json: { error: "Unavailable" } });
+      const activity = Date.parse(to) < Date.parse(recent[0]!.endedAt) ? [earlier] : recent;
+      return route.fulfill({ json: { activity } });
+    });
+    const panel = await openToday(page);
+    await panel.getByRole("button", { name: "View activity log" }).click();
+    const dialog = page.getByRole("dialog");
+    const records = dialog.locator("a[data-session-id]");
+    await expect(records).toHaveCount(3);
+    await dialog.getByRole("button", { name: "Previous 26 weeks" }).click();
+    await dialog.getByRole("button", { name: "Retry" }).click();
+    await expect(records).toHaveCount(1);
+    await expect(records).toHaveAttribute("href", "/drills/older");
+    expect(ranges).toHaveLength(2);
+    expect(ranges[1]).toEqual(ranges[0]);
+    expect(Date.parse(ranges[0]![0]!)).toBeLessThan(Date.parse(earlier.endedAt));
+    expect(Date.parse(ranges[0]![1]!)).toBeGreaterThan(Date.parse(earlier.endedAt));
+    await dialog.getByRole("button", { name: "Next 26 weeks" }).click();
+    await expect(records).toHaveCount(3);
+    await expect(dialog.locator('[data-session-id="older"]')).toHaveCount(0);
+  });
+
+  test("an empty activity log remains accessible in Chinese at 1024px", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const panel = await openToday(page, true);
+    await page.getByRole("button", { name: "切换到中文界面" }).click();
+    await expect(panel).toContainText("学习足迹");
+    const log = panel.getByRole("button", { name: "查看学习记录" });
+    await log.hover();
+    await log.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("这段时间没有学习记录。");
+    await expect(dialog.locator("[data-session-id]")).toHaveCount(0);
+    await expect(day(dialog, "2026-11-05")).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(log).toBeFocused();
+  });
+});
+
+test("a finished Python Learning lesson opens from Today as the same saved session", async ({ page }) => {
+  await page.goto("/library?tab=python-course&card=" + lesson.cardId);
+  const row = page.locator(`[id="question-${lesson.cardId}"]`);
+  await row.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page).toHaveURL(/\/drills\/[^/]+$/);
+  const sessionPath = new URL(page.url()).pathname;
+  const id = sessionPath.split("/").at(-1)!;
+  await page.getByRole("button", { name: "Debrief", exact: true }).click();
+  const done = page.waitForResponse(r => r.url().endsWith("/" + id + "/complete"));
+  await page.getByRole("button", { name: "Finish Session" }).click();
+  expect((await (await done).json()).session).toMatchObject({
+    id, mode: "learning", stage: "COMPLETED", userFinalRating: null,
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "View activity log" }).click();
+  const link = page.getByRole("dialog").locator(`a[data-session-id="${id}"]`);
+  await expect(link).toHaveAttribute("href", sessionPath);
+  await expect(link).toContainText(lesson.cardTitle);
+  await link.click();
+  await expect(page).toHaveURL(sessionPath);
+  await expect(page.getByText("Session saved", { exact: true })).toBeVisible();
+});

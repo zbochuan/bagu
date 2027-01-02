@@ -20,21 +20,34 @@ import {
   scopeSnapshotForReviewItem,
 } from "./weakness-enrollment";
 
+const activityWindowMs = 186 * 86_400_000;
+
 export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication,
-  "passedCardIds" | "listActiveDrafts" | "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail" | "getHistory" | "getSettings"
+  "passedCardIds" | "listActiveDrafts" | "getCommandCenter" | "getSessionDetail" | "listCards" | "getCardDetail"
+  | "getHistory" | "getStudyActivity" | "getSettings"
 > {
   const { repos, fsrs, clock, requireSession } = deps;
 
   return {
     passedCardIds: () => repos.sessions.passedCardIds(),
     listActiveDrafts: () => repos.sessions.listActive(),
+    async getStudyActivity(fromIso, toIso) {
+      const from = Date.parse(fromIso);
+      const to = Date.parse(toIso);
+      if (!(from < to && to - from <= activityWindowMs)) {
+        throw new ApplicationError("VALIDATION_ERROR", "Activity requires a positive interval of at most 186 days.");
+      }
+      return repos.sessions.studyActivity(new Date(from).toISOString(), new Date(to).toISOString());
+    },
     async getCommandCenter(options?: CommandCenterOptions): Promise<CommandCenterData> {
       const nowIso = clock.nowIso();
+      // Use a half-open interval that includes completions at the current millisecond.
+      const until = Date.parse(nowIso) + 1;
       const [
         passedIds,
-        completedPracticeIds,
+        studiedCards,
         reviewedIds,
-        totalCompletedSessions,
+        completionStats,
         drafts,
         activity,
         dueRaw,
@@ -45,11 +58,11 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         transferMetric,
       ] = await Promise.all([
         repos.sessions.passedCardIds(),
-        repos.sessions.completedPracticeCardIds(),
+        repos.sessions.studiedCards(),
         repos.reviewItems.reviewedCardIds(),
-        repos.sessions.countCompleted(),
+        repos.sessions.completionStats(),
         repos.sessions.listActive(),
-        repos.sessions.activitySince(new Date(Date.parse(nowIso) - 8 * 86400000).toISOString()),
+        repos.sessions.studyActivity(new Date(until - activityWindowMs).toISOString(), new Date(until).toISOString()),
         repos.reviewItems.listDue(nowIso),
         repos.cards.list(),
         repos.sessions.listRecent(10),
@@ -88,6 +101,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
       const starterExercise =
         dueQueue.length === 0 ? selectStarterExercise(allCards, passedIds) : null;
 
+      const completedPracticeIds = studiedCards.filter(c => c.practiced).map(c => c.cardId);
       const practicedCardIds = Array.from(
         new Set([...passedIds, ...completedPracticeIds, ...reviewedIds]),
       );
@@ -104,8 +118,10 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
 
       await attachPlanDrafts(dailyPlan, drafts, cardById, repos, options);
       const passed = new Set(passedIds);
+      const studied = new Set(studiedCards.map(c => c.cardId));
       const track = (tab: string, label: string, cards: typeof allCards) => ({
         tab, label, total: cards.length, passed: cards.filter(c => passed.has(c.id)).length,
+        studied: cards.filter(c => studied.has(c.id)).length,
       });
       return {
         activity,
@@ -127,7 +143,7 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
         transferMetric,
         privacyPolicy: settings.privacyPolicy,
         totalActiveCards: allCards.length,
-        totalCompletedSessions,
+        ...completionStats,
         hotPassed: passedIds.filter(id => hot100.has(id) && cardById.has(id)).length,
       };
     },

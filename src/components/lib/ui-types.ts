@@ -21,6 +21,7 @@ import type {
   Strictness,
   WeaknessItemRecord,
 } from "@/core/contracts";
+import type { StudyEntry } from "@/core/ports";
 import type { CramSheetData } from "@/core/cram";
 import type { DailyPlanResult } from "@/core/scheduling";
 
@@ -43,8 +44,10 @@ export interface TransferMetric {
 }
 
 export interface CommandCenterData {
-  activity: Array<{ endedAt: string; elapsedSeconds: number }>;
-  tracks: Array<{ tab: string; label: string; passed: number; total: number }>;
+  activity: StudyEntry[];
+  firstActivityAt: string | null;
+  lastActivityAt: string | null;
+  tracks: Array<{ tab: string; label: string; studied: number; passed: number; total: number }>;
   activeSession: {
     session: SessionRecord;
     card: CardRecord;
