@@ -93,6 +93,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       const target = e.target as HTMLElement | null;
       if (
         !target ||
+        e.repeat ||
         document.querySelector("dialog[open]") ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
         target.isContentEditable ||
