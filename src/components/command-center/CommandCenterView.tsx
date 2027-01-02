@@ -1,6 +1,7 @@
 "use client";
 
 import { rememberOrigin } from "../lib/practice-origin";
+import { useLaunchScope } from "../lib/useLaunchScope";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,6 +46,7 @@ export function CommandCenterView() {
   const [failed, setFailed] = useState(false);
 
   const launching = useRef(false);
+  const beginLaunch = useLaunchScope();
   const swapping = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -147,6 +149,7 @@ export function CommandCenterView() {
     reviewItemId = task?.reviewItemId,
   ) {
     if (launching.current || busy) return;
+    const isCurrent = beginLaunch();
     launching.current = true;
     setBusy(true);
     setNotice("");
@@ -164,10 +167,12 @@ export function CommandCenterView() {
         // Single can resume matching work without taking over the plan's draft.
         excludedDraftId: !task && queue?.activeSessionId ? queue.activeSessionId : undefined,
       });
+      if (!isCurrent()) return;
       if (task) saveActivePlanSession(plan.tasks, task.id, session.id);
       rememberOrigin(session.id, "/");
       router.push(cardTypeRoute(card.type, session.id));
     } catch {
+      if (!isCurrent()) return;
       launching.current = false;
       setBusy(false);
       setNotice(zh ? "无法打开练习，请重试。" : "Could not open this exercise. Please retry.");

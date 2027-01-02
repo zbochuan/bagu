@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 1b2919c15cd4c693e1c18056fa20a0d84875be8d2ee1b134e6fdba5bafdf63ea
-    code_aggregate_sha256: fa7caf64c618d95051291a0a8fc7521ba20107e94e1584933909175408a5b088
+    doc_aggregate_sha256: a93677a980e5c53feb31f3b6de61172a1df760d6ab836d412cf7805a62a8e333
+    code_aggregate_sha256: d651eded929add86243779588b705b9637cf6b47b7c2104b2b232a7fb826ae45
     docs:
-      doc/subsystems/web-arenas.md: f09005d53b5ed70c1659d1628a1ed81e563646e115d7450f89f29463d549ca81
-      doc/subsystems/web-arenas.zh.md: 50326779d511c1dd48a10e0192876004a0590037a8f3f53b2a4b2537816517e9
+      doc/subsystems/web-arenas.md: 9d983c7daffe7cffb15854c039e16b8efbe4ae5cc96de76d27853dd72010d1ff
+      doc/subsystems/web-arenas.zh.md: aa7d24eb0c14ce1716fea40272ab78cba2b3536626e90763485363393ebcf14c
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -236,7 +236,7 @@ subsystems:
       src/components/coding/scratchpad-runner.ts: e4f8bec5b425d07fb661d84046d1e6a76470af7f638e972ea98717b5a2ec8bd9
       src/components/coding/scratchpad-snippet.ts: c2d87afad8b73a95c33de30d91c0506657edc2b284564fc69f0ed8ad81678910
       src/components/coding/test-case-metadata.ts: 2158acb2b8957d6059c4f709e67312e0d0291d3f0f10ec335090eeb840a4d83c
-      src/components/command-center/CommandCenterView.tsx: f2a7d0ca196fad61df32cacc83c4fbbff1ef24cd99c0daaa6b22810f979fb1e3
+      src/components/command-center/CommandCenterView.tsx: f608ca659819ea8e93a40e1a860f8dbb74613ec805533962f4af57af4041d876
       src/components/command-center/DailyPlanCard.tsx: fc5801072c8f40995d2d30372c3e252681e7a85cbc2e06a3559e98478ebf6fa2
       src/components/command-center/PracticeHistory.tsx: 4bc69938e72adf0e245b6938c13342cbead8fe122aabdff957de14bc7dce1c78
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d
@@ -255,6 +255,7 @@ subsystems:
       src/components/lib/practice-navigation.ts: 97b573de231e9019b0bc708c7b3d790ebee88e1c2f1df403d96b9d23060a6d02
       src/components/lib/practice-origin.ts: 7956b9cc91f7441e2d9c9f6da228e682541515d6ff9476cf20456771b59671a2
       src/components/lib/ui-types.ts: 4267c97f46706a5913774d1f95c7fbad4585eaf48c6637a973d0e2e6a4312ae3
+      src/components/lib/useLaunchScope.ts: 01be842fc86d81735f3500e299b0301d7c16f29a731cec2dc92bfe337972ab8a
       src/components/lib/usePracticeSession.ts: 4c7a6b1dc2f496393508518483bcb251ba0a4293164d41d2f72d8fe45c3a1cd2
       src/components/lib/useStartRelatedSession.ts: 3969fabe5dc010ca393c8522d7fa3c5d02896dd13cbd5bfdc16e11fe1e0f95c2
       src/components/lib/weakness-actions.ts: 5d439fabc293b7a6b8973fadb2a2f71a072ffa216669eead220468a106d2c99e
