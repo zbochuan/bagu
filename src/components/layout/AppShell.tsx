@@ -45,6 +45,8 @@ export function usePrivacyPolicy() {
 
 type PendingRestore = Promise<RestoreResult> | null;
 export const RestoreContext = createContext<[PendingRestore, (pending: PendingRestore) => void]>([null, () => {}]);
+type PendingSave = Promise<void> | null;
+export const SettingsSaveContext = createContext<[PendingSave, (pending: PendingSave) => void]>([null, () => {}]);
 
 const NAV_ITEMS: ReadonlyArray<{
   href: string;
@@ -245,10 +247,13 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const restore = useState<PendingRestore>(null);
+  const save = useState<PendingSave>(null);
   return (
     <LocaleProvider>
       <RestoreContext.Provider value={restore}>
-        <AppShellInner>{children}</AppShellInner>
+        <SettingsSaveContext.Provider value={save}>
+          <AppShellInner>{children}</AppShellInner>
+        </SettingsSaveContext.Provider>
       </RestoreContext.Provider>
     </LocaleProvider>
   );

@@ -2,16 +2,9 @@
 
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, PlugZap, RefreshCw, Save, XCircle } from "lucide-react";
-import type {
-  AppSettingsRecord,
-  ProviderConfig,
-} from "@/core/contracts";
-import {
-  isLoopbackUrl,
-  resolveAssistantStatus,
-  type ProviderAuthInfo,
-  type SettingsApiResponse,
-} from "@/core/assistant-status";
+import type { AppSettingsRecord, ProviderConfig } from "@/core/contracts";
+import { isLoopbackUrl, resolveAssistantStatus, type ProviderAuthInfo, type SettingsApiResponse } from "@/core/assistant-status";
+import { useLaunchScope } from "@/components/lib/useLaunchScope";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { SubscriptionConnection } from "./SubscriptionConnection";
 import { subscriptions, isSubscription } from "@/core/subscriptions";
@@ -19,7 +12,7 @@ import { BackupPanel, RestoreNotice, type CopyStep, type RestoreResult } from ".
 import { DataMaintenancePanel } from "./DataMaintenancePanel";
 import { AssistLevelMeta } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
-import { DEFAULT_OFFLINE_STATUS, RestoreContext, usePrivacyPolicy } from "@/components/layout/AppShell";
+import { DEFAULT_OFFLINE_STATUS, RestoreContext, SettingsSaveContext, usePrivacyPolicy } from "@/components/layout/AppShell";
 import { CustomProvidersPanel } from "./CustomProvidersPanel";
 import { useConnectionTests } from "./useConnectionTests";
 
@@ -36,24 +29,28 @@ export function SettingsView() {
   const [loading, setLoading] = useState(true);
   const [readAttempt, setReadAttempt] = useState(0);
   const [pendingRestore, setPendingRestore] = useContext(RestoreContext);
-  const [restoreAtEntry] = useState(pendingRestore);
+  const [pendingSave, setPendingSave] = useContext(SettingsSaveContext);
+  const [pendingAtEntry] = useState(pendingRestore ?? pendingSave);
   const restoring = pendingRestore !== null;
   const [copy, setCopy] = useState<CopyStep>("idle");
   const securingCopy = copy !== "idle";
   const [clearing, setClearing] = useState(false);
   const [restored, setRestored] = useState<RestoreResult | null>(null);
-  const [saving, setSaving] = useState(false);
+  const saving = pendingSave !== null;
+  const beginSave = useLaunchScope();
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const applySettingsResponse = useCallback(
-    (res: SettingsApiResponse) => {
+    (res: SettingsApiResponse, updateForm = true) => {
+      // Keep the shell current even if the returning form's read fails.
+      setPrivacyPolicy(res.privacyPolicy);
+      setAssistantStatus(res.assistantStatus ?? resolveAssistantStatus(res));
+      if (!updateForm) return;
       setSettings(res);
       setSaved(JSON.stringify(res));
       setProviderAuth(res.providerAuth ?? {});
-      setPrivacyPolicy(res.privacyPolicy);
-      setAssistantStatus(res.assistantStatus ?? resolveAssistantStatus(res));
     },
     [setAssistantStatus, setPrivacyPolicy],
   );
@@ -62,13 +59,13 @@ export function SettingsView() {
     const controller = new AbortController();
     const { signal } = controller;
     async function read() {
-      // Only a returning page joins the import. The initiating form keeps its edits on rejection.
-      if (restoreAtEntry && readAttempt === 0) {
+      // Only a returning page joins the write. The initiating form keeps its edits on rejection.
+      if (pendingAtEntry && readAttempt === 0) {
         try {
-          const result = await restoreAtEntry;
-          if (!signal.aborted) setRestored(result);
+          const result = await pendingAtEntry;
+          if (!signal.aborted && result) setRestored(result);
         } catch (err) {
-          if (!signal.aborted) setError(err instanceof Error ? err.message : "Restore failed.");
+          if (!signal.aborted) setError(err instanceof Error ? err.message : "Could not update settings.");
         }
       }
       if (signal.aborted) return;
@@ -79,7 +76,7 @@ export function SettingsView() {
       if (!signal.aborted) setError(err instanceof Error ? err.message : "Failed to load settings");
     }).finally(() => { if (!signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [applySettingsResponse, readAttempt, restoreAtEntry]);
+  }, [applySettingsResponse, readAttempt, pendingAtEntry]);
 
   function reloadSettings() {
     setLoading(true);
@@ -103,10 +100,10 @@ export function SettingsView() {
 
   const handleSave = async () => {
     if (!settings || saving || loading || restoring || securingCopy) return;
-    setSaving(true);
     setError(null);
     setMessage(null);
-    try {
+    const isCurrent = beginSave();
+    const operation = (async () => {
       const selected = settings.providers.find(p => p.providerId === settings.activeProviderId);
       if (selected && isSubscription(selected.kind) && (await apiGet<{ status: string }>("/api/" + selected.kind)).status !== "connected") {
         throw new Error(`Sign in with ${subscriptions[selected.kind].name} before saving, or choose Offline.`);
@@ -135,15 +132,21 @@ export function SettingsView() {
         ...(Object.keys(providerApiKeys).length > 0 ? { providerApiKeys } : {}),
         vimEnabled: settings.vimEnabled,
       });
-      applySettingsResponse(updated);
+      const active = isCurrent();
+      applySettingsResponse(updated, active);
+      if (!active) return;
       setRestored(null);
       setApiKeyDrafts({});
       setClearedKeys({});
       setMessage("saved");
+    })();
+    setPendingSave(operation);
+    try {
+      await operation;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save settings");
+      if (isCurrent()) setError(err instanceof Error ? err.message : "Failed to save settings");
     } finally {
-      setSaving(false);
+      setPendingSave(null);
     }
   };
 
@@ -246,6 +249,7 @@ export function SettingsView() {
         <h1>{t("settings.title")}</h1>
         {restored && <RestoreNotice result={restored} />}
         {restoring ? <p role="status">{zh ? "正在恢复…" : "Restoring…"}</p> :
+          saving ? <p role="status">{zh ? "保存中…" : "Saving…"}</p> :
           loading ? (zh ? "正在读取设置…" : "Loading settings…") : (
           <>
             <p role="alert" className="text-fail">
