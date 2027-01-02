@@ -91,7 +91,9 @@ export async function launchTargetedWeaknessCheck(
  */
 export async function launchTargetedProposalCheck(
   input: EnrollProposalInput,
+  origin?: string,
+  isCurrent?: () => boolean,
 ): Promise<string> {
   const enrolled = await enrollSkillProposalInQueue(input);
-  return startTargetedSession(enrolled.createdReviewItem);
+  return startTargetedSession(enrolled.createdReviewItem, origin, isCurrent);
 }
