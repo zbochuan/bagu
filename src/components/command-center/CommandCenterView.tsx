@@ -2,14 +2,14 @@
 
 import { rememberOrigin } from "../lib/practice-origin";
 import { useLaunchScope } from "../lib/useLaunchScope";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StarterCardPanel } from "./StarterCardPanel";
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { cardTypeRoute, type CommandCenterData } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
-import { usePrivacyPolicy } from "@/components/layout/AppShell";
+import { RestoreContext, usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
   clearPlan,
   fitResumedPlan,
@@ -37,6 +37,15 @@ function getPlan(minutes: number, ids: string[], signal?: AbortSignal, queue?: A
 }
 
 export function CommandCenterView() {
+  const [pendingRestore] = useContext(RestoreContext);
+  const { locale } = useLocale();
+  if (pendingRestore) {
+    return <div role="status" className="desk">{locale === "zh" ? "正在恢复…" : "Restoring…"}</div>;
+  }
+  return <TodayPlan />;
+}
+
+function TodayPlan() {
   const router = useRouter();
   const { setPrivacyPolicy } = usePrivacyPolicy();
   const { locale, t } = useLocale();

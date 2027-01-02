@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { apiPost } from "@/components/lib/api-client";
+import { clearWorkspacePlan } from "@/components/lib/daily-plan-queue";
 import type { WorkspaceBackup } from "@/core/contracts/backup";
 import { useLocale } from "@/components/lib/i18n";
 
@@ -70,9 +71,11 @@ export function BackupPanel({ disabled, onPreview, onRestoringChange, onRestore 
 
   async function restore() {
     if (!backup || busy || disabled) return;
-    const operation = saveCurrentCopy().then(() =>
-      apiPost<RestoreResult>("/api/import", { backup, replace: true }),
-    );
+    const operation = saveCurrentCopy().then(async () => {
+      const result = await apiPost<RestoreResult>("/api/import", { backup, replace: true });
+      clearWorkspacePlan();
+      return result;
+    });
     onRestoringChange(operation);
     setBusy(true);
     setError("");
