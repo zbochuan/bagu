@@ -1,6 +1,7 @@
 "use client";
 // @see doc/subsystems/web-arenas.md
 import { useRef, useState, type CSSProperties } from "react";
+import { Check } from "lucide-react";
 import type { StudyEntry } from "@/core/ports";
 import { useLocale } from "../lib/i18n";
 import { dayKey, type activityWindow } from "./activity-calendar";
@@ -32,6 +33,12 @@ export function StudyMap({ range, groups, selected, onPick }: Props) {
   const today = dayKey(new Date());
   const last = days.findLastIndex(day => day < end);
   const columns = days.length / 7;
+  const compact = columns === 13;
+  const passLabel = zh ? "独立通过" : "Independent pass";
+  const passDays = new Set<string>();
+  for (const [key, sessions] of groups) {
+    if (sessions.some(entry => entry.independentPass)) passDays.add(key);
+  }
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [cursor, setCursor] = useState(() => {
     const initial = days.findIndex(day => dayKey(day) === selected);
@@ -42,7 +49,9 @@ export function StudyMap({ range, groups, selected, onPick }: Props) {
   const preview = days[hover ?? focus ?? -1];
   const months = new Intl.DateTimeFormat(locale, { month: "short" });
   const dates = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric" });
-  const label = (day: Date) => dates.format(day) + " · " + summary(groups.get(dayKey(day)) ?? [], zh);
+  const previewDates = compact ? new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }) : dates;
+  const label = (day: Date, format = dates) => format.format(day) + " · " + summary(groups.get(dayKey(day)) ?? [], zh);
+  const showPass = preview ? passDays.has(dayKey(preview)) : passDays.size > 0;
 
   return (
     <div className="activity-map" style={{ "--weeks": columns } as CSSProperties}>
@@ -64,13 +73,15 @@ export function StudyMap({ range, groups, selected, onPick }: Props) {
           const key = dayKey(day);
           if (day >= end) return <span key={key} aria-hidden="true" />;
           const count = groups.get(key)?.length ?? 0;
+          const passed = passDays.has(key);
           return (
             <button type="button" key={key} ref={el => { buttons.current[i] = el; }}
               data-date={key} data-level={Math.min(count, 4)}
-              aria-label={label(day)} aria-pressed={selected !== undefined ? selected === key : undefined}
+              aria-label={label(day) + (passed ? " · " + passLabel : "")}
+              aria-pressed={selected !== undefined ? selected === key : undefined}
               aria-current={key === today ? "date" : undefined}
               tabIndex={i === cursor ? 0 : -1}
-              onFocus={() => { setCursor(i); setFocus(i); }}
+              onFocus={() => { setHover(undefined); setCursor(i); setFocus(i); }}
               onMouseEnter={() => setHover(i)}
               onClick={() => onPick(key)}
               onKeyDown={event => {
@@ -82,12 +93,18 @@ export function StudyMap({ range, groups, selected, onPick }: Props) {
                 const next = offset === undefined ? (event.key === "Home" ? 0 : last) : i + offset;
                 if (next >= 0 && next <= last) buttons.current[next]?.focus();
               }}
-            />
+            >
+              {passed && <Check aria-hidden="true" strokeWidth={3.5} />}
+            </button>
           );
         })}
       </div>
       <div className="am-caption">
-        {preview ? <span>{label(preview)}</span> : (
+        {showPass && <span className="am-pass">
+          <Check size={14} strokeWidth={3} aria-hidden="true" />
+          <span className={preview && compact ? "sr-only" : undefined}>{passLabel}</span>
+        </span>}
+        {preview ? <span>{label(preview, previewDates)}</span> : (
           <div className="am-scale">
             <span>{zh ? "少" : "Less"}</span>
             {[0, 1, 2, 3, 4].map(n => <i key={n} data-level={n} />)}
