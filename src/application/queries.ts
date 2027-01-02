@@ -171,25 +171,20 @@ export function workspaceQueries(deps: ApplicationContext): Pick<BaguApplication
           : null;
 
       let fsrsPreview: SessionDetailData["fsrsPreview"] = null;
-      if (session.mode === "practice" && fsrsState) {
-        const preview = fsrs.previewRatings(fsrsState, clock.now());
+      if (session.mode === "practice" && session.stage !== "COMPLETED" && fsrsState) {
+        const now = clock.now();
+        const preview = fsrs.previewRatings(fsrsState, now);
+        const previewedAt = now.toISOString();
+        const interval = (rating: keyof typeof preview) => ({
+          previewedAt,
+          due: preview[rating].nextState.due,
+          scheduledDays: preview[rating].scheduledDays,
+        });
         fsrsPreview = {
-          again: {
-            due: preview.again.nextState.due,
-            scheduledDays: preview.again.scheduledDays,
-          },
-          hard: {
-            due: preview.hard.nextState.due,
-            scheduledDays: preview.hard.scheduledDays,
-          },
-          good: {
-            due: preview.good.nextState.due,
-            scheduledDays: preview.good.scheduledDays,
-          },
-          easy: {
-            due: preview.easy.nextState.due,
-            scheduledDays: preview.easy.scheduledDays,
-          },
+          again: interval("again"),
+          hard: interval("hard"),
+          good: interval("good"),
+          easy: interval("easy"),
         };
       }
 

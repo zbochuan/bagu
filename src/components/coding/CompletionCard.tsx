@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, BookmarkCheck, Loader2, Target, TrendingUp } from "lucide-react";
 import type { WeaknessItemRecord, WeaknessTransition } from "@/core/contracts";
 import { apiPost } from "@/components/lib/api-client";
-import { cardTypeRoute, formatIntervalDays, type CompletionSummary } from "@/components/lib/ui-types";
+import { cardTypeRoute, formatReviewInterval, type CompletionSummary } from "@/components/lib/ui-types";
 import { launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
 import { useLaunchScope } from "@/components/lib/useLaunchScope";
 import {
@@ -73,11 +73,11 @@ export function CompletionCard({
     if (!completionSummary || completionSummary.nextScheduledDays === null) {
       return zh ? "未更新排期" : "Schedule unchanged";
     }
-    const nextLabel = formatIntervalDays(completionSummary.nextScheduledDays);
-    if (completionSummary.priorReps === 0 || completionSummary.priorScheduledDays === null) {
-      return `${zh ? "新题" : "New"} → ${nextLabel}`;
-    }
-    return `${formatIntervalDays(completionSummary.priorScheduledDays)} → ${nextLabel}`;
+    const { nextScheduledDays, nextIntervalSeconds, priorScheduledDays, priorIntervalSeconds, priorReps } = completionSummary;
+    const nextLabel = formatReviewInterval(nextScheduledDays, nextIntervalSeconds);
+    if (priorReps === 0) return `${zh ? "新题" : "New"} → ${nextLabel}`;
+    if (priorScheduledDays === null) return nextLabel;
+    return `${formatReviewInterval(priorScheduledDays, priorIntervalSeconds)} → ${nextLabel}`;
   })();
 
   const nextTarget = isPlanSession

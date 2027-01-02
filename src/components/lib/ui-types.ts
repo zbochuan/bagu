@@ -100,7 +100,9 @@ export interface NextDuePreview {
 
 export interface CompletionSummary {
   priorScheduledDays: number | null;
+  priorIntervalSeconds: number | null;
   priorReps: number | null;
+  nextIntervalSeconds: number | null;
   nextScheduledDays: number | null;
   rating: FsrsRating | null;
   queueProgress: QueueProgress | null;
@@ -113,7 +115,7 @@ export interface SessionDetailData {
   snapshot: CardSnapshotRecord;
   reviewItem: ReviewItem | null;
   fsrsState: FsrsStateRecord | null;
-  fsrsPreview: Record<FsrsRating, { scheduledDays: number; elapsedDays: number }> | null;
+  fsrsPreview: Record<FsrsRating, { scheduledDays: number; elapsedDays: number; intervalSeconds: number | null }> | null;
   completionSummary: CompletionSummary | null;
   observations: ObservationRecord[];
   messages: ExaminerMessageRecord[];
@@ -136,6 +138,7 @@ export interface HistoryData {
     card: CardRecord | null;
     assessments: AssessmentRecord[];
     reviewLog: FsrsReviewLogRecord | null;
+    reviewIntervalSeconds: number | null;
   }>;
   weaknesses: WeaknessItemRecord[];
   takeaways: PersonalTakeawayRecord[];
@@ -229,10 +232,21 @@ export function formatShortDate(iso: string | null, locale: Locale): string {
   });
 }
 
-export function formatIntervalDays(days: number): string {
-  if (days <= 0) return "<1d";
-  if (days < 1) return `${Math.max(1, Math.round(days * 24))}h`;
-  if (days < 30) return `${Math.round(days)}d`;
+export function formatReviewInterval(
+  days: number,
+  intervalSeconds: number | null,
+  scale: "compact" | "days" = "compact",
+): string {
+  if (!Number.isFinite(days) || days < 0) return "—";
+  if (days < 1) {
+    const seconds = intervalSeconds ?? Math.round(days * 86400);
+    if (!Number.isInteger(seconds) || seconds <= 0 || seconds >= 86400) return "<1d";
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor(seconds / 60) % 60;
+    const remainder = seconds % 60;
+    return (hours ? `${hours}h` : "") + (minutes ? `${minutes}m` : "") + (remainder ? `${remainder}s` : "");
+  }
+  if (scale === "days" || days < 30) return `${Math.round(days)}d`;
   const months = days / 30;
   if (months < 12) return `${months.toFixed(1)}mo`;
   return `${(days / 365).toFixed(1)}y`;

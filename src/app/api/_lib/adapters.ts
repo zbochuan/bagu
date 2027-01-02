@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { RunnerResultSchema, type CardSnapshotRecord, type SessionRecord } from "@/core/contracts";
 import { independentCodingPrompt } from "@/core/content/practice-scaffolding";
 import { canRevealReferenceAnswer, canRevealSolution } from "@/core/session";
@@ -10,7 +11,7 @@ import type { TransferMetric as AppTransferMetric } from "@/core/assessment";
 import type {
   CardRecord,
   Cheatsheet,
-  FsrsRating,
+  FsrsReviewLogRecord,
   ObservationRecord,
   PrivacyPolicy,
   ReviewItem,
@@ -175,6 +176,35 @@ export function sessionSnapshot(
   return { ...snapshot, payload };
 }
 
+// Backups may contain incomplete state. Keep day counts when an exact delay is unavailable.
+const timestamp = z.iso.datetime({ offset: true });
+const reviewState = z.object({
+  scheduledDays: z.number().nonnegative().nullable().catch(null),
+  reps: z.number().int().nonnegative().nullable().catch(null),
+  lastReview: timestamp.nullable().catch(null),
+  due: timestamp.nullable().catch(null),
+});
+
+function readReviewState(json?: string) {
+  if (!json) return null;
+  try {
+    return reviewState.safeParse(JSON.parse(json)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function shortDelay(start: string | null, due: string | null): number | null {
+  if (!start || !due) return null;
+  const seconds = Math.round((Date.parse(due) - Date.parse(start)) / 1000);
+  return seconds > 0 && seconds < 86400 ? seconds : null;
+}
+
+function savedDelay(log?: FsrsReviewLogRecord | null) {
+  if (!log || log.scheduledDays >= 1 || !timestamp.safeParse(log.reviewedAt).success) return null;
+  return shortDelay(log.reviewedAt, readReviewState(log.nextStateJson)?.due ?? null);
+}
+
 export function adaptSessionDetail(
   data: AppSessionDetailData,
   opts: {
@@ -189,10 +219,12 @@ export function adaptSessionDetail(
 
   let fsrsPreview: UiSessionDetailData["fsrsPreview"] = null;
   if (data.fsrsPreview) {
-    const out = {} as Record<FsrsRating, { scheduledDays: number; elapsedDays: number }>;
+    const out = {} as NonNullable<UiSessionDetailData["fsrsPreview"]>;
     for (const rating of ["again", "hard", "good", "easy"] as const) {
+      const { previewedAt, due, scheduledDays } = data.fsrsPreview[rating];
       out[rating] = {
-        scheduledDays: data.fsrsPreview[rating].scheduledDays,
+        scheduledDays,
+        intervalSeconds: shortDelay(previewedAt, due),
         elapsedDays: 0,
       };
     }
@@ -200,24 +232,7 @@ export function adaptSessionDetail(
   }
 
   const latestRunInfo = extractLatestRunWithId(data.observations);
-  let priorScheduledDays: number | null = null;
-  let priorReps: number | null = null;
-  if (data.latestReviewLog) {
-    try {
-      const parsedPrior = JSON.parse(data.latestReviewLog.priorStateJson) as {
-        scheduledDays?: number;
-        reps?: number;
-      };
-      if (typeof parsedPrior.scheduledDays === "number") {
-        priorScheduledDays = parsedPrior.scheduledDays;
-      }
-      if (typeof parsedPrior.reps === "number") {
-        priorReps = parsedPrior.reps;
-      }
-    } catch {
-      // ignore malformed prior state
-    }
-  }
+  const prior = readReviewState(data.latestReviewLog?.priorStateJson);
 
   return {
     session: data.session,
@@ -227,8 +242,10 @@ export function adaptSessionDetail(
     fsrsState: data.fsrsState,
     fsrsPreview,
     completionSummary: data.session.stage === "COMPLETED" ? {
-      priorScheduledDays,
-      priorReps,
+      priorScheduledDays: prior?.scheduledDays ?? null,
+      priorReps: prior?.reps ?? null,
+      priorIntervalSeconds: prior && prior.reps ? shortDelay(prior.lastReview, prior.due) : null,
+      nextIntervalSeconds: savedDelay(data.latestReviewLog),
       nextScheduledDays: data.latestReviewLog?.scheduledDays ?? null,
       rating: data.latestReviewLog?.rating ?? null,
       queueProgress: data.queueProgress,
@@ -288,6 +305,7 @@ export function adaptHistory(data: AppHistoryData): UiHistoryData {
       },
       assessments: assessmentsBySession.get(entry.session.id) ?? [],
       reviewLog: logBySession.get(entry.session.id) ?? null,
+      reviewIntervalSeconds: savedDelay(logBySession.get(entry.session.id)),
     })),
     weaknesses: data.weaknesses,
     takeaways: data.takeaways,
