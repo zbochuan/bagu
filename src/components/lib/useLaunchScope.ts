@@ -3,15 +3,15 @@
 
 import { useCallback, useLayoutEffect, useRef } from "react";
 
-/** Only the latest launch from this view can update browser storage or navigate. */
-export function useLaunchScope() {
+/** Retire a launch when its view unmounts or switches tabs in place. */
+export function useLaunchScope(view?: string) {
   const active = useRef<symbol | null>(null);
 
   useLayoutEffect(() => {
     return () => {
       active.current = null;
     };
-  }, []);
+  }, [view]);
 
   return useCallback(() => {
     const launch = Symbol();
