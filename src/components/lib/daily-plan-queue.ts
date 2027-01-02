@@ -277,6 +277,15 @@ export function consumePlanStepForSession(
 
 const DEFER_KEY = "bagu.daily_plan.deferred.v1";
 
+export function clearWorkspacePlan(storage?: StorageLike) {
+  clearPlan(storage);
+  try {
+    getStorage(storage)?.removeItem(DEFER_KEY);
+  } catch {
+    // Storage may be unavailable even after a successful import.
+  }
+}
+
 export function readDeferred(date = new Date(), storage?: StorageLike): string[] {
   try {
     const saved = JSON.parse(getStorage(storage)?.getItem(DEFER_KEY) ?? "null");

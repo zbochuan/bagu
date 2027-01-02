@@ -59,27 +59,64 @@ async function mockWorkspace(page: Page, summary = { sessions: 1, reviews: 0, ta
   return { counts, writes, next, completeImport };
 }
 
-async function beginRestore(page: Page) {
-  await page.locator("#defaultMode").selectOption("learning");
-  await page.getByLabel(/^API Key/).fill("test-only-draft");
+const planKeys = {
+  queue: "bagu.daily_plan.active_queue.v2",
+  deferred: "bagu.daily_plan.deferred.v1",
+  budget: "bagu.daily_plan.budget_minutes.v1",
+};
+
+function planState(page: Page) {
+  return page.evaluate(keys => ({
+    queue: localStorage.getItem(keys.queue), deferred: localStorage.getItem(keys.deferred),
+    budget: localStorage.getItem(keys.budget), locale: localStorage.getItem("bagu.locale"),
+  }), planKeys);
+}
+
+async function seedPlan(page: Page, finished = false) {
+  await page.evaluate(({ keys, finished }) => {
+    const day = new Date().toDateString();
+    const step = { id: "algo.two_sum", cardId: "algo.two_sum", cardType: "leetcode",
+      cardTitle: "Two Sum", draftId: "old-draft", estimatedMinutes: 12 };
+    localStorage.setItem(keys.budget, "45");
+    localStorage.setItem(keys.deferred, JSON.stringify({ day, ids: ["softmax.stable"] }));
+    localStorage.setItem(keys.queue, JSON.stringify({
+      day, budgetMinutes: 45, completed: [{ id: "old-step", estimatedMinutes: 10 }],
+      ...(finished ? { steps: [], completedDay: day, lastConsumedSessionId: "old-session" }
+        : { steps: [step], activeStepId: step.id, activeSessionId: step.draftId }),
+    }));
+  }, { keys: planKeys, finished });
+  return planState(page);
+}
+
+async function previewBackup(page: Page) {
   await page.locator('input[type="file"]').setInputFiles({
     name: "fixture.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)),
   });
+}
+
+async function beginRestore(page: Page) {
+  await page.locator("#defaultMode").selectOption("learning");
+  await page.getByLabel(/^API Key/).fill("test-only-draft");
+  await previewBackup(page);
   await page.getByRole("button", { name: "Back up & replace workspace" }).click();
 }
 
 test("successful restore invalidates old settings and retries only the failed read", async ({ page }) => {
   const { counts, writes, next, completeImport } = await mockWorkspace(page);
   await page.goto("/settings");
+  const before = await seedPlan(page);
   const save = page.getByRole("button", { name: "Save Settings" });
   await beginRestore(page);
+  expect(await planState(page)).toEqual(before);
   await completeImport();
   const read = await next();
+  expect(await planState(page)).toEqual({ ...before, queue: null, deferred: null });
   await expect(page.locator("#defaultMode")).toHaveCount(0);
   await expect(page.getByText("Restored 1 session, 0 reviews, and 0 takeaways.", { exact: false })).toBeVisible();
   await read.fulfill({ status: 503, json: { error: "Read unavailable" } });
   const alert = page.getByRole("main").getByRole("alert");
   await expect(alert).toBeVisible();
+  expect(await planState(page)).toEqual({ ...before, queue: null, deferred: null });
   await expect(save).toHaveCount(0);
   await expect(page.locator("#defaultMode")).toHaveCount(0);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
@@ -123,17 +160,62 @@ test("successful restore invalidates old settings and retries only the failed re
 test("restore and save cannot overlap, and a rejected import leaves the original edits usable", async ({ page }) => {
   const { counts, writes, completeImport } = await mockWorkspace(page);
   await page.goto("/settings");
+  const before = await seedPlan(page);
+  await previewBackup(page);
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(await planState(page)).toEqual(before);
   await beginRestore(page);
   const save = page.getByRole("button", { name: "Save Settings" });
   await expect(save).toBeDisabled();
   await completeImport(false);
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Invalid backup");
+  expect(await planState(page)).toEqual(before);
   await expect(save).toBeEnabled();
   await expect(page.locator("#defaultMode")).toHaveValue("learning");
   await expect(page.getByLabel(/^API Key/)).toHaveValue("test-only-draft");
   await expect(page.getByLabel(/I consent/)).toBeChecked();
   expect(writes).toEqual([]);
   expect(counts).toEqual({ exports: 1, imports: 1, readsAfterImport: 0 });
+});
+
+test("Today waits for a pending import and rebuilds the finished plan with the same budget", async ({ page }) => {
+  const { completeImport, counts } = await mockWorkspace(page);
+  const queries: URLSearchParams[] = [];
+  await page.route("**/api/command-center?*", route => {
+    queries.push(new URL(route.request().url()).searchParams);
+    const card = { id: "softmax.stable", title: "Stable Softmax", type: "ai_coding" };
+    const task = { id: card.id, card, estimatedMinutes: 10, reason: "new" };
+    return route.fulfill({ json: {
+      dailyPlan: { budgetMinutes: 45, totalEstimatedMinutes: 10, tasks: [task] },
+      stats: { totalCards: 1, dueCount: 0, activeWeaknesses: 0 },
+      activity: [], tracks: [], dueQueue: [], recentSessions: [], weaknesses: [], privacyPolicy: "local_only",
+    } });
+  });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/settings");
+  await page.locator(".locale-button").click();
+  const before = await seedPlan(page, true);
+  const nav = page.getByRole("navigation");
+  const today = nav.getByRole("link", { name: "今日" });
+  await today.click();
+  await expect(page.getByRole("heading", { name: "今日计划已完成" })).toBeVisible();
+  expect(queries.at(-1)?.get("exclude")).toBe("softmax.stable");
+  queries.length = 0;
+  await nav.getByRole("link", { name: "设置" }).click();
+  await beginRestore(page);
+  await today.click();
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("正在恢复…");
+  expect(await planState(page)).toEqual(before);
+  expect(queries).toHaveLength(0);
+  await completeImport();
+  await expect(page.getByRole("button", { name: "开始计划" })).toBeEnabled();
+  await expect(page.getByLabel("计划时长")).toHaveValue("45");
+  await expect(page.locator(".feature")).toContainText("Stable Softmax");
+  await expect(page.getByText(/今日计划已完成|撤销暂缓/)).toHaveCount(0);
+  expect(await planState(page)).toEqual({ queue: null, deferred: null, budget: "45", locale: "zh" });
+  expect(queries).toHaveLength(1);
+  expect(Object.fromEntries(queries[0]!)).toEqual({ budgetMinutes: "45", exclude: "" });
+  expect(counts.imports).toBe(1);
 });
 
 test("a late workspace status response cannot reconnect the old model after restore", async ({ page }) => {
