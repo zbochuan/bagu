@@ -94,7 +94,9 @@ export function CardFilters({
               Clear
             </button>
           ) : null}
-          <span className="font-mono text-fg-muted">{resultCount} cards</span>
+          <span className="font-mono text-fg-muted">
+            {resultCount} {locale === "zh" ? "题" : resultCount === 1 ? "card" : "cards"}
+          </span>
         </div>
       </div>
       {open && <div className="flex gap-2 flex-wrap text-[13px]">
