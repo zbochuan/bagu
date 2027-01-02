@@ -67,6 +67,7 @@ export interface DebriefPanelProps {
   fsrsPreview: Record<FsrsRating, { scheduledDays: number; elapsedDays: number }> | null;
   suggestedRating: FsrsRating | null;
   isCompleted: boolean;
+  showCompletionCard?: boolean;
   userFinalRating: FsrsRating | null;
   evaluating: boolean;
   completing: boolean;
@@ -107,6 +108,7 @@ export function DebriefPanel({
   fsrsPreview,
   suggestedRating,
   isCompleted,
+  showCompletionCard = true,
   userFinalRating,
   evaluating,
   completing,
@@ -374,7 +376,7 @@ export function DebriefPanel({
       </div>
 
       {(reviewReady || mode === "learning") && <>
-      {isCompleted && <CompletionCard
+      {isCompleted && showCompletionCard && <CompletionCard
           completionSummary={completionSummary}
           sessionId={sessionId}
           weaknessTransitions={debrief?.weaknessTransitions}

@@ -235,9 +235,11 @@ export function ExaminerPane({
           ) : null}
         </div>
       ) : null}
-      {canReview && (!isCompleted || reviewing) && (
+      {canReview && (
         <div hidden={!reviewing} inert={busy || isPaused || !reviewing} className="min-h-0 flex-1 overflow-y-auto p-3">
           <DebriefPanel
+            key={session.id}
+            showCompletionCard={reviewing}
             reviewReady={ready}
             assistLevel={session.assistLevel}
             mode={session.mode}
