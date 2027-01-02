@@ -1,7 +1,7 @@
 "use client";
 // @see doc/subsystems/web-arenas.md
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PracticeNavigation } from "@/components/lib/practice-navigation";
@@ -127,12 +127,17 @@ export function DebriefPanel({
 }: DebriefPanelProps) {
   const { assistantStatus: contextAssistantStatus } = usePrivacyPolicy();
   const assistantStatus = assistantStatusProp ?? contextAssistantStatus;
-  const root = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const guard = React.useContext(PracticeNavigation);
   const aiOnline = assistantStatus.mode === "online";
   const { locale, t } = useLocale();
-  const [selectedRating, setSelectedRating] = useState<FsrsRating | null>(userFinalRating);
+  const [selection, setSelection] = useState({ rating: userFinalRating, viaShortcut: false });
+  const selectedRating = selection.rating;
+  useLayoutEffect(() => {
+    // Wait for the enabled button and its preview, even when reselecting the same rating.
+    if (selection.viaShortcut) confirmRef.current?.focus();
+  }, [selection]);
   const [edits, setEdits] = useState<Record<string, ManualAssessmentDraft>>({});
   const [prefillsCleared, setPrefillsCleared] = useState(false);
   const [selectedEnrollSkills, setSelectedEnrollSkills] = useState(() => new Set<string>());
@@ -265,31 +270,25 @@ export function DebriefPanel({
   );
 
   useEffect(() => {
-    if (!reviewReady || isCompleted || mode !== "practice") return;
+    if (!reviewReady || isCompleted || completing || mode !== "practice") return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
-        e.defaultPrevented || document.querySelector("dialog[open]") || target?.closest('[role="separator"]') ||
-        !target || !root.current?.getClientRects().length || root.current.closest("[inert]") ||
+        e.defaultPrevented || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey ||
+        document.querySelector("dialog[open], details.options[open]") ||
+        !target || !confirmRef.current?.getClientRects().length || confirmRef.current.closest("[inert]") ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-        target.isContentEditable ||
-        target.closest(".cm-editor") ||
-        e.metaKey || e.ctrlKey || e.altKey
+        target.isContentEditable || target.closest('.cm-editor, [role="separator"]')
       ) {
         return;
       }
       const matched = RATING_OPTIONS.find((opt) => opt.key === e.key);
       if (matched) {
         e.preventDefault();
-        setSelectedRating(matched.rating);
+        setSelection({ rating: matched.rating, viaShortcut: true });
         return;
       }
-      if (
-        e.key === "Enter" &&
-        !completing &&
-        selectedRating &&
-        !["BUTTON", "A", "SUMMARY"].includes(target.tagName)
-      ) {
+      if (e.key === "Enter" && selectedRating && !target.closest("button, a, summary")) {
         e.preventDefault();
         handleConfirm(false);
       }
@@ -304,7 +303,8 @@ export function DebriefPanel({
     <RatingPanel mode={mode} isCompleted={isCompleted} completing={completing}
       suggestedRating={suggestedRating} userFinalRating={userFinalRating}
       debrief={debrief} fsrsPreview={fsrsPreview}
-      selectedRating={selectedRating} setSelectedRating={setSelectedRating}
+      confirmRef={confirmRef} selectedRating={selectedRating}
+      setSelectedRating={rating => setSelection({ rating, viaShortcut: false })}
       secondaryFinishAction={secondaryFinishAction || !reviewReady} handleConfirm={handleConfirm}
     />
   );
@@ -313,7 +313,7 @@ export function DebriefPanel({
   );
 
   return (
-    <div ref={root} className="space-y-4">
+    <div className="space-y-4">
       {finishFirst && ratingPanel}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-elevated/50 px-3.5 py-2.5">
         <div className="flex items-center gap-2">

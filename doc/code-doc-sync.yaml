@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 81eee5fcad773f026ea0f480256a568ca5ed11a18410d7377f5977d496143138
-    code_aggregate_sha256: e4d222132c8e5095effceb23da053520c21e663be972ccbdd663a45155e7d3e0
+    doc_aggregate_sha256: 1c6b3b0a1264e285c6e65662d7b11a8e3879dbea46d054c6cbac3f10bbbb38ac
+    code_aggregate_sha256: 37443e099462b146548bdbda720809c69d0e0baaf0bb87395b5fd8b411b7a611
     docs:
-      doc/subsystems/web-arenas.md: 7b0e592ffb2ac5700fdc18c4a5fec425797aa90603a3171955b5fe6dada1f59b
-      doc/subsystems/web-arenas.zh.md: 32fd39b3eaa3ba28dc1a6d79a4b32a8821d01975245aca8769c8780fdbfa52b1
+      doc/subsystems/web-arenas.md: e2ed160224678ea0c77073e529571154bd415ad2abeb2889ca669680be1728f0
+      doc/subsystems/web-arenas.zh.md: 038982ca8230bf21308521d49df17f84a90f8ab65eefb210a0ac0abd1a417f1e
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -219,7 +219,7 @@ subsystems:
       src/components/coding/CourseContinuation.tsx: 4cdc9d36a571d1a643cab3560569ad900b469fdac4a074ca4cf3ec1491adcc24
       src/components/coding/DebriefChecklist.tsx: 1b8cb769fb1a2d7a91dc5a8580685d6b908835b3b850577e57c5e3ec44d13124
       src/components/coding/DebriefFeedbackGrid.tsx: 50c6d537b22cb7637c5cf92c66cd2f7abd276154b0447df41b888d2c50004e90
-      src/components/coding/DebriefPanel.tsx: 4eb418147c1b8609e892eff4db0705975bb6a2aaa7b26e51c996f539656c2cd1
+      src/components/coding/DebriefPanel.tsx: d4dcd677bbcb46e9c0c724c2400b7c54c2183e60950e7e0b69de2671fc63d322
       src/components/coding/EditorOnboardingBanner.tsx: cd75e4129f71dee26c1e824e8d1dd8e0140498dec990a7f6e1f559c95977ac82
       src/components/coding/EvidencePill.tsx: fda796b9f0395a545bd625921233ddde9f2b3048382021cc9ff31061891612a9
       src/components/coding/ExaminerPane.tsx: 350dcbfb48dc8e9c3b598422f8c02fb0b7679dc1d1cdcdfbcc7a476917970580
@@ -229,7 +229,7 @@ subsystems:
       src/components/coding/ProblemPanel.tsx: ba0e0e36311cbd3477e59d87d90ec6e48c8153e59435f143bef3948171ccaacb
       src/components/coding/QuickIntakeCandidateList.tsx: 990e440f2b77e0f52c718b0ec705da7748050db10a3135d604f897994da10134
       src/components/coding/QuickIntakeModal.tsx: 2652c21c7168d664e56f86f8d12f5a1603e9df2e92cfbd202035a52289e91bd6
-      src/components/coding/RatingPanel.tsx: 68c99cd6f77364236966fefe64a098e26fdfa6ed1d0f8fd337e928f1a4771b27
+      src/components/coding/RatingPanel.tsx: 88a48d484b6cd15a2228ad81ffcc04f46b45074669aace3ab956b1e81af76157
       src/components/coding/ScratchpadPanel.tsx: dbf3058b36e8099151c9102a441aaafa0abefdb96bd3e5596ae1ca2366d7be2b
       src/components/coding/TestCaseViews.tsx: e425f32a06bb533e6f05544ebcd073d5b32011119ea7159025f3c52afcd16019
       src/components/coding/TopicRoadmap.tsx: 03aa7ee4db34eba2547c7d364d16952157f998c77cdd2c3f824d640a80a8d5d2

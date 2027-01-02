@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, type Ref } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { FsrsRating } from "@/core/contracts";
 import { useLocale } from "@/components/lib/i18n";
@@ -42,6 +43,7 @@ export const RATING_OPTIONS: Array<{
 type RatingProps = Pick<DebriefPanelProps,
   "mode" | "isCompleted" | "completing" | "suggestedRating" | "userFinalRating" | "debrief" | "fsrsPreview" | "secondaryFinishAction"
 > & {
+  confirmRef?: Ref<HTMLButtonElement>;
   selectedRating: FsrsRating | null;
   setSelectedRating: (rating: FsrsRating) => void;
   handleConfirm: (skip: boolean) => void;
@@ -49,9 +51,10 @@ type RatingProps = Pick<DebriefPanelProps,
 
 export function RatingPanel({
   mode, isCompleted, completing, suggestedRating, userFinalRating, debrief,
-  fsrsPreview, selectedRating, setSelectedRating, secondaryFinishAction = false, handleConfirm,
+  fsrsPreview, selectedRating, setSelectedRating, secondaryFinishAction = false, handleConfirm, confirmRef,
 }: RatingProps) {
   const { locale, t } = useLocale();
+  const previewId = useId();
   const zh = locale === "zh";
   const source = debrief?.evaluatorType === "llm"
     ? (zh ? "AI 建议" : "AI suggests")
@@ -92,13 +95,8 @@ export function RatingPanel({
       ) : (
         <>
           {(!isCompleted || suggestedRating) && <div className="flex flex-col items-start justify-between gap-2 @lg:flex-row">
-            {!isCompleted && <div>
-              <div className="text-xs font-semibold text-fg-primary">
-                {zh ? "这次能独立想起来吗？" : "How well did you recall it?"}
-              </div>
-              <p className="text-xs text-fg-muted">
-                {zh ? "你选择的评级决定复习间隔。按 1–4 选择，Enter 确认。" : "Your choice sets the next review. Press 1–4 to select and Enter to confirm."}
-              </p>
+            {!isCompleted && <div className="text-xs font-semibold text-fg-primary">
+              {zh ? "这次能独立想起来吗？" : "How well did you recall it?"}
             </div>}
             {suggestedRating ? (
               <span className="shrink-0 rounded border border-accent/35 bg-accent/10 px-2 py-0.5 text-xs text-accent-hover">
@@ -123,6 +121,7 @@ export function RatingPanel({
                   type="button"
                   disabled={completing}
                   aria-pressed={selected}
+                  aria-keyshortcuts={completing ? undefined : key}
                   onClick={() => setSelectedRating(rating)}
                   className={`flex min-w-0 flex-col items-start rounded-lg border px-2 py-2 text-left transition-colors ${
                     selected
@@ -134,7 +133,7 @@ export function RatingPanel({
                     <span className="text-xs font-semibold">{label}</span>
                     <span className="kbd">{key}</span>
                   </div>
-                  <span className="mt-1 font-mono text-xs opacity-80">
+                  <span id={selected && preview ? previewId : undefined} className="mt-1 font-mono text-xs opacity-80">
                     {preview ? (zh ? "下次 " : "next ") + formatReviewInterval(preview.scheduledDays, preview.intervalSeconds) : null}
                   </span>
                 </button>
@@ -153,13 +152,17 @@ export function RatingPanel({
                 Complete without rating
               </button>
               <button
+                ref={confirmRef}
                 type="button"
                 disabled={completing || !selectedRating}
+                aria-keyshortcuts={completing || !selectedRating ? undefined : "Enter"}
+                aria-describedby={selectedRating && fsrsPreview?.[selectedRating] ? previewId : undefined}
                 onClick={() => handleConfirm(false)}
                 className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-medium text-white hover:bg-accent-bg-hover disabled:opacity-50"
               >
                 {completing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 Confirm &amp; Complete{selectedRating ? ` (${selectedRating})` : ""}
+                <kbd aria-hidden="true" className="kbd">↵</kbd>
               </button>
             </div>
           ) : (
