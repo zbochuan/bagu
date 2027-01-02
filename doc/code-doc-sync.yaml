@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: efa9134312a6e22d58e76aea9d31f4e1f78f8e3a87bbb2d587d1e927c4b3574d
-    code_aggregate_sha256: 7d9ae8c07ab8ea250c50251df3476b71be395259f0cf46b9b57727c0eded15d9
+    doc_aggregate_sha256: e79aa0c60436baba02593fff0bbcbfc591609977f3c7e014b09586b59b589197
+    code_aggregate_sha256: 68ce1f5931b220319a9fc538efa53ba480af370b105e8b45af500e7c923ac79e
     docs:
-      doc/subsystems/web-arenas.md: 5884f4e00080299ffaa2f424f1eca2221f386c3ad8679af582b464904742e03a
-      doc/subsystems/web-arenas.zh.md: 08fd62a97706c822e910beb396350349276d23c40e300d69e5719d8c3ce56999
+      doc/subsystems/web-arenas.md: d96b1241028d9bc15892337a065e8d05236eafd6a4919df3237705b7080dd2d8
+      doc/subsystems/web-arenas.zh.md: b4fc3d27d83fae9118ed51e787d89c584b7971657b59a2638c63e89221cf8a5e
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -263,7 +263,7 @@ subsystems:
       src/components/library/usePickerState.ts: e070a35f0a58be7d831fd88e25e494bc7084b52cc5dc1de295d8dc48b07e3af7
       src/components/settings/BackupPanel.tsx: ba25dc78faa2d7e74c653aa8828595c5e552ca9a4bb0528dd5deaa4449499e38
       src/components/settings/CustomProvidersPanel.tsx: e5c023472251d06bd64bdb3dfb0efaf717d8be8f8eb8198acc230905dbc9bda8
-      src/components/settings/DataMaintenancePanel.tsx: d839a20d472452212598730a471ead91d57dfa866e41ca0b4943651eea4deaf8
+      src/components/settings/DataMaintenancePanel.tsx: 571cefa9d0ae5b9e42cdfc3ca3eb2cb1e28a0cf605587c5ff9c0524a3e584ee5
       src/components/settings/SettingsView.tsx: 04fc3b2ebbb1d88eb397e88c4e335b84e8967f75125e4dfacbe8b1c6817c7c55
       src/components/settings/SubscriptionConnection.tsx: b9f6a99eb01d6633f378049d303156132d30df85c4d07533c307fc69ffa7188e
       src/components/settings/useConnectionTests.ts: 5341a94b0d9b3cceae66dfd9c2cf2d82b9d6ac26aa5ac3bb1ba066f48934039a
