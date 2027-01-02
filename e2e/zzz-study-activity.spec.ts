@@ -167,6 +167,28 @@ test.describe("Today study activity", () => {
     await expect(opener).toBeFocused();
   });
 
+  test("the activity button's visible label matches its accessible name in both languages", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const panel = await openToday(page);
+    for (const label of ["View activity log", "查看学习记录"]) {
+      if (label === "查看学习记录") await page.getByRole("button", { name: "切换到中文界面" }).click();
+      const heading = panel.locator(".study-heading");
+      const opener = heading.getByRole("button");
+      await expect(opener).toHaveText(label);
+      await expect(opener).toHaveAccessibleName(label);
+      await opener.hover();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await heading.evaluate(row => {
+        const fits = Array.from(row.children).every(item => {
+          const style = getComputedStyle(item);
+          const height = item.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+          return height <= Math.ceil(parseFloat(style.lineHeight));
+        });
+        return fits && row.scrollWidth <= row.clientWidth;
+      })).toBe(true);
+    }
+  });
+
   test("an empty activity log remains accessible in Chinese at 1024px", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     const panel = await openToday(page, true);

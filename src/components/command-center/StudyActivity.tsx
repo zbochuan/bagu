@@ -58,9 +58,8 @@ export function StudyActivity({ data }: { data: CommandCenterData }) {
       <aside className="progress-panel">
         <div className="study-heading">
           <h2>{zh ? "学习足迹" : "Study activity"}</h2>
-          <button type="button" aria-label={zh ? "查看学习记录" : "View activity log"} aria-haspopup="dialog"
-            onClick={() => setLog({ period: lastPage })}>
-            {zh ? "查看记录" : "View log"} <ArrowUpRight size={14} />
+          <button type="button" aria-haspopup="dialog" onClick={() => setLog({ period: lastPage })}>
+            {zh ? "查看学习记录" : "View activity log"} <ArrowUpRight size={14} aria-hidden="true" />
           </button>
         </div>
         <p className="study-week">{zh ? "近七天" : "Last 7 days"} · {summary(week, zh)}</p>
