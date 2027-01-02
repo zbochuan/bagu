@@ -133,10 +133,12 @@ describe("Personal takeaways, Cram Mode aggregation, and backup round-trip (#11)
 
     expect(cram.takeaways).toHaveLength(1);
     expect(cram.takeaways[0]?.note).toContain("(B, 1, 1, K)");
+    expect(cram.takeaways[0]?.cardDomain).toBe("transformers");
 
     expect(cram.hardCards).toHaveLength(1);
     expect(cram.hardCards[0]).toMatchObject({
       cardId: wholeCardItem.cardId,
+      cardDomain: "transformers",
       againCount: 1,
       hardCount: 1,
       lastRating: "again",

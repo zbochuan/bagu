@@ -6,8 +6,8 @@ pair:
   en: "doc/subsystems/session-and-scheduling.md"
   zh: "doc/subsystems/session-and-scheduling.zh.md"
 document:
-  en_sha256: "8148994b7685202afad02d35a6e8ee4d149cfd7f270ea18dc62312ab6e5a6cef"
-  zh_sha256: "1fe7b20ae6719f513d971246f0f1bbbc0fda3a2c3b55a360d1330d28c3db1f20"
+  en_sha256: "4df24ac7ca7992010566285b25e042c4b8ae1881971c1d698c741c0952445386"
+  zh_sha256: "929107aab31b4a1dcf0aa5947275367085955b4d5fb93d2b7a41c8961a0c6b32"
 sections:
   - index: 0
     level: 1
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "3. Lifecycle, Scheduling, and Backup Rules"
     zh_heading: "3. 生命周期、排期与备份规则"
-    en_sha256: "f5233dc9206905e8e8b550a9a23c6b169c3e196d299a2735c7ab9d8c274b6416"
-    zh_sha256: "feaf45664cfb843df6295e1b00285adfecd43fea1be94e8e6b212adceba9f8b3"
+    en_sha256: "04bb3d41fe0f7fb35d7943493741e0a06e7c48bdbd94e43b95452f6059c1f934"
+    zh_sha256: "bf5bb5ceea384b06617c21873b4de7325fc709b58ae2ef17608203f4c2f6dcc5"
   - index: 4
     level: 2
     en_heading: "4. Verified Usage Example"

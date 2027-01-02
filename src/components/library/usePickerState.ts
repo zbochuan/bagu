@@ -43,13 +43,15 @@ function write(key: string, value: string) {
   }
 }
 
-export function usePickerState(tab: string, ready: boolean) {
+export function usePickerState(tab: string, ready: boolean, targetCardId?: string) {
   const key = "bagu.library.v1." + tab;
   const [values, setValues] = useState(defaults);
-  const [hydrated, setHydrated] = useState(false);
+  const [hydrated, setHydrated] = useState(Boolean(targetCardId));
   const restored = useRef(false);
 
   useLayoutEffect(() => {
+    // Card links use a temporary, expanded view without overwriting this tab's filters.
+    if (targetCardId) return;
     try {
       const saved = JSON.parse(read(key) ?? "null");
       if (saved && typeof saved.search === "string" && Array.isArray(saved.closed))
@@ -58,32 +60,35 @@ export function usePickerState(tab: string, ready: boolean) {
       /* Ignore malformed state. */
     }
     setHydrated(true);
-  }, [key]);
+  }, [key, targetCardId]);
 
   useEffect(() => {
-    if (hydrated) write(key, JSON.stringify(values));
-  }, [values, hydrated, key]);
+    if (hydrated && !targetCardId) write(key, JSON.stringify(values));
+  }, [values, hydrated, key, targetCardId]);
 
   useEffect(() => {
     if (!ready || !hydrated) return;
     if (!restored.current) {
-      const y = Number(read(key + ".y"));
-      const id = read(key + ".focus");
+      const id = targetCardId ?? read(key + ".focus");
+      if (!targetCardId) {
+        const y = Number(read(key + ".y"));
+        window.scrollTo(0, Number.isFinite(y) ? y : 0);
+        write(key + ".focus", "");
+      }
       const button = id
         ? document.getElementById("question-" + id)?.querySelector<HTMLElement>(".launch")
         : null;
-      window.scrollTo(0, Number.isFinite(y) ? y : 0);
       if (button) {
         button.focus({ preventScroll: true });
-        button.scrollIntoView({ block: "nearest" });
+        button.scrollIntoView({ block: targetCardId ? "center" : "nearest" });
       }
-      write(key + ".focus", "");
       restored.current = true;
     }
+    if (targetCardId) return;
     const remember = () => write(key + ".y", String(window.scrollY));
     window.addEventListener("scroll", remember, { passive: true });
     return () => window.removeEventListener("scroll", remember);
-  }, [key, ready, hydrated]);
+  }, [key, ready, hydrated, targetCardId]);
 
   function field<K extends keyof Filters>(name: K) {
     return (value: Filters[K]) => setValues((v) => ({ ...v, [name]: value }));

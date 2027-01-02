@@ -156,6 +156,19 @@ export function cardTypeRoute(type: CardType, sessionId?: string): string {
   return sessionId ? `${base}/${encodeURIComponent(sessionId)}` : base;
 }
 
+export function libraryCardRoute({ cardType, cardId, cardDomain }: {
+  cardType: CardType;
+  cardId?: string;
+  cardDomain?: string;
+}): string {
+  const course = cardDomain ? cardDomain === "python_basics" : cardId?.startsWith("pycourse.");
+  const tab = cardType === "leetcode" ? "algorithms"
+    : cardType === "bagu" ? "theory"
+    : cardType === "syntax_drill" ? (course ? "python-course" : "drills")
+    : "ai-coding";
+  return `/library?tab=${tab}` + (cardId ? `&card=${encodeURIComponent(cardId)}` : "");
+}
+
 export function formatPrivacyLabel(policy: PrivacyPolicy): string {
   switch (policy) {
     case "local_only":
