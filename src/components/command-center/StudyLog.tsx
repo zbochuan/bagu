@@ -67,6 +67,15 @@ export function StudyLog({ data, initial, onClose }: Props) {
     return () => popup.close();
   }, []);
 
+  // Keep a usable paging control focused when an action disappears or becomes disabled.
+  useLayoutEffect(() => {
+    const popup = dialog.current;
+    const active = document.activeElement;
+    if (!popup?.open) return;
+    if (active && active !== popup && popup.contains(active) && !active.matches(":disabled")) return;
+    popup.querySelector<HTMLButtonElement>(".sl-period button:enabled")?.focus();
+  }, [period, earliest, attempt]);
+
   useEffect(() => {
     if (!period) return;
     const controller = new AbortController();
@@ -85,6 +94,10 @@ export function StudyLog({ data, initial, onClose }: Props) {
     setSelected(undefined);
     setArchive({});
     setPeriod(page);
+  };
+  const showAll = () => {
+    dialog.current?.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')?.focus();
+    setSelected(undefined);
   };
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   const visible = selected ? [selected] : Array.from(groups.keys());
@@ -124,7 +137,7 @@ export function StudyLog({ data, initial, onClose }: Props) {
             onPick={date => setSelected(selected === date ? undefined : date)} />
           <div className="sl-records-heading">
             <h3>{zh ? "练习与课程" : "Exercises and lessons"}</h3>
-            {selected && <button type="button" onClick={() => setSelected(undefined)}>{zh ? "显示全部日期" : "Show all days"}</button>}
+            {selected && <button type="button" onClick={showAll}>{zh ? "显示全部日期" : "Show all days"}</button>}
           </div>
           <div className="sl-records" key={String(period) + selected} tabIndex={0}
             role="region" aria-label={zh ? "已完成的练习与课程" : "Completed exercises and lessons"}>
