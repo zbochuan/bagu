@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BookOpen, CalendarDays, CheckCheck, ChevronLeft, ChevronRight, CodeXml, X } from "lucide-react";
 import type { StudyEntry } from "@/core/ports";
 import { useLocale } from "../lib/i18n";
-import { rememberOrigin } from "../lib/practice-origin";
+import { rememberOrigin, STUDY_ACTIVITY_ORIGIN } from "../lib/practice-origin";
 import { apiGet } from "../lib/api-client";
 import { cardTypeRoute, type CommandCenterData } from "../lib/ui-types";
 import { activityWindow, dayKey, groupActivity, pageForDate } from "./activity-calendar";
@@ -22,7 +22,7 @@ function Entry({ entry }: { entry: StudyEntry }) {
 
   return (
     <Link className="study-entry" href={cardTypeRoute(entry.cardType, entry.sessionId)}
-      prefetch={false} onClick={() => rememberOrigin(entry.sessionId, "/")}
+      prefetch={false} onClick={() => rememberOrigin(entry.sessionId, STUDY_ACTIVITY_ORIGIN)}
       data-session-id={entry.sessionId} data-outcome={entry.independentPass ? "pass" : entry.mode}>
       <Icon size={18} />
       <span><strong>{entry.cardTitle}</strong>

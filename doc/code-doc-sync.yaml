@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 65495559c9a1c503bc71bb36944c8b7a4d3fcc3ba4a5f5b8aa47e2617ec7e4e7
-    code_aggregate_sha256: bfe2d314c3fcd69139dc524b14ff171fa1c9fdf43f1e71e0264b34fd3beadd6d
+    doc_aggregate_sha256: ac07ed034102ff9728d03c128198c926f5f1b7cdc6476c2a3c837384b8d95365
+    code_aggregate_sha256: 9120a1a155c4903c62607d717644877b3b74693ce2f747258cd14a5a47c4d48b
     docs:
-      doc/subsystems/web-arenas.md: b0735d6d9d4d11f93a25fa15648c1c105a2bcdfc7797863699dc3b8ea8b454a1
-      doc/subsystems/web-arenas.zh.md: ace7c5d3b53b932bff3a92dedc465b31e4840412518fd83b7ad80c2f00920933
+      doc/subsystems/web-arenas.md: 7e5dceeb969ace81250662fce35cb60de816b74ae0f08c824a08f57b1d61b968
+      doc/subsystems/web-arenas.zh.md: 5dc611bd520d1816cfe4450ebebbc6e67be42a1a602602d06b06e7e2bc2e2eef
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -216,7 +216,7 @@ subsystems:
       src/components/coding/CodingToolbar.tsx: 955e9ffa662def3c5f119b7eeaab2237b91820474ab980ecd21b6619f338b769
       src/components/coding/CompletedWeaknessSection.tsx: 6581f2b6c8c2916f7272a4a2462aecb1c154541aeee0b4ea43fb2d20514314d8
       src/components/coding/CompletionCard.tsx: b445c07f2b3a4dbf581f976a2dcec0b947ec7ba365f29e4c199fa68fa1b16aea
-      src/components/coding/CourseContinuation.tsx: 2d366c8ed0d36b7a1f931ef148c07433365050ab647cf668264e1eca43d7a12f
+      src/components/coding/CourseContinuation.tsx: 4cdc9d36a571d1a643cab3560569ad900b469fdac4a074ca4cf3ec1491adcc24
       src/components/coding/DebriefChecklist.tsx: 65e0d5055da8f8d87a5dc035cf279a5b5bedf7c5ad34ae60bc1c3c391c46e781
       src/components/coding/DebriefFeedbackGrid.tsx: 02f6c4b255e649ebbdd407e3ced4fe253f66163b76fc6160dff61bac31efd26c
       src/components/coding/DebriefPanel.tsx: f91d1b55276b370a98d214c56288f475e248d0490490fd536984d2425feb9abd
@@ -243,8 +243,8 @@ subsystems:
       src/components/command-center/DailyPlanCard.tsx: d0fddcf7d07caf574dae130f1d14bbdf12b1eff61b61f6f447706014ac6c74da
       src/components/command-center/PracticeHistory.tsx: dd5e61b8c08ec5a660d1d571607eb27f2c3cbaacbdb66195fd3721f7d6b9a874
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d
-      src/components/command-center/StudyActivity.tsx: 74dda712514afd8ce01088311e072f0c96781f65b40311ccdda08c58a7fce08a
-      src/components/command-center/StudyLog.tsx: c08db99b3154d9e8b776a462b3711988137bd18f5b26ff17033b49a2e01b6d7e
+      src/components/command-center/StudyActivity.tsx: d26b3c90358a1fc577c170fe77eefd211f0bfa9cb393a031e1e42af722913073
+      src/components/command-center/StudyLog.tsx: 2ec3adb364a9e4fa544d486a81b55a5d9ddac5ab9020e7de9cf2f2950c66c222
       src/components/command-center/StudyMap.tsx: 761d3010e6b579500a14a41c3c611c3318945c7eaa2c8fbc450ce1e28ecf57a4
       src/components/command-center/activity-calendar.ts: 3f54c7447445b8e64dd1d81ac06e6d4e48ed6ca3e41ca933e1a002a2c3142cb6
       src/components/editor/CodeEditor.tsx: f40d52e322ad147d9af4d742c2d5b8f2fd0143ee3b085f37ef786c5af9e5091d
@@ -260,7 +260,7 @@ subsystems:
       src/components/lib/daily-plan-queue.ts: 239e7c0e2d30783d734d76515daa4f2c7167e142da2fb5ed839504ac51ff7178
       src/components/lib/i18n.tsx: bf70f58388cf1c046e2428f5d9202396b93b76627551688ebfcc98e2f03c1643
       src/components/lib/practice-navigation.ts: 97b573de231e9019b0bc708c7b3d790ebee88e1c2f1df403d96b9d23060a6d02
-      src/components/lib/practice-origin.ts: 0cf2aa12f460a30138ee6c83c5ae82b40863e17f6d9244060360df5e1ec27ca7
+      src/components/lib/practice-origin.ts: 98879d20e07435556c78400e7243cef531d27c59af426dc2c5495cf9ba0b0543
       src/components/lib/ui-types.ts: 532e32dfb0fc363a9f0538127f774dc33c04814bf024bd1ae9fb8759281540d1
       src/components/lib/useLaunchScope.ts: fb60d289eaba97049a2f9899058f8b650bb65372bb8851187af5d47da9c5b0f4
       src/components/lib/usePracticeSession.ts: 4c7a6b1dc2f496393508518483bcb251ba0a4293164d41d2f72d8fe45c3a1cd2

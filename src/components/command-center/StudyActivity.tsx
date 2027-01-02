@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, ChevronRight, History, Target } from "lucide-react";
 import { useLocale } from "../lib/i18n";
-import { rememberOrigin } from "../lib/practice-origin";
+import { rememberOrigin, STUDY_ACTIVITY_ORIGIN } from "../lib/practice-origin";
 import { cardTypeRoute, type CommandCenterData } from "../lib/ui-types";
 import { activityWindow, groupActivity, pageForDate } from "./activity-calendar";
 import { StudyMap, summary } from "./StudyMap";
@@ -67,7 +67,7 @@ export function StudyActivity({ data }: { data: CommandCenterData }) {
           onPick={date => setLog({ date, period: 0 })} />
         {latest ? (
           <Link className="study-recent" prefetch={false} href={cardTypeRoute(latest.cardType, latest.sessionId)}
-            onClick={() => rememberOrigin(latest.sessionId, "/")}>
+            onClick={() => rememberOrigin(latest.sessionId, STUDY_ACTIVITY_ORIGIN)}>
             <History size={16} />
             <span>{zh ? "最近一次" : "Last session"} · {new Date(latest.endedAt).toLocaleDateString(
               zh ? "zh-CN" : "en-US", { month: "short", day: "numeric" })}
