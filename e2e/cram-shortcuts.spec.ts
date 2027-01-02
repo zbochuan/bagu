@@ -39,7 +39,7 @@ for (const { width, zh } of [{ width: 1536, zh: false }, { width: 1024, zh: true
     await openCram(page, width, zh);
     const downloads: string[] = [];
     page.on("download", file => downloads.push(file.suggestedFilename()));
-    const filter = page.getByPlaceholder("Filter cards, skills, notes...");
+    const filter = page.getByPlaceholder(zh ? "筛选题目、技能和笔记…" : "Filter cards, skills, notes...");
     await filter.pressSequentially("hm");
     await expect(filter).toHaveValue("hm");
     await filter.clear();

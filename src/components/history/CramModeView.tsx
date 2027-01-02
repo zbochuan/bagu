@@ -14,6 +14,8 @@ import {
   Zap,
 } from "lucide-react";
 import { formatCramMarkdown, type CramSheetData } from "@/core/cram";
+import { useLocale } from "@/components/lib/i18n";
+import { CramSearch } from "./CramSearch";
 import { libraryCardRoute } from "@/components/lib/ui-types";
 import { AssessmentVerdictBadge, CardTypeBadge } from "@/components/ui/Badges";
 import { DeleteTakeawayButton } from "@/components/ui/DeleteTakeawayButton";
@@ -25,7 +27,12 @@ export interface CramModeViewProps {
   onDeleteTakeaway: (id: string) => Promise<void>;
 }
 
+function itemCount({ takeaways, weakCriteria, hardCards, syntaxLookups }: CramSheetData) {
+  return takeaways.length + weakCriteria.length + hardCards.length + syntaxLookups.length;
+}
+
 export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
+  const zh = useLocale().locale === "zh";
   const [query, setQuery] = useState("");
   const [recallHidden, setRecallHidden] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
@@ -133,29 +140,17 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
     }
   };
 
-  const totalItems =
-    filtered.takeaways.length +
-    filtered.weakCriteria.length +
-    filtered.hardCards.length +
-    filtered.syntaxLookups.length;
+  const totalItems = itemCount(filtered);
+  const filtering = !!normalizedQuery && itemCount(cram) > 0;
 
   return (
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 p-3.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-fg-muted" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter cards, skills, notes..."
-              className="w-full rounded-md border border-border-subtle bg-canvas pl-8 pr-3 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
-            />
-          </div>
+          <CramSearch query={query} onChange={setQuery} />
           <span className="font-mono text-xs text-fg-muted">
-            {totalItems} sprint item{totalItems === 1 ? "" : "s"}
+            {zh ? `${totalItems} 项` : `${totalItems} sprint item${totalItems === 1 ? "" : "s"}`}
           </span>
         </div>
 
@@ -200,10 +195,18 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
         <span className="kbd">h</span> quick-flip recall · <span className="kbd">m</span> export Markdown
       </p>
 
+      {filtering && !totalItems && (
+        <div role="status" className="flex flex-col items-center gap-3 py-16 text-sm text-fg-secondary">
+          <Search aria-hidden="true" size={28} className="text-fg-muted" />
+          {zh ? "没有匹配结果" : "No matches"}
+        </div>
+      )}
+
       {/* 1. Personal Takeaways */}
       <Section
         title="Personal Takeaways"
         icon={<Pin className="h-3.5 w-3.5 text-accent-cyan" />}
+        hideEmpty={filtering}
         count={filtered.takeaways.length}
         open={openSections.takeaways}
         onToggle={() => toggleSection("takeaways")}
@@ -263,6 +266,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       <Section
         title="Weak Criteria (Partial / Fail)"
         icon={<Zap className="h-3.5 w-3.5 text-warn" />}
+        hideEmpty={filtering}
         count={filtered.weakCriteria.length}
         open={openSections.criteria}
         onToggle={() => toggleSection("criteria")}
@@ -344,6 +348,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       <Section
         title="Cards Rated Again / Hard"
         icon={<Zap className="h-3.5 w-3.5 text-fail" />}
+        hideEmpty={filtering}
         count={filtered.hardCards.length}
         open={openSections.hard}
         onToggle={() => toggleSection("hard")}
@@ -411,6 +416,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       <Section
         title="Frequently Looked-Up Syntax"
         icon={<Search className="h-3.5 w-3.5 text-accent-hover" />}
+        hideEmpty={filtering}
         count={filtered.syntaxLookups.length}
         open={openSections.syntax}
         onToggle={() => toggleSection("syntax")}
@@ -446,6 +452,7 @@ function Section({
   title,
   icon,
   count,
+  hideEmpty,
   open,
   onToggle,
   children,
@@ -453,10 +460,12 @@ function Section({
   title: string;
   icon: React.ReactNode;
   count: number;
+  hideEmpty: boolean;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  if (hideEmpty && !count) return null;
   return (
     <section className="rounded-xl border border-border-subtle bg-surface overflow-hidden">
       <button
