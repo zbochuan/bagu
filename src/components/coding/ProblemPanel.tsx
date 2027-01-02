@@ -93,7 +93,7 @@ export function ProblemPanel({
                 rel="noreferrer"
                 href={`https://leetcode.cn/problems/${problem.slug}/`}
               >
-                LeetCode #{problem.number} · {problem.title} ↗
+                LeetCode #{problem.number}{locale === "zh" ? ` · ${problem.title}` : ""} ↗
               </a>
             )}
             <MarkdownView content={snapshot.payload.prompt_markdown} />

@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 88e92452c973f81d76b9ffb7478c544547b261dc263bd461d98a42aa9b8db3af
-    code_aggregate_sha256: 5c7a71a2af04130da2bd71d1393154d5c79db027c69d302471ab143bf727333d
+    doc_aggregate_sha256: 35c84062373b8fcc54358e1ddcc35357f11cb1c4eae8128fe3c60a87b0d893c9
+    code_aggregate_sha256: bdd8a9a01cd2c69d9c8cf1e7780b89a02d4d0d7e735037245efc2cfb675aa059
     docs:
-      doc/subsystems/web-arenas.md: 1f109ca39d63407bc66d399a216c49027009b23376488f3eb30a397953258cdb
-      doc/subsystems/web-arenas.zh.md: 54f2ec4ec08036920150272d75bf87d325034ac0b1961d443e413be469c68bdb
+      doc/subsystems/web-arenas.md: 09992a4b30fedac53282e40663482b16311e298160541d37e9aa68e1d80132e6
+      doc/subsystems/web-arenas.zh.md: 500bf3322e674467c859bb3d8b4370163ddca2bc0a9ba7b86f1c06d4e585aa71
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -226,7 +226,7 @@ subsystems:
       src/components/coding/GiveUpModal.tsx: 8f26935770dc2ed2ef18cb6026fcb4ed39467991847b8e677061ebcecc11119d
       src/components/coding/PersonalTakeawayInput.tsx: 30c35768b54733924f506283f81f5883ef74626af65a9f49b2e22ed66f413bee
       src/components/coding/PreCodingAlignmentStrip.tsx: 1c6c5477a7b496df82820346fe579dbe6275f5776ff9f1f488597460b6886b42
-      src/components/coding/ProblemPanel.tsx: 7e0a4150d50166960ea4d9af6338d755598d0b77e31fb7565f88869123ae449b
+      src/components/coding/ProblemPanel.tsx: ba0e0e36311cbd3477e59d87d90ec6e48c8153e59435f143bef3948171ccaacb
       src/components/coding/QuickIntakeCandidateList.tsx: 990e440f2b77e0f52c718b0ec705da7748050db10a3135d604f897994da10134
       src/components/coding/QuickIntakeModal.tsx: 2652c21c7168d664e56f86f8d12f5a1603e9df2e92cfbd202035a52289e91bd6
       src/components/coding/RatingPanel.tsx: 03bd7f8285a49fa519ac06c9d93ae49557fe0a7d168314799b81f0a64769b2c4
