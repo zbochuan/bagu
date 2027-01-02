@@ -12,7 +12,7 @@ async function openCram(page: Page, width: number, zh: boolean) {
     },
   } }));
   await page.goto("/review");
-  if (zh) await page.getByRole("button", { name: "切换到中文界面" }).click();
+  if (zh) await page.getByRole("button", { name: "Switch to Chinese" }).click();
   await page.getByRole("button", { name: zh ? "考前冲刺" : "Cram Mode" }).click();
   await expect(page.getByText(note)).toBeVisible();
 }

@@ -105,7 +105,7 @@ test("empty Review offers both paths and a due item launches a targeted review",
   await page.goto("/review");
   await expect(page.locator(".empty-reviews a")).toHaveCount(2);
   await desktop(page, "review");
-  await page.getByRole("button", { name: "切换到中文界面" }).click();
+  await page.getByRole("button", { name: "Switch to Chinese" }).click();
   await expect(page.getByText("目前没有到期的复习。")).toBeVisible();
   await desktop(page, "review-zh");
   await page.locator(".locale-button").click();

@@ -15,7 +15,7 @@ async function openToday(page: Page, single: boolean) {
   } }));
   await page.route("**/api/sessions", route => { launches.push(route); });
   await page.goto("/");
-  if (single) await page.getByRole("button", { name: "切换到中文界面" }).click();
+  if (single) await page.getByRole("button", { name: "Switch to Chinese" }).click();
   const plan = page.getByRole("button", { name: single ? "开始计划" : "Start plan" });
   const row = page.getByTitle(single ? "仅练这一题" : "Practice just this exercise");
   const start = single ? row : plan;

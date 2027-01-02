@@ -171,7 +171,7 @@ test.describe("Today study activity", () => {
     await page.setViewportSize({ width: 1024, height: 768 });
     const panel = await openToday(page);
     for (const label of ["View activity log", "查看学习记录"]) {
-      if (label === "查看学习记录") await page.getByRole("button", { name: "切换到中文界面" }).click();
+      if (label === "查看学习记录") await page.getByRole("button", { name: "Switch to Chinese" }).click();
       const heading = panel.locator(".study-heading");
       const opener = heading.getByRole("button");
       await expect(opener).toHaveText(label);
@@ -192,7 +192,7 @@ test.describe("Today study activity", () => {
   test("an empty activity log remains accessible in Chinese at 1024px", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     const panel = await openToday(page, true);
-    await page.getByRole("button", { name: "切换到中文界面" }).click();
+    await page.getByRole("button", { name: "Switch to Chinese" }).click();
     await expect(panel).toContainText("学习足迹");
     const log = panel.getByRole("button", { name: "查看学习记录" });
     await log.hover();

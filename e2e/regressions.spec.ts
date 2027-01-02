@@ -89,7 +89,7 @@ for (const width of widths) {
     const result = await new AxeBuilder({ page }).include("nav").include("button.bg-accent")
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(result.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
-    await page.getByRole("button", { name: "切换到中文界面" }).click();
+    await page.getByRole("button", { name: "Switch to Chinese" }).click();
     await expect(page.getByRole("button", { name: "Switch to English UI" })).toBeVisible();
     for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
   });
