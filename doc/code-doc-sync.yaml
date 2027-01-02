@@ -179,11 +179,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 8f5259f081c36ec5dbb31bed83e1dacb1c16a2ae7ec2551a62701bd2af4013fa
-    code_aggregate_sha256: ff91b67edd2feb2c309d87bfd4f9d5c59f74c1f0a2259675bf02548226fa6b7f
+    doc_aggregate_sha256: 7f300425633c379197501ee69175648555fab2bf800990565def24de5bc8c90e
+    code_aggregate_sha256: 88ec7a17b473b0efb61c6422f5cd46d24ef6b37284c6e0c6dc8184bbe59dff05
     docs:
-      doc/subsystems/web-arenas.md: e00442331a33b1b0b0c753cdcd778d7c6fafe9686d97e006609f2870f197a78b
-      doc/subsystems/web-arenas.zh.md: 2ea751916ce0327c52d425a9b7a41752c056706e1faaffef702602ea5ebb257d
+      doc/subsystems/web-arenas.md: c3f5d1c1c7791b005fdebba4f00165a11d71736c43aac87385a2281d4533a363
+      doc/subsystems/web-arenas.zh.md: c10d8578919da82f5d83689726ad372736cbc75fe5b4baa7febbf870e42decf7
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -200,7 +200,7 @@ subsystems:
       src/app/practice.css: 659b84f5c7c66d2f8dc8a7e69f86e9eba7eb2442ac31012f5a6fd39903e71e8f
       src/app/review/page.tsx: 8a07966686baf026bad344c0afdff49e84e45d5c36c3f3adf7d3d9c7116deaf8
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
-      src/components/bagu/BaguAnswerComposer.tsx: 096e65099b4d181c3f363010ad4651f4454fc6893262fdacbc5205ac87e65b2b
+      src/components/bagu/BaguAnswerComposer.tsx: 880393c7dbf8f24c704461d74415a146d5251f3bee83652ef7a8573e2c80a5a5
       src/components/bagu/BaguArenaView.tsx: b58567ef044d3ad2dc7c9f0e912a703ce43e27974bc869043b6afe4b652b9040
       src/components/bagu/ReferenceAnswerPanel.tsx: 3f480fd1d6451adef451fd984cb766227ba7708d3bdad874bec5b5512834fe64
       src/components/bagu/composer-helpers.ts: 6cef0dd75b3771509c872f5346e8b465efad78ab66e05aa70ee52bd07545de2e
@@ -220,7 +220,7 @@ subsystems:
       src/components/coding/DebriefPanel.tsx: f91d1b55276b370a98d214c56288f475e248d0490490fd536984d2425feb9abd
       src/components/coding/EditorOnboardingBanner.tsx: cd75e4129f71dee26c1e824e8d1dd8e0140498dec990a7f6e1f559c95977ac82
       src/components/coding/EvidencePill.tsx: fda796b9f0395a545bd625921233ddde9f2b3048382021cc9ff31061891612a9
-      src/components/coding/ExaminerPane.tsx: 76ff1a18d85164c84bae19718bdf6891151bcc515e4cdfc23ed601e6c2584849
+      src/components/coding/ExaminerPane.tsx: dc3f2f2e2ad5df708b65e4f1047e8c6530f00be74d3691cf90e6537491a7e959
       src/components/coding/GiveUpModal.tsx: 8f26935770dc2ed2ef18cb6026fcb4ed39467991847b8e677061ebcecc11119d
       src/components/coding/PersonalTakeawayInput.tsx: 30c35768b54733924f506283f81f5883ef74626af65a9f49b2e22ed66f413bee
       src/components/coding/PreCodingAlignmentStrip.tsx: 1c6c5477a7b496df82820346fe579dbe6275f5776ff9f1f488597460b6886b42

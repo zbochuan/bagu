@@ -203,7 +203,7 @@ export function ExaminerPane({
                 disabled={isPaused}
                 onChange={(e) => onAnswerChange(e.target.value)}
                 onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  if (!e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey) && e.key === "Enter") {
                     e.preventDefault();
                     onSendAnswer();
                   }
