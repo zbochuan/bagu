@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: d089b5039a35213cfaaebaff4367274e891a79f0361a37d70700b85f00545537
-    code_aggregate_sha256: a44f783def1d72952cf8a8dc02912d25174bb50452a5e23b86bfc44a163151be
+    doc_aggregate_sha256: a3735290d50465b166faa5c173e2cbb74c802d2cd6c48b6c0728f72257573eaf
+    code_aggregate_sha256: c1bf65f3927079cdb554b4c82364656868865c76977359adc08a9d2ef02f310c
     docs:
-      doc/subsystems/web-arenas.md: 84454eb27b09eaddce2ff1b9473b51e90a2a68812b7199f4d5246653756006d2
-      doc/subsystems/web-arenas.zh.md: ab979e56e8df05845949d0c689704b60f0aa305a58f3d91f27708d49bf2f68aa
+      doc/subsystems/web-arenas.md: 34f41223177ec7245d4847b712164fe6fdd9e5f26327920015c9bc8cae5a8a41
+      doc/subsystems/web-arenas.zh.md: 0ccb128d8fbdae047b1819f0b1cccfa45382fc8daede468ddbaaf371b197bdd6
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -253,7 +253,7 @@ subsystems:
       src/components/lib/daily-plan-queue.ts: 4ba9b66cd192df2fe6b9d52687af9c543b14ffce88113b74d80f441127ee4901
       src/components/lib/i18n.tsx: bf70f58388cf1c046e2428f5d9202396b93b76627551688ebfcc98e2f03c1643
       src/components/lib/practice-navigation.ts: 97b573de231e9019b0bc708c7b3d790ebee88e1c2f1df403d96b9d23060a6d02
-      src/components/lib/practice-origin.ts: 7956b9cc91f7441e2d9c9f6da228e682541515d6ff9476cf20456771b59671a2
+      src/components/lib/practice-origin.ts: 0cf2aa12f460a30138ee6c83c5ae82b40863e17f6d9244060360df5e1ec27ca7
       src/components/lib/ui-types.ts: 46a93e7479a9282caaf368a9946737a160f61f1bd3cc6e0ae224e89399f02acc
       src/components/lib/useLaunchScope.ts: fb60d289eaba97049a2f9899058f8b650bb65372bb8851187af5d47da9c5b0f4
       src/components/lib/usePracticeSession.ts: 4c7a6b1dc2f496393508518483bcb251ba0a4293164d41d2f72d8fe45c3a1cd2
@@ -261,7 +261,7 @@ subsystems:
       src/components/lib/weakness-actions.ts: a6b77aa785d228677ba66420fdb4f376ee3aff3e7c1565e0ff57771ed59be5ea
       src/components/lib/weakness-helpers.ts: 8402f44e54ee20240322edcb2cd799494de031f46230ad1b24153686fbd9c429
       src/components/library/LibraryView.tsx: 1318930feda97ff18a4c75a7380bf7b3bb543655015e3fcab74bed4de716d307
-      src/components/library/usePickerState.ts: a3c92cc80f60132e44a49f1ba860dbd85dbbbd653943fa9f7a5c22e95f00f6af
+      src/components/library/usePickerState.ts: 482b1fc5788625082ccf391d13048bccc63e5beb06d0baf86eff01589d21137c
       src/components/settings/BackupPanel.tsx: a0e09b424ad1507d47fdfc3c36f1526f52161eda5cdffa367173e560e2df1e58
       src/components/settings/CustomProvidersPanel.tsx: e5c023472251d06bd64bdb3dfb0efaf717d8be8f8eb8198acc230905dbc9bda8
       src/components/settings/DataMaintenancePanel.tsx: 571cefa9d0ae5b9e42cdfc3ca3eb2cb1e28a0cf605587c5ff9c0524a3e584ee5

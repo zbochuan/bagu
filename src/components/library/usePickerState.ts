@@ -94,9 +94,14 @@ export function usePickerState(tab: string, ready: boolean, targetCardId?: strin
     return (value: Filters[K]) => setValues((v) => ({ ...v, [name]: value }));
   }
   function openSession(session: string, card: string) {
+    const category = "/library?tab=" + tab;
+    if (targetCardId) {
+      rememberOrigin(session, category + "&card=" + encodeURIComponent(card));
+      return;
+    }
     write(key + ".focus", card);
     write(key + ".y", String(window.scrollY));
-    rememberOrigin(session, "/library?tab=" + tab);
+    rememberOrigin(session, category);
   }
   return { ...values, field, openSession, clearFilters: () => setValues(defaults) };
 }
