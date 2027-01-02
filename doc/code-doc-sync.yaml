@@ -6,11 +6,11 @@ architecture_docs:
   doc/architecture.zh.md: 3ad885b211654e423410fd922fb711958ebb0327942685c65ed79909d27da79b
 subsystems:
   content-and-cards:
-    doc_aggregate_sha256: 6072da4b011621032f90a54447c5df6ce904fdf00d7ba7948b296e86e81837ec
-    code_aggregate_sha256: e5a47e67e28042dd391db38baf2cced603f1762df2dd4e794872be73852628f6
+    doc_aggregate_sha256: c72792a74a64d478382166c3d7f6341572ac236df54cc3395256861aac16098b
+    code_aggregate_sha256: feda6c8fbbbc4bd244e89ad9d5509073053c490c70c009782ba1e73ef18eb380
     docs:
-      doc/subsystems/content-and-cards.md: 060097f99e024e6077681dc93abda49e4e5e9d740d173c3f96d80501be5c1bd2
-      doc/subsystems/content-and-cards.zh.md: 7f9e24c289780171c6d55c16155ca5576db3d01072be0f953a93aa2ccc3527d1
+      doc/subsystems/content-and-cards.md: fbebc410f32b849d8907117e399e8880633d80c548090843ee9c0abeeceaac43
+      doc/subsystems/content-and-cards.zh.md: 0eb620e727a86837c24a3e0cc755cf95644b1429544532290ad06ac68f063e1e
     code:
       src/app/api/cards/intake/route.ts: bb2c1fde3cd8e31b2d26aa447c1891d5c0dfc3f324302df44590c1f1b2ca3c20
       src/app/api/cards/route.ts: 9defea09cc26802665179cb3976ab94b6bfb4bfb4916e5cb584773eb525da48c
@@ -20,10 +20,11 @@ subsystems:
       src/core/content/index.ts: c1cd7d0d61064002afc504cce40c15f56e2d91a1095c11c05f1cd49f79e3ccea
       src/core/content/intake-types.ts: 1bca9bc3d9fdccf8f982a152ae1e33da57f68b50acdd7b280ee3ea986bca2b98
       src/core/content/intake.ts: e8ff0c470c323f0673d9601ae1794acf09db666237f81a94898102bb28a091bc
-      src/core/content/mastery.ts: cc2dfae09384b8e813528323e5cf5fc590bc3a14301d9b924437295c9f929f6b
+      src/core/content/mastery.ts: 2a9857573cdb8fe378f8e8aba2ec6f0dac47cafbf879fae36522eef2ca57b25e
       src/core/content/parser.ts: dd8bee7991f8c2f53e39c9e2ec9d534d4b100fdfafd4b569f5517a14e9b2f5ea
       src/core/content/planner.ts: 019424e5c9cec397be63116e351e041166928b80482c252273ac99f0cd155352
       src/core/content/practice-scaffolding.ts: 953f52ec769f0dc11ae121b19f0e62a2e09227d7e8056c1150493cae9b034289
+      src/core/content/skill-label.ts: e29acf6d9b596b6d9dc65c6fa3b2dc4d3a1896260e95a57a7384617eb7589ef8
       src/core/content/validation.ts: a0fb3bded00957f54e5b975f6dacc58b9e282a75dd3fa2fb2608b88030136ca3
       src/core/contracts/card.ts: 0f97014380e220053c3046852583e430d9459cec696f453fe0c5b8d51a554702
       src/core/hot100.ts: 074737b2195784aaf44430200bcdaae04dcaa6202e3c93ce0b958b4bffd1a198
@@ -178,11 +179,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 12888f2b7b63366dfdd4e582c995dcca82cc4b741b56df721db80c9e645235ee
-    code_aggregate_sha256: 8a58d1236a91d4b72c5c6bf047e7e72e970b3332ea9e911cb414d51505b9dbd7
+    doc_aggregate_sha256: 303e6e08c0cbb42a91f1de21522c91d88d59210d50c3857071407f97463aa49a
+    code_aggregate_sha256: 770cbe09448d277f2c747ced5eba458852effee3e6ee8967be7a12707f911ff6
     docs:
-      doc/subsystems/web-arenas.md: 6ce80989bcca0ed5bf2a8958f4343faf424e17894d358d85f630a16fe5bbf6f8
-      doc/subsystems/web-arenas.zh.md: 157786219a38fd3275de9a66caf27bee1025041e642b776fb6b6b0da8c18b496
+      doc/subsystems/web-arenas.md: 5dc862ff7e31658c4c696582fd90c94c9eb7bc2f5ca70b5eb95397f0a593f4f8
+      doc/subsystems/web-arenas.zh.md: 098cddf2b631905919dc65e7d94e1204bfd0675eab78b786dad6c865600c8e0c
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -232,7 +233,7 @@ subsystems:
       src/components/coding/TopicRoadmap.tsx: 03aa7ee4db34eba2547c7d364d16952157f998c77cdd2c3f824d640a80a8d5d2
       src/components/coding/WeaknessFollowUpSection.tsx: c5220a1ef66253beb12318c8e7bfccd6406eb526d2548b1716cb259d765e1650
       src/components/coding/editor-preferences.ts: 8391edbd5c3af15cd642a1003883ac2a3a4d7c34a2fd80d4fef5a3936d2eab1c
-      src/components/coding/evidence-labels.ts: 8cf05cb73962ecb414fb7862a2a5f19cdae23de6f658f21487e597b0826f8791
+      src/components/coding/evidence-labels.ts: b359f1a24268d655c29082d6f209d9ee648c90f59daaa3765449d437c4a06cf0
       src/components/coding/scratchpad-runner.ts: e4f8bec5b425d07fb661d84046d1e6a76470af7f638e972ea98717b5a2ec8bd9
       src/components/coding/scratchpad-snippet.ts: c2d87afad8b73a95c33de30d91c0506657edc2b284564fc69f0ed8ad81678910
       src/components/coding/test-case-metadata.ts: 2158acb2b8957d6059c4f709e67312e0d0291d3f0f10ec335090eeb840a4d83c

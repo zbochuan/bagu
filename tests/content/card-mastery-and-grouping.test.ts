@@ -217,6 +217,20 @@ describe("buildTopicGroups and filterCards", () => {
     ]);
   });
 
+  it("matches the displayed skill label and raw IDs without crossing skill boundaries", () => {
+    const memory = makeCard({ id: "flash", skillIds: ["attention.flash", "systems.memory_bandwidth"] });
+    const mask = makeCard({ id: "mask", skillIds: ["tensor.attention.mask-broadcast"] });
+    const separate = makeCard({ id: "other", skillIds: ["systems.memory", "systems.bandwidth"] });
+    const pool = [memory, mask, separate];
+    for (const search of ["Memory Bandwidth", "  mEmOrY bAnD  ", "memory_bandwidth", "SYSTEMS.memory_bandwidth"]) {
+      expect(filterCards(pool, {}, { search })).toEqual([memory]);
+    }
+    for (const search of ["Mask Broadcast", "mask-broadcast", "tensor.attention.mask-broadcast"]) {
+      expect(filterCards(pool, {}, { search })).toEqual([mask]);
+    }
+    expect(filterCards(pool, {}, { search: "Memory Bandwidth", difficulty: "hard" })).toEqual([]);
+  });
+
   it("searches course numbers as text alongside the selected filters", () => {
     const lesson4 = makeCard({
       id: "pycourse.04_dicts_lookup", type: "syntax_drill", domain: "python_basics",
