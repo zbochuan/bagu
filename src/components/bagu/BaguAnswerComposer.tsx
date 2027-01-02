@@ -45,7 +45,7 @@ export interface BaguAnswerComposerProps {
   onChange: (nextAnswer: string) => void;
   onSubmit: (e?: FormEvent) => void;
   onHint: (tier: HintTier) => void;
-  onGiveUp: () => void;
+  onGiveUp?: () => void;
   placeholder?: string;
 }
 
@@ -68,7 +68,7 @@ export function BaguAnswerComposer({
   onGiveUp,
   placeholder,
 }: BaguAnswerComposerProps) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const [composerMode, setComposerMode] = useState<BaguComposerMode>(() =>
     parseBulletSchema(answer) ? "schema" : "freeform",
   );
@@ -416,15 +416,17 @@ export function BaguAnswerComposer({
               {label}
             </button>
           ))}
-          <button
-            type="button"
-            disabled={isPaused}
-            onClick={onGiveUp}
-            className="inline-flex items-center gap-1 rounded border border-border-subtle bg-elevated px-2 py-1 text-xs text-fg-muted hover:text-warn"
-          >
-            <Flag className="h-3 w-3" />
-            End &amp; Reveal Checklist
-          </button>
+          {onGiveUp && (
+            <button
+              type="button"
+              disabled={isPaused}
+              onClick={onGiveUp}
+              className="inline-flex items-center gap-1 rounded border border-border-subtle bg-elevated px-2 py-1 text-xs text-fg-muted hover:text-warn"
+            >
+              <Flag className="h-3 w-3" />
+              {t("arena.endChecklist")}
+            </button>
+          )}
         </div>
         <button
           type="submit"

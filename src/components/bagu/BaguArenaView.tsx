@@ -54,7 +54,6 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
   } = usePracticeSession(sessionId);
   const { assistantStatus } = usePrivacyPolicy();
   const answer = draft.draftAnswer;
-  const handleGiveUp = () => command("give-up");
   const [showDebrief, setShowDebrief] = useState(false);
   const [manualOutlineOpen, setManualOutlineOpen] = useState<boolean | null>(null);
   const prevUserTurnsRef = useRef(0);
@@ -353,7 +352,7 @@ export function BaguArenaView({ sessionId }: { sessionId: string }) {
             onChange={(nextAnswer) => edit({ draftAnswer: nextAnswer })}
             onSubmit={(e) => void handleSubmitAnswer(e)}
             onHint={(tier) => void handleHint(tier)}
-            onGiveUp={() => void handleGiveUp()}
+            onGiveUp={session.solutionExposed ? undefined : () => void command("give-up")}
             placeholder={`Write your explanation in plain text or switch to Bullet Schema / Voice. Reference answers stay withheld until grilling finishes (up to ${targetProbes} probes for ${session.strictness}).`}
           />
         ) : null}
