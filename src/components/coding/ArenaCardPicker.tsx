@@ -19,6 +19,7 @@ import {
   type TrackFilter,
 } from "@/core/content/mastery";
 import { apiGet, apiPost } from "@/components/lib/api-client";
+import { useLaunchScope } from "@/components/lib/useLaunchScope";
 import { hot100 } from "@/core/hot100";
 import { cardTypeRoute, type ActiveDraftSummary } from "@/components/lib/ui-types";
 import { AssistLevelMeta } from "@/components/ui/Badges";
@@ -63,6 +64,7 @@ export function ArenaCardPicker({
   roadmapTitle,
 }: ArenaCardPickerProps) {
   const router = useRouter();
+  const beginLaunch = useLaunchScope();
   const [cards, setCards] = useState<CardRecord[]>([]);
   const [masteryByCardId, setMasteryByCardId] = useState<Record<string, CardMasteryInfo>>({});
   const [activeDrafts, setActiveDrafts] = useState<Record<string, ActiveDraftSummary>>({});
@@ -166,6 +168,7 @@ export function ArenaCardPicker({
 
   const handleLaunch = async (card: CardRecord) => {
     if (launchingId || discardingId) return;
+    const isCurrent = beginLaunch();
     setLaunchingId(card.id);
     setError(null);
     try {
@@ -175,9 +178,11 @@ export function ArenaCardPicker({
       const res = await apiPost<{ session: { id: string } }>("/api/sessions", {
         cardId: card.id, mode, strictness, ...(launchAssistLevel ? { assistLevel: launchAssistLevel } : {}),
       });
-      openSession(res.session.id,card.id);
+      if (!isCurrent()) return;
+      openSession(res.session.id, card.id);
       router.push(cardTypeRoute(card.type, res.session.id));
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to start session");
       setLaunchingId(null);
       window.scrollTo(0,0);

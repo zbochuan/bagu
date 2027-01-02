@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: b5d9e451a0976f2a2ed86cac34d2a77a5cb32ac1bcbba49e5c51f4205d88416a
-    code_aggregate_sha256: 7911eeebab11b0e940d32af3b437b11556c1b9b68a397be98d0317f36cac64d2
+    doc_aggregate_sha256: 6fe6c6688d7ccbc1645484accf77b1b072eb51b0dceabfc4dd600761d07c8c40
+    code_aggregate_sha256: de527e8f869259ca36ec8849f516dc9e1e33a1b5543be199bc675fd7c60bce16
     docs:
-      doc/subsystems/web-arenas.md: 7e5a155abfe908f30ce0e1d030c67552392180bce99c9d727ba43f4f7a4472cd
-      doc/subsystems/web-arenas.zh.md: 7865e1cbf2ee0caba4c2b6bf11bc833792ddce7189df98d82e624cb6944566a5
+      doc/subsystems/web-arenas.md: 5250b89547a9a455f6f9141b159c05bc73b6b1fd45cc7e355092fbc5ca5ab14e
+      doc/subsystems/web-arenas.zh.md: 576b97ce3fdda73874566266b2073527b0a5f4c7ef6f3c50dbabcfb9ae97de1b
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -206,7 +206,7 @@ subsystems:
       src/components/bagu/speech-helpers.ts: d888f34b27799689f28e5ee666c2d6ef1ba0b79db3bfbe55d9f6791eccbb54b6
       src/components/bagu/useVoiceDictation.ts: 74684addc1f1d3cc55249c7d46b1a5da4b9c0d6d371a5b4fc0a4192359d4e981
       src/components/coding/ArenaCardItem.tsx: 4bbf71aec427db5b402872e879410dbb86647d7c39117a85c4a73a7feda52ea5
-      src/components/coding/ArenaCardPicker.tsx: 72fd13b85e56c32f89f6e8c35b9bd3011b58add6b1b085fc84d0ebcfc84a7090
+      src/components/coding/ArenaCardPicker.tsx: 9e0ef3c46d08cc3568051d950e1a4cc156b64954acf43300e6699c0dce96aa7b
       src/components/coding/CardFilters.tsx: b5d09745c8b2707c9a5a0d3443d824b72c719b1f3e4836b8a57225ad5d827bcb
       src/components/coding/CheatsheetDrawer.tsx: 2b11be7a21966d59c99a767f2fca9577a79f7c34455903f4c7f101fba0aea2b4
       src/components/coding/CodingArenaView.tsx: 4bf195000a6e5f43efac0b8fe8673c4029ae9d02b24b38e1e578f8ecc80d70cb
