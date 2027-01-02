@@ -15,6 +15,7 @@ import { useLocale } from "@/components/lib/i18n";
 import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import {
   cardTypeRoute,
+  formatReviewInterval,
   formatShortDate,
   formatStageLabel,
   type HistoryData,
@@ -386,7 +387,7 @@ export function HistoryView() {
               {t("history.noSessions")}
             </div>
           ) : (
-            data.sessions.map(({ session, card, assessments, reviewLog }) => (
+            data.sessions.map(({ session, card, assessments, reviewLog, reviewIntervalSeconds }) => (
               <div
                 key={session.id}
                 className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3"
@@ -408,7 +409,7 @@ export function HistoryView() {
                     </span>
                     {reviewLog ? (
                       <span className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 font-mono text-xs text-accent-hover">
-                        FSRS: {reviewLog.rating.toUpperCase()} (+{Math.round(reviewLog.scheduledDays)}d)
+                        FSRS: {reviewLog.rating.toUpperCase()} (+{formatReviewInterval(reviewLog.scheduledDays, reviewIntervalSeconds, "days")})
                       </span>
                     ) : null}
                   </div>

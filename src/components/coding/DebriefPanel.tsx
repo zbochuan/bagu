@@ -28,7 +28,7 @@ import {
   type ExpressionAnalysis,
 } from "@/core/assessment";
 import { useLocale } from "@/components/lib/i18n";
-import type { CompletionSummary } from "@/components/lib/ui-types";
+import type { CompletionSummary, SessionDetailData } from "@/components/lib/ui-types";
 import {
   classifyWeaknessCandidates,
   type DrillMatchInfo,
@@ -58,7 +58,7 @@ export interface DebriefPanelProps {
   assessments: AssessmentRecord[];
   observations?: ObservationRecord[];
   messages?: ExaminerMessageRecord[];
-  fsrsPreview: Record<FsrsRating, { scheduledDays: number; elapsedDays: number }> | null;
+  fsrsPreview: SessionDetailData["fsrsPreview"];
   suggestedRating: FsrsRating | null;
   isCompleted: boolean;
   showCompletionCard?: boolean;

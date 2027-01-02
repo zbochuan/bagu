@@ -3,7 +3,7 @@
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { FsrsRating } from "@/core/contracts";
 import { useLocale } from "@/components/lib/i18n";
-import { formatIntervalDays } from "@/components/lib/ui-types";
+import { formatReviewInterval } from "@/components/lib/ui-types";
 
 import type { DebriefPanelProps } from "./DebriefPanel";
 
@@ -91,21 +91,21 @@ export function RatingPanel({
         </div>
       ) : (
         <>
-          <div className="flex flex-col items-start justify-between gap-2 @lg:flex-row">
-            <div>
+          {(!isCompleted || suggestedRating) && <div className="flex flex-col items-start justify-between gap-2 @lg:flex-row">
+            {!isCompleted && <div>
               <div className="text-xs font-semibold text-fg-primary">
                 {zh ? "这次能独立想起来吗？" : "How well did you recall it?"}
               </div>
-              {!isCompleted && <p className="text-xs text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 {zh ? "你选择的评级决定复习间隔。按 1–4 选择，Enter 确认。" : "Your choice sets the next review. Press 1–4 to select and Enter to confirm."}
-              </p>}
-            </div>
+              </p>
+            </div>}
             {suggestedRating ? (
               <span className="shrink-0 rounded border border-accent/35 bg-accent/10 px-2 py-0.5 text-xs text-accent-hover">
                 {source} · {suggestedRating.toUpperCase()}
               </span>
             ) : null}
-          </div>
+          </div>}
 
           {debrief?.suggestedRatingReason ? (
             <p className="text-xs text-fg-secondary italic border-l-2 border-accent/40 pl-2.5">
@@ -113,7 +113,7 @@ export function RatingPanel({
             </p>
           ) : null}
 
-          <div className="grid grid-cols-2 @md:grid-cols-4 gap-2">
+          {!isCompleted && <div className="grid grid-cols-2 @md:grid-cols-4 gap-2">
             {RATING_OPTIONS.map(({ rating, key, label, color }) => {
               const selected = selectedRating === rating;
               const preview = fsrsPreview?.[rating];
@@ -121,7 +121,7 @@ export function RatingPanel({
                 <button
                   key={rating}
                   type="button"
-                  disabled={isCompleted || completing}
+                  disabled={completing}
                   aria-pressed={selected}
                   onClick={() => setSelectedRating(rating)}
                   className={`flex min-w-0 flex-col items-start rounded-lg border px-2 py-2 text-left transition-colors ${
@@ -135,12 +135,12 @@ export function RatingPanel({
                     <span className="kbd">{key}</span>
                   </div>
                   <span className="mt-1 font-mono text-xs opacity-80">
-                    {preview ? (zh ? "下次 " : "next ") + formatIntervalDays(preview.scheduledDays) : null}
+                    {preview ? (zh ? "下次 " : "next ") + formatReviewInterval(preview.scheduledDays, preview.intervalSeconds) : null}
                   </span>
                 </button>
               );
             })}
-          </div>
+          </div>}
 
           {!isCompleted ? (
             <div className="flex flex-wrap items-center justify-end gap-2 pt-1">

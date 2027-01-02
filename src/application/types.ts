@@ -304,7 +304,7 @@ export interface SessionDetailData {
   snapshot: CardSnapshotRecord | null;
   reviewItem: ReviewItem | null;
   fsrsState: FsrsStateRecord | null;
-  fsrsPreview: Record<FsrsRating, { due: string; scheduledDays: number }> | null;
+  fsrsPreview: Record<FsrsRating, { previewedAt: string; due: string; scheduledDays: number }> | null;
   latestReviewLog: FsrsReviewLogRecord | null;
   queueProgress: QueueProgress | null;
   nextDue: NextDuePreview | null;
