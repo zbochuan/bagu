@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 0c3bdeb05113a78eea5712ff636dc1b85124d910962342abed90d40a0f483bb5
-    code_aggregate_sha256: d684866f6ea8098586c9af93d4261f6d5c59f99bc4accd0e38c97e67e02d36e6
+    doc_aggregate_sha256: b9bf71e3d14d56aaf834cbb392fac56cf128d1f6f82bb9fb815615f054ecd21d
+    code_aggregate_sha256: c95c57beb938c77ea2d4efdb26d41bce72216d6a5ae538775a0e8d6441583665
     docs:
-      doc/subsystems/web-arenas.md: cb039956da9f71fb25bfb548f977871ebd9b4046e9b3d9ebff6841db88b7baff
-      doc/subsystems/web-arenas.zh.md: b69811938a00c245d2b62d45036e4588b7f4a02e1eeea859ee4fc660c48f0b4a
+      doc/subsystems/web-arenas.md: 19b2f64c91abc01bc55fa4b86eea8d9add0f6b5a4369ff3f1a0fcb2b22063c4a
+      doc/subsystems/web-arenas.zh.md: 7cb8c2bd6c838a56e8ee84c9894b17ac5aee462e3e9974e82a82957becf3fef1
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -231,7 +231,7 @@ subsystems:
       src/components/coding/QuickIntakeModal.tsx: 2652c21c7168d664e56f86f8d12f5a1603e9df2e92cfbd202035a52289e91bd6
       src/components/coding/RatingPanel.tsx: 03bd7f8285a49fa519ac06c9d93ae49557fe0a7d168314799b81f0a64769b2c4
       src/components/coding/ScratchpadPanel.tsx: dbf3058b36e8099151c9102a441aaafa0abefdb96bd3e5596ae1ca2366d7be2b
-      src/components/coding/TestCaseViews.tsx: 71b17eb8b46a935e0f131d3ff50fa9ca6558c29a81d2787eea63dde60bc48cbf
+      src/components/coding/TestCaseViews.tsx: e425f32a06bb533e6f05544ebcd073d5b32011119ea7159025f3c52afcd16019
       src/components/coding/TopicRoadmap.tsx: 03aa7ee4db34eba2547c7d364d16952157f998c77cdd2c3f824d640a80a8d5d2
       src/components/coding/WeaknessFollowUpSection.tsx: c5220a1ef66253beb12318c8e7bfccd6406eb526d2548b1716cb259d765e1650
       src/components/coding/editor-preferences.ts: 8391edbd5c3af15cd642a1003883ac2a3a4d7c34a2fd80d4fef5a3936d2eab1c

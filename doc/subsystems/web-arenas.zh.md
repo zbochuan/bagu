@@ -43,7 +43,8 @@ type HintRequestPayload = {
    - 清除证据后继续练习，编辑器保留当前辅助档位。若本次练习曾用过 L1，复盘清单仍会跳过正确性建议的自动预填。
 2. **自动 CSRF 握手与过期重放**：`api-client.ts` 按需拉取并复用 `/api/csrf` 令牌，为所有 `POST` 请求附加 `x-bagu-csrf`，并在令牌过期返回 `403` 时自动刷新重试一次。
 3. **防抖检查点与流式取消**：`usePracticeSession.ts` 携带乐观并发 `expectedVersion` 防抖保存草稿，在触发状态流转动作前强制刷盘，并支持随时中止进行中的面试助手流而不丢失本地输入。 侧栏和导航快捷键与练习页返回共用保存流程，计入思考时间。保存失败时保留草稿并停在原页。切换面板保留复盘编辑，隐藏面板不能用键盘评分，建议等级需用户主动选择。 学习清单展开时仍以提交答案为主操作，并提供无需评分的结束入口。 模型设置入口等待草稿保存。清除测试建议会保留手动打分与备注。仅可见的完成面板响应回车。复习页在历史数据加载后定位到目标分区。
-4. **首次键位引导与透明测试面板**：首次进入 `CodingArenaView.tsx` 时默认启用 Standard 键位并展示非侵入式 `EditorOnboardingBanner`，供用户选择 `Standard (VS Code)` 或 `Vim` 以及默认辅助轮档位（`L1/L2/L3`）。`ProblemPanel.tsx` 在首次运行前即展示公开测例的张量维度与判定标准（隐藏测例单独标记为 `Hidden Edge Cases`），对失败用例结构化高亮 `Expected vs. Actual` 差异，并提供可选折叠的 `PreCodingAlignmentStrip` 与基于 `/api/sessions/[id]/scratchpad` 的不计分本机受信任 Python 试跑面板 `ScratchpadPanel`。
+4. **首次键位引导与透明测试面板**：首次进入 `CodingArenaView.tsx` 时默认启用 Standard 键位并展示非侵入式 `EditorOnboardingBanner`，供用户选择 `Standard (VS Code)` 或 `Vim` 以及默认辅助轮档位（`L1/L2/L3`）。`ProblemPanel.tsx` 在运行后对失败用例结构化高亮 `Expected vs. Actual` 的形状和数值差异，并提供可选折叠的 `PreCodingAlignmentStrip` 与基于 `/api/sessions/[id]/scratchpad` 的不计分本机受信任 Python 试跑面板 `ScratchpadPanel`。
+   - 没有可显示的运行记录时，「测试」页先列出公开用例数量和示例，并按用例提供的内容展示输入、预期输出、张量维度和判定标准。隐藏用例只在锁形图标旁显示数量。只读会话也使用相同预览，不显示运行指引或快捷键。
    - 点击 Run Scratchpad 后立即清除上次的判定、输出和请求错误。请求失败时只显示本次错误。重试使用当前片段和编辑器代码，不影响评分。
    - 编辑片段或点击 Reset sample 后，试跑面板会清空输出，可以立即重新运行。上一次运行可能仍在执行，但迟到的结果或错误不会覆盖新结果。切换标签会保留当前片段的运行状态。
    - 练习暂停或完成后，试跑面板为只读状态，仍可展开或折叠，查看代码片段和输出。恢复练习后，可以继续编辑、重置样例（Reset sample）和试跑（Run Scratchpad）。
