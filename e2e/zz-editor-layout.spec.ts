@@ -279,16 +279,70 @@ test("model setup waits for the latest edit and a failed save keeps the editor o
   expect((await response.json()).session.draftCode).toBe("# latest follow-up edit");
 });
 
-test("clearing a correctness suggestion keeps a manual reasoning grade and note", async ({ page }) => {
-  await runTwoSum(page);
-  await button(page, "Offline / Static Rubric").click();
-  const clear = button(page, "Clear 1 suggested");
-  await expect(clear).toBeVisible();
-  await page.getByRole("button", { name: /^partial$/i }).nth(1).click();
-  const note = page.getByPlaceholder(/Optional note/).nth(1);
-  await note.fill("Need a tighter complexity bound");
-  await clear.click();
-  await expect(clear).toBeHidden();
-  await expect(note).toHaveValue("Need a tighter complexity bound");
-  await expect(page.getByText("PARTIAL", { exact: true }).first()).toBeVisible();
-});
+for (const [width, height] of [[1024, 768], [1440, 900]] as const) {
+  test(`clearing a correctness suggestion keeps a manual reasoning grade and note at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await runTwoSum(page);
+    await button(page, "Offline / Static Rubric").click();
+    const pane = page.locator(".examiner-pane");
+    const summary = pane.getByRole("status").filter({ hasText: /Required grades|必评项/ });
+    const partial = pane.getByRole("button", { name: /^partial$/i }).nth(1);
+    const clear = button(page, "Clear 1 suggested");
+    const stale = /Quick-check|Incomplete rubric coverage|Not yet reviewed|Static rubric debrief ready|Required checks are incomplete|Pending manual verification|Manual\/static debrief|No hints or solution reveals recorded/;
+
+    await expect(pane.getByText(/Evaluated via STATIC/)).toBeVisible();
+    await expect(pane).not.toContainText(stale);
+    await expect(pane.getByText("Last run passed", { exact: true })).toBeInViewport();
+    await expect(summary).toHaveText("Required grades 1/2 · 1 suggested");
+    await expect(clear).toBeVisible();
+    await expect(partial).toBeInViewport({ ratio: 1 });
+    await expect(pane.getByRole("button", { name: /All Passed/ })).toBeVisible();
+    const rationale = pane.getByText("All 3 test cases passed.", { exact: true });
+    await expect(page.getByPlaceholder(/Optional note/).first()).toHaveValue("All 3 test cases passed.");
+    await expect(rationale).toBeHidden();
+    await button(page, "Hide manual grading").click();
+    await expect(rationale).toBeVisible();
+    await button(page, "Edit manual grades").click();
+    await expect(rationale).toBeHidden();
+
+    await page.locator(".locale-button").click();
+    await expect(summary).toHaveText("必评项 1/2 · 建议 1 项");
+    await expect(pane.getByText("上次运行通过", { exact: true })).toBeInViewport();
+    await expect(partial).toBeInViewport({ ratio: 1 });
+    await partial.click();
+    const note = page.getByPlaceholder(/可选备注/).nth(1);
+    await note.fill("Need a tighter complexity bound");
+    await expect(summary).toHaveText("必评项 2/2 · 建议 1 项");
+    await expect(pane).not.toContainText(stale);
+    await page.locator(".locale-button").click();
+    await expect(summary).toHaveText("Required grades 2/2 · 1 suggested");
+    await clear.click();
+    await expect(clear).toBeHidden();
+    await expect(summary).toHaveText("Required grades 1/2");
+    await expect(page.getByPlaceholder(/Optional note/).nth(1)).toHaveValue("Need a tighter complexity bound");
+    await expect(pane.getByText("PARTIAL", { exact: true }).first()).toBeVisible();
+    await expect(pane.getByRole("button", { name: /Confirm & Complete/ })).toBeDisabled();
+
+    const evaluate = pane.locator("summary").filter({ hasText: "Re-evaluate" });
+    await evaluate.press("Enter");
+    await expect(button(page, "Offline / Static Rubric")).toBeVisible();
+    await evaluate.press("Enter");
+    await expect(button(page, "Offline / Static Rubric")).toBeHidden();
+    const criteria = pane.locator("summary").filter({ hasText: /Criteria/ }).nth(1);
+    const detail = pane.getByText(/Keep earlier positions keyed by value/);
+    await expect(detail).toBeHidden();
+    await criteria.press("Enter");
+    await expect(detail).toBeVisible();
+    await page.keyboard.press("3");
+    await expect(pane.getByRole("button", { name: /Confirm & Complete \(good\)/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(pane.getByText("Saved final rating: GOOD")).toBeVisible();
+    await page.reload();
+    await expect(summary).toHaveText("Required grades 1/2");
+    await expect(pane.getByText("Need a tighter complexity bound", { exact: true })).toBeVisible();
+    await expect(pane.getByText("PARTIAL", { exact: true })).toBeVisible();
+    await expect(pane.getByText("UNASSESSED", { exact: true })).toBeVisible();
+    await expect(pane).not.toContainText(stale);
+    await expect(clear).toBeHidden();
+  });
+}

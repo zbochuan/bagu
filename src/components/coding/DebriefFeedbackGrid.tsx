@@ -2,39 +2,46 @@
 
 import React from "react";
 import { Loader2, RotateCcw } from "lucide-react";
-import type { DebriefSummary } from "@/core/contracts";
+import type { DebriefSummary, RunnerResult } from "@/core/contracts";
 import type { ExpressionAnalysis } from "@/core/assessment";
 import { useLocale } from "@/components/lib/i18n";
 
 export function DebriefFeedbackGrid({
   debrief,
   learning,
+  testVerdict,
   expressionAnalysis = null,
 }: {
   debrief: DebriefSummary;
   learning: boolean;
+  testVerdict?: RunnerResult["verdict"];
   expressionAnalysis?: ExpressionAnalysis | null;
 }) {
   const { t } = useLocale();
-  // Saved feedback can outlive its evidence. Suppress only the rubric's stock prompts.
-  const staticLearning = learning && debrief.evaluatorType !== "llm";
+  // Static coverage describes the evaluation snapshot. The checklist shows live grades.
+  const feedback = ([
+    ["correctness", t("debrief.correctness"), debrief.interviewFeedback.correctness],
+    ["independence", t("debrief.independence"), debrief.interviewFeedback.independence],
+    ["reasoning", t("debrief.reasoning"), debrief.interviewFeedback.reasoning],
+    ["expression", t("debrief.expression"), debrief.interviewFeedback.expression],
+  ] as const).filter(([key, , text]) => {
+    if (!text?.trim()) return false;
+    if (debrief.evaluatorType === "llm") return true;
+    if (key === "correctness") {
+      // Retain a saved result when the underlying run is no longer available.
+      return text !== "No automated test run recorded; verify manually against the rubric." &&
+        (!testVerdict || text !== `Latest runner verdict: ${testVerdict}.`);
+    }
+    if (key === "independence") return learning || text !== "No hints or solution reveals recorded.";
+    if (key === "expression") return text !== "Manual/static debrief — review clarity against rubric points.";
+    return text !== "All required rubric criteria have been reviewed." &&
+      text !== `Required criteria awaiting review: ${debrief.requiredUnassessedIds?.join(", ")}.` &&
+      !/^Static rubric debrief ready; \d+ required criterion\(s\) remain unassessed\.$/.test(text);
+  });
+  if (!feedback.length) return null;
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-2.5">
-      {(
-        [
-          ["correctness", t("debrief.correctness"), debrief.interviewFeedback.correctness],
-          ["independence", t("debrief.independence"), debrief.interviewFeedback.independence],
-          ["reasoning", t("debrief.reasoning"), debrief.interviewFeedback.reasoning],
-          ["expression", t("debrief.expression"), debrief.interviewFeedback.expression],
-        ] as const
-      ).filter(([key, , text]) => {
-        if (!staticLearning) return true;
-        if (key === "correctness") return text !== "No automated test run recorded; verify manually against the rubric.";
-        if (key === "expression") return text !== "Manual/static debrief — review clarity against rubric points.";
-        if (key === "reasoning") return text !==
-          `Static rubric debrief ready; ${debrief.requiredUnassessedIds.length} required criterion(s) remain unassessed.`;
-        return true;
-      }).map(([key, label, text]) => (
+      {feedback.map(([key, label, text]) => (
         <div
           key={key}
           className="rounded-lg border border-border-subtle bg-canvas/70 px-3 py-2"

@@ -51,16 +51,29 @@ export function DebriefChecklist({
   onJumpToEvidence,
 }: DebriefChecklistProps) {
   const { locale, t } = useLocale();
+  const zh = locale === "zh";
+  const required = rubric.filter(c => c.required);
+  const graded = required.filter(c => manualDrafts.get(c.id)!.verdict !== "unassessed").length;
   const activeSuggestionCount = rubric.filter(
-    (c) => Boolean(prefills[c.id]) && !editedIds.has(c.id),
+    (c) => !isCompleted && Boolean(prefills[c.id]) && !editedIds.has(c.id),
   ).length;
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-          {t("debrief.checklistHeader")} ({rubric.length})
-        </h4>
+        {!learning && required.length > 0 ? (
+          <div role="status" className="text-xs font-medium text-fg-primary">
+            {zh ? "必评项" : "Required grades"}{" "}
+            <span className={graded < required.length ? "text-warn" : undefined}>{graded}/{required.length}</span>
+            {activeSuggestionCount > 0 && <span className="text-accent-hover">
+              {zh ? ` · 建议 ${activeSuggestionCount} 项` : ` · ${activeSuggestionCount} suggested`}
+            </span>}
+          </div>
+        ) : (
+          <h4 className="font-mono text-xs uppercase tracking-wider text-fg-muted">
+            {t("debrief.checklistHeader")} ({rubric.length})
+          </h4>
+        )}
         {!isCompleted ? (
           <div className="flex items-center gap-3">
             {activeSuggestionCount > 0 ? (
@@ -69,7 +82,7 @@ export function DebriefChecklist({
                 onClick={onClearSuggestions}
                 className="text-xs text-fg-muted hover:text-fg-primary hover:underline"
               >
-                Clear {activeSuggestionCount} suggested
+                {zh ? `清除 ${activeSuggestionCount} 项建议` : `Clear ${activeSuggestionCount} suggested`}
               </button>
             ) : null}
             <button
@@ -94,15 +107,20 @@ export function DebriefChecklist({
             const draft = manualDrafts.get(crit.id)!;
             const suggestion = prefills[crit.id];
             const isSuggested = !isCompleted && Boolean(suggestion) && !editedIds.has(crit.id);
-            const pendingGrade = learning && draft.verdict === "unassessed" &&
+            const pendingGrade = !editedIds.has(crit.id) && found?.evaluatorType !== "llm" && draft.verdict === "unassessed" &&
               draft.rationale === "Pending manual verification against static rubric.";
+            const criteria = crit.criteria.length > 0 && (
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-fg-secondary">
+                {crit.criteria.map((item, idx) => <li key={idx}>{item}</li>)}
+              </ul>
+            );
 
             return (
               <div
                 key={crit.id}
                 className={`@container p-3 space-y-2 ${isSuggested ? "bg-accent/5" : ""}`}
               >
-                <div className="flex flex-col @xs:flex-row items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-medium text-fg-primary">
@@ -111,32 +129,34 @@ export function DebriefChecklist({
                       {!learning && <span className="rounded bg-elevated px-1 py-0.2 font-mono text-xs text-fg-muted border border-border-subtle">
                         {crit.required ? "REQ" : "OPT"}
                       </span>}
-                      <span className="text-xs text-accent-cyan">
+                      {(learning || !crit.criteria.length) && <span className="text-xs text-accent-cyan">
                         {formatSkillLabel(crit.skill_id)}
-                      </span>
+                      </span>}
                     </div>
-                    {crit.criteria.length > 0 ? (
-                      <ul className="mt-1 space-y-0.5 text-xs text-fg-muted">
-                        {crit.criteria.map((item, idx) => (
-                          <li key={idx}>• {item}</li>
-                        ))}
-                      </ul>
-                    ) : null}
                   </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
+                  <div className="flex items-center gap-1">
                     {(!learning || draft.verdict !== "unassessed") && <AssessmentVerdictBadge verdict={draft.verdict} />}
                     {isSuggested ? (
                       <span
                         className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.2 font-mono text-xs uppercase tracking-wider text-accent-hover"
                         title={suggestion?.rationale}
                       >
-                        Suggested
+                        {zh ? "建议" : "Suggested"}
                       </span>
                     ) : null}
                   </div>
                 </div>
 
-                {draft.rationale && !pendingGrade && (isCompleted || !showManualOverrides || isSuggested) ? (
+                {learning ? criteria : criteria && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-accent-cyan">
+                      {zh ? "评判标准" : "Criteria"} · {formatSkillLabel(crit.skill_id)}
+                    </summary>
+                    {criteria}
+                  </details>
+                )}
+
+                {draft.rationale && !pendingGrade && (isCompleted || !showManualOverrides) ? (
                   <p className="text-xs text-fg-secondary leading-relaxed">
                     {draft.rationale}
                   </p>
@@ -169,6 +189,7 @@ export function DebriefChecklist({
                           <button
                             key={v}
                             type="button"
+                            aria-pressed={draft.verdict === v}
                             onClick={() =>
                               onEditCriterion(crit.id, { ...draft, verdict: v })
                             }
