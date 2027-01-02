@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import {
   CheckCircle2,
   Loader2,
@@ -27,7 +27,7 @@ import { BackupPanel, RestoreNotice, type RestoreResult } from "./BackupPanel";
 import { DataMaintenancePanel } from "./DataMaintenancePanel";
 import { AssistLevelMeta } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
-import { DEFAULT_OFFLINE_STATUS, usePrivacyPolicy } from "@/components/layout/AppShell";
+import { DEFAULT_OFFLINE_STATUS, RestoreContext, usePrivacyPolicy } from "@/components/layout/AppShell";
 import { CustomProvidersPanel } from "./CustomProvidersPanel";
 import { useConnectionTests } from "./useConnectionTests";
 
@@ -43,7 +43,9 @@ export function SettingsView() {
   const { testingIds, testResults, run, invalidate } = useConnectionTests(settings);
   const [loading, setLoading] = useState(true);
   const [readAttempt, setReadAttempt] = useState(0);
-  const [restoring, setRestoring] = useState(false);
+  const [pendingRestore, setPendingRestore] = useContext(RestoreContext);
+  const [restoreAtEntry] = useState(pendingRestore);
+  const restoring = pendingRestore !== null;
   const [restored, setRestored] = useState<RestoreResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -63,18 +65,26 @@ export function SettingsView() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiGet<SettingsApiResponse>("/api/settings", controller.signal)
-      .then(res => {
-        if (!controller.signal.aborted) applySettingsResponse(res);
-      })
-      .catch(err => {
-        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Failed to load settings");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+    const { signal } = controller;
+    async function read() {
+      // Only a returning page joins the import. The initiating form keeps its edits on rejection.
+      if (restoreAtEntry && readAttempt === 0) {
+        try {
+          const result = await restoreAtEntry;
+          if (!signal.aborted) setRestored(result);
+        } catch (err) {
+          if (!signal.aborted) setError(err instanceof Error ? err.message : "Restore failed.");
+        }
+      }
+      if (signal.aborted) return;
+      const res = await apiGet<SettingsApiResponse>("/api/settings", signal);
+      if (!signal.aborted) applySettingsResponse(res);
+    }
+    void read().catch(err => {
+      if (!signal.aborted) setError(err instanceof Error ? err.message : "Failed to load settings");
+    }).finally(() => { if (!signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [applySettingsResponse, readAttempt]);
+  }, [applySettingsResponse, readAttempt, restoreAtEntry]);
 
   function reloadSettings() {
     setLoading(true);
@@ -234,7 +244,8 @@ export function SettingsView() {
       <div className="desk preferences space-y-4 text-sm text-fg-secondary">
         <h1>{t("settings.title")}</h1>
         {restored && <RestoreNotice result={restored} />}
-        {loading ? (zh ? "正在读取设置…" : "Loading settings…") : (
+        {restoring ? <p role="status">{zh ? "正在恢复…" : "Restoring…"}</p> :
+          loading ? (zh ? "正在读取设置…" : "Loading settings…") : (
           <>
             <p role="alert" className="text-fail">
               {restored ? (zh ? "无法读取恢复后的设置。请重试，无需再次导入。" :
@@ -466,7 +477,7 @@ export function SettingsView() {
         </section>
 
       <BackupPanel disabled={saving || syncing || testingIds.size > 0} onPreview={() => setRestored(null)}
-        onRestoringChange={setRestoring} onRestore={handleRestore} />
+        onRestoringChange={setPendingRestore} onRestore={handleRestore} />
       {restored && <RestoreNotice result={restored} />}
       <DataMaintenancePanel />
 

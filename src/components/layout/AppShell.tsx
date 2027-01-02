@@ -8,6 +8,7 @@ import { BookOpen, History, Languages, LayoutDashboard, Settings, AudioLines } f
 import { Options } from "@/components/ui/Options";
 import type { PrivacyPolicy } from "@/core/contracts";
 import type { AssistantStatus, SettingsApiResponse } from "@/core/assistant-status";
+import type { RestoreResult } from "@/components/settings/BackupPanel";
 import { apiGet } from "@/components/lib/api-client";
 import { LocaleProvider, useLocale, type TranslationKey } from "@/components/lib/i18n";
 import { AssistantStatusBadge, PrivacyBadge } from "@/components/ui/Badges";
@@ -41,6 +42,9 @@ const PrivacyContext = createContext<PrivacyContextValue>({
 export function usePrivacyPolicy() {
   return useContext(PrivacyContext);
 }
+
+type PendingRestore = Promise<RestoreResult> | null;
+export const RestoreContext = createContext<[PendingRestore, (pending: PendingRestore) => void]>([null, () => {}]);
 
 const NAV_ITEMS: ReadonlyArray<{
   href: string;
@@ -240,9 +244,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const restore = useState<PendingRestore>(null);
   return (
     <LocaleProvider>
-      <AppShellInner>{children}</AppShellInner>
+      <RestoreContext.Provider value={restore}>
+        <AppShellInner>{children}</AppShellInner>
+      </RestoreContext.Provider>
     </LocaleProvider>
   );
 }
