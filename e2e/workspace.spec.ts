@@ -127,6 +127,43 @@ test("returning to Today preserves a launched swap and keeps separate attempts o
   expect(await page.evaluate(() => localStorage.getItem("bagu.daily_plan.active_queue.v2"))).toBeNull();
 });
 
+test("Single resumes its saved code after reload while Continue plan keeps the bound draft", async ({ page }) => {
+  await page.goto("/");
+  const plan = page.locator(".feature button");
+  const row = page.locator(".plan li").first();
+  const single = row.getByTitle("Practice just this exercise");
+  const editor = page.locator(".cm-content");
+  const back = page.getByRole("link", { name: "Back to Today" });
+  await plan.click();
+  await expect(editor).toBeVisible();
+  const boundUrl = page.url();
+  await back.click();
+
+  await single.click();
+  await expect(editor).toBeVisible();
+  const singleUrl = page.url();
+  expect(singleUrl).not.toBe(boundUrl);
+  await editor.focus();
+  await page.keyboard.insertText("# saved single attempt");
+  await back.click();
+  await expect(single).toBeVisible();
+  await page.reload();
+  await single.press("Enter");
+  await expect(page).toHaveURL(singleUrl);
+  await expect(editor).toContainText("saved single attempt");
+  await back.click();
+
+  await row.locator("summary").click();
+  await row.getByText("Start fresh, keep draft").click();
+  await expect(editor).toBeVisible();
+  expect([boundUrl, singleUrl]).not.toContain(page.url());
+  await expect(editor).not.toContainText("saved single attempt");
+  await back.click();
+  await expect(plan).toHaveAccessibleName("Continue plan");
+  await plan.click();
+  await expect(page).toHaveURL(boundUrl);
+});
+
 test("no replacement retains the original row and deferrals survive budget changes", async ({ page }) => {
   await page.goto("/");
   const row = page.locator(".plan li").first();

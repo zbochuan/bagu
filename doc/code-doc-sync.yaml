@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: fc4b1f1e69fb3aa2523b1d044c2406598c89f95e775f5ccc36b082d06e4648ad
-    code_aggregate_sha256: ee89a9ee292d837e23c7423729a3e9c8bef5fe980494939ba4dd20ecfa566173
+    doc_aggregate_sha256: d22ffb9796a09c13fe40193b7b04c3b23b56309be995e7c40770565c1a0add02
+    code_aggregate_sha256: c32658e86e9d99e8171941be63df7a5a680ecd5d838a96f673a6745f3d964152
     docs:
-      doc/subsystems/web-arenas.md: 6d2818c30474f62c90b201b841b2f2603704e862d00abb4b63b71b7577948e82
-      doc/subsystems/web-arenas.zh.md: f2b62b3acd55242ce1f26b0740725cabec92994f1df998056fbdd68b2b96a969
+      doc/subsystems/web-arenas.md: 8d8d10a7da94de02229ef250c13993a69c63ee7a705172060c3bce4efa5a1d9d
+      doc/subsystems/web-arenas.zh.md: 79c837023d9e0076e127bb800ba81c5ee98bf4266535a6f5c83425a84e5af81c
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -236,7 +236,7 @@ subsystems:
       src/components/coding/scratchpad-runner.ts: e4f8bec5b425d07fb661d84046d1e6a76470af7f638e972ea98717b5a2ec8bd9
       src/components/coding/scratchpad-snippet.ts: c2d87afad8b73a95c33de30d91c0506657edc2b284564fc69f0ed8ad81678910
       src/components/coding/test-case-metadata.ts: 2158acb2b8957d6059c4f709e67312e0d0291d3f0f10ec335090eeb840a4d83c
-      src/components/command-center/CommandCenterView.tsx: 52b207023037fa1531e23ed94e821efbb24e825780bffee933a93a4047b2bc72
+      src/components/command-center/CommandCenterView.tsx: f2a7d0ca196fad61df32cacc83c4fbbff1ef24cd99c0daaa6b22810f979fb1e3
       src/components/command-center/DailyPlanCard.tsx: fc5801072c8f40995d2d30372c3e252681e7a85cbc2e06a3559e98478ebf6fa2
       src/components/command-center/PracticeHistory.tsx: 4bc69938e72adf0e245b6938c13342cbead8fe122aabdff957de14bc7dce1c78
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d

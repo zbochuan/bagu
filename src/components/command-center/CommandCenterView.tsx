@@ -156,14 +156,13 @@ export function CommandCenterView() {
         router.push(cardTypeRoute(card.type, task.draftId));
         return;
       }
-      const separateAttempt = !task && queue?.activeSessionId && first?.card.id === card.id &&
-        first.reviewItemId === reviewItemId && mode === "practice";
       const { session } = await apiPost<{ session: { id: string } }>("/api/sessions", {
         cardId: card.id,
         mode,
         reviewItemId,
-        // A separate attempt at the bound exercise must not advance the plan.
-        reuseDraft: !fresh && !separateAttempt,
+        reuseDraft: !fresh,
+        // Single can resume matching work without taking over the plan's draft.
+        excludedDraftId: !task && queue?.activeSessionId ? queue.activeSessionId : undefined,
       });
       if (task) saveActivePlanSession(plan.tasks, task.id, session.id);
       rememberOrigin(session.id, "/");
