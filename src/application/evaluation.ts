@@ -1,4 +1,5 @@
 // @see doc/subsystems/examiner-and-assistant.md
+import { assessmentDraft, isCodingQuestion } from "@/core/session/coding-question";
 import { checkAssistant, releaseClaim } from "./assistant";
 import type { DebriefSummary, SessionRecord } from "@/core/contracts";
 import { isOperationReplyFresh, validateCommandGuard } from "@/core/session";
@@ -56,7 +57,8 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           (await repos.skills.list()).map((s) => s.id),
         );
         const observations = await repos.observations.listBySessionId(session.id);
-        const messages = await repos.messages.listBySessionId(session.id);
+        const messages = (await repos.messages.listBySessionId(session.id)).filter(m => !isCodingQuestion(m));
+        const draftAnswer = assessmentDraft(session, snapshot.payload.type, messages);
         const settings = await repos.settings.get();
         const assistanceUsed = extractAssistanceList(observations, assessmentAssistLevel(session));
         if (session.retryAfterReveal) {
@@ -68,7 +70,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
           ...messages.map((m) => m.id),
         ]);
 
-        const userAnswers = collectUserAnswers(messages, session.draftAnswer);
+        const userAnswers = collectUserAnswers(messages, draftAnswer);
 
         // Offline / Manual static-rubric path (no LLM call)
         if (input.preferManual || input.manualAssessments?.length) {
@@ -135,7 +137,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
               rubric: snapshot.payload.rubric,
               promptMarkdown: snapshot.payload.prompt_markdown,
               draftCode: session.draftCode || undefined,
-              draftAnswer: session.draftAnswer || messages.findLast(m => m.role === "user")?.content,
+              draftAnswer: draftAnswer || messages.findLast(m => m.role === "user")?.content,
               transcript: messages
                 .filter((m) => m.role === "examiner" || m.role === "user")
                 .map((m) => ({

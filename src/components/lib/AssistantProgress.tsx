@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useLocale } from "./i18n";
 
 export type AssistantTask = {
-  action: "hint" | "answer" | "evaluate";
+  action: "hint" | "answer" | "question" | "evaluate";
   start: number;
   phase: string;
   text: string;
@@ -13,6 +14,7 @@ export type AssistantTask = {
 export function AssistantProgress({ task, cancel, retry }: {
   task: AssistantTask | null; cancel: () => void; retry: (() => void) | null;
 }) {
+  const { t } = useLocale();
   const [seconds, setSeconds] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
   const start = task?.start;
@@ -27,6 +29,7 @@ export function AssistantProgress({ task, cancel, retry }: {
   if (!task && !retry) return null;
   const label = task?.phase === "validating" ? "Checking evidence" :
     task?.action === "evaluate" ? "Grading against rubric" :
+    task?.action === "question" ? t("arena.answering") :
     task?.action === "hint" ? "Writing hint" : "Preparing follow-up";
   return (
     <div ref={panel} className="shrink-0 border-b border-accent/30 bg-accent/10 px-3 py-2 text-xs">

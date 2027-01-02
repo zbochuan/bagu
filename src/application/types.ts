@@ -111,6 +111,8 @@ export interface RequestHintResult {
 export interface SubmitAnswerInput extends AssistantOptions {
   sessionId: string;
   answer: string;
+  intent?: "answer" | "question";
+  locale?: "en" | "zh";
   expectedVersion?: number;
   operationId?: string;
   skipRemainingProbes?: boolean;

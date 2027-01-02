@@ -1,3 +1,4 @@
+import { assessmentDraft, isCodingQuestion } from "@/core/session/coding-question";
 import type {
   AssessmentRecord,
   CompletionResult,
@@ -345,7 +346,8 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           const retryAfterReveal = !!current.retryAfterReveal;
           const assistanceUsed = extractAssistanceList(observations, assessmentAssistLevel(current));
           if (retryAfterReveal) assistanceUsed.push("retry after reveal");
-          const messages = await txRepos.messages.listBySessionId(current.id);
+          const messages = (await txRepos.messages.listBySessionId(current.id)).filter(m => !isCodingQuestion(m));
+          const draftAnswer = assessmentDraft(current, snapshot.payload.type, messages);
           const validEvidenceIds = new Set([
             ...observations.map((o) => o.id),
             ...messages.map((m) => m.id),
@@ -354,7 +356,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           // Persist one authoritative debrief, including manual edits and coverage.
           const existingAssessments = await txRepos.assessments.listBySessionId(current.id);
           const saved = safeParseDebrief(current.debriefSummaryJson);
-          const userAnswers = collectUserAnswers(messages, current.draftAnswer);
+          const userAnswers = collectUserAnswers(messages, draftAnswer);
           const debrief = !input.manualAssessments?.length && saved?.assessments.length
             ? saved
             : buildStaticRubricDebrief({

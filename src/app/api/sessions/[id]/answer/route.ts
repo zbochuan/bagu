@@ -11,10 +11,14 @@ export const dynamic = "force-dynamic";
 
 const AnswerBodySchema = z.object({
   answer: z.string().min(1),
+  intent: z.enum(["answer", "question"]).optional(),
+  locale: z.enum(["en", "zh"]).optional(),
   expectedVersion: z.number().int().positive().optional(),
   operationId: z.string().min(1).optional(),
   skipRemainingProbes: z.boolean().optional(),
   draftCode: z.string().optional(),
+}).refine(body => body.intent !== "question" || body.draftCode === undefined, {
+  message: "Checkpoint code separately before asking a question.",
 });
 
 export async function POST(
@@ -45,6 +49,8 @@ export async function POST(
       expectedVersion,
       sessionId: id,
       answer: body.answer,
+      intent: body.intent,
+      locale: body.locale,
       operationId: body.operationId,
       skipRemainingProbes: body.skipRemainingProbes,
     }));

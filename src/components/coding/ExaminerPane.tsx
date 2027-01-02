@@ -11,8 +11,10 @@ import {
 } from "lucide-react";
 import type { FsrsRating, HintTier, WeaknessEnrollment } from "@/core/contracts";
 import { assessmentAssistLevel } from "@/core/assessment";
+import { isCodingQuestion } from "@/core/session/coding-question";
 import { shouldOfferFollowUp } from "@/core/session/fsm";
 import type { SessionDetailData } from "@/components/lib/ui-types";
+import { usePrivacyPolicy } from "@/components/layout/AppShell";
 import { useLocale } from "@/components/lib/i18n";
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
 import { MarkdownView } from "@/components/ui/MarkdownView";
@@ -36,7 +38,7 @@ export interface ExaminerPaneProps {
   hintLoading: HintTier | null;
   progress: ComponentProps<typeof AssistantProgress>;
   onHint: (tier: HintTier) => void;
-  onSendAnswer: (e?: FormEvent) => void;
+  onSendAnswer: (e?: FormEvent, intent?: "answer" | "question") => void;
   onEvaluate: (preferManual: boolean) => void;
   onComplete: (
     rating: FsrsRating | null,
@@ -81,6 +83,8 @@ export function ExaminerPane({
   onJumpToEvidence,
 }: ExaminerPaneProps) {
   const { t } = useLocale();
+  const { assistantStatus } = usePrivacyPolicy();
+  const helpId = React.useId();
   const thread = useRef<HTMLDivElement>(null);
   const lastMessage = data.messages.at(-1)?.id;
   useEffect(() => {
@@ -91,9 +95,13 @@ export function ExaminerPane({
 
   const { session, snapshot } = data;
   const stage = isPaused ? session.pausedFromStage : session.stage;
+  const asking = stage === "CODING";
+  const canSubmitAnswer = asking && Boolean(answerInput.trim());
+  const showHelp = asking && assistantStatus.mode === "online";
+  const placeholder = asking ? t("arena.askPlaceholder") : "Answer follow-up probe or explain complexity...";
   const ready = isCompleted || stage === "GUIDED_REVIEW" || stage === "DEBRIEF";
   const canReview = ready || session.mode === "learning" || !!data.latestRun ||
-    data.messages.some(message => message.role === "user");
+    data.messages.some(message => message.role === "user" && !isCodingQuestion(message));
   const reviewing = canReview && rightTab === "debrief";
 
   return (
@@ -200,8 +208,8 @@ export function ExaminerPane({
           {/* Reply Input */}
           {!isCompleted && stage !== "DEBRIEF" ? (
             <form
-              onSubmit={onSendAnswer}
-              className="shrink-0 border-t border-border-subtle bg-canvas/50 p-2.5 space-y-2"
+              onSubmit={e => onSendAnswer(e, asking ? "question" : "answer")}
+              className="group relative shrink-0 border-t border-border-subtle bg-canvas/50 p-2.5 space-y-2"
             >
               <textarea
                 rows={2}
@@ -211,33 +219,42 @@ export function ExaminerPane({
                 onKeyDown={(e) => {
                   if (!e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey) && e.key === "Enter") {
                     e.preventDefault();
-                    onSendAnswer();
+                    e.currentTarget.form?.requestSubmit();
                   }
                 }}
-                placeholder="Answer follow-up probe or explain complexity..."
+                aria-label={placeholder}
+                aria-describedby={showHelp ? helpId : undefined}
+                placeholder={placeholder}
                 className="w-full resize-none rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-xs text-fg-primary placeholder:text-fg-muted focus:border-accent-focus focus:outline-none"
               />
               <div className="flex items-center justify-between">
                 <button
                   type="button"
-                  disabled={!canReview || isPaused}
-                  onClick={() => setRightTab("debrief")}
+                  disabled={isPaused || sendingAnswer || (!canSubmitAnswer && !canReview)}
+                  onClick={() => canSubmitAnswer ? onSendAnswer(undefined, "answer") : setRightTab("debrief")}
                   className="text-xs text-accent-hover hover:underline"
                 >
-                  {t("arena.goToDebrief")}
+                  {canSubmitAnswer ? t("arena.submitAnswer") : t("arena.goToDebrief")}
                 </button>
                 <button
                   type="submit"
                   disabled={isPaused || sendingAnswer || !answerInput.trim()}
-                  className={session.stage==="FOLLOW_UP"?"main-tool":"reply-tool"}
+                  aria-describedby={showHelp ? helpId : undefined}
+                  className={session.stage === "FOLLOW_UP" ? "main-tool" : "reply-tool peer"}
                 >
                   {sendingAnswer ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
                     <Send className="h-3 w-3" />
                   )}
-                  {t("arena.reply")}
+                  {asking ? t("arena.ask") : t("arena.reply")}
                 </button>
+                {showHelp && (
+                  <span role="tooltip" id={helpId}
+                    className="pointer-events-none absolute bottom-full right-2 hidden rounded border border-border-strong bg-elevated px-2 py-1 text-xs text-fg-primary shadow peer-hover:block peer-focus-visible:block group-has-[textarea:focus]:block">
+                    {t("arena.askHelp")}
+                  </span>
+                )}
               </div>
             </form>
           ) : null}

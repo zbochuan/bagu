@@ -114,16 +114,16 @@ test("AI coding → real Python runner → follow-up → manual grade → FSRS �
   expect(exported.fsrsReviewLogs.filter((log: { sessionId: string }) => log.sessionId === session.id)).toHaveLength(1);
 });
 
-test("code and follow-up drafts survive immediate pause, reload and give-up", async ({ page }) => {
+test("code and question drafts survive immediate pause, reload and give-up", async ({ page }) => {
   const id = await launch(page, "attention.self");
   await expect(button(page, "Debrief")).toBeDisabled();
   await replaceCode(page, "# keep me");
-  await page.getByPlaceholder(/Answer follow-up/).fill("pending explanation");
+  await page.getByPlaceholder(/Ask the examiner/).fill("pending explanation");
   await button(page, "Pause").click();
   await expect(button(page, "Resume")).toBeVisible();
   await page.reload();
   await expect(page.locator(".cm-content")).toContainText("# keep me");
-  await expect(page.getByPlaceholder(/Answer follow-up/)).toHaveValue("pending explanation");
+  await expect(page.getByPlaceholder(/Ask the examiner/)).toHaveValue("pending explanation");
   await button(page, "Resume").click();
   await expect(button(page, "Pause")).toBeVisible();
   await replaceCode(page, "# last edit before reveal");
@@ -335,17 +335,30 @@ test("Claude subscription streams before commit, cancels, retries and validates 
   await expect(preview).toContainText("Look for a complement.");
   await expect(preview).toBeHidden();
   expect((await detail(page, id)).messages).toHaveLength(1);
-  const answer = page.locator("textarea").first();
-  await answer.fill("I would store previous indices.");
-  await answer.press("ControlOrMeta+Enter");
+  const question = page.getByRole("textbox", { name: /Ask the examiner/ });
+  await question.fill("Can I use the same index twice");
+  await expect(button(page, "Ask")).toHaveAccessibleDescription(/count as hints/);
+  await button(page, "Ask").click();
+  await expect(preview).toHaveText("Use two different indices.");
+  await expect(preview).toBeHidden();
+  const asked = await detail(page, id);
+  expect(asked.session.stage).toBe("CODING");
+  expect(asked.messages.at(-1)?.content).toBe("Use two different indices. The values can be equal.");
+  expect(asked.observations.map(o => o.eventType)).toEqual(["hint_request", "hint_request"]);
+  await expect(button(page, "Debrief")).toBeDisabled();
+
+  await question.fill("I would store previous indices.");
+  await button(page, "Submit answer").click();
   await expect(preview).toHaveText("What about duplicates?");
   await button(page, "Cancel").click();
   await expect(button(page, "Retry")).toBeVisible();
-  await expect(answer).toHaveValue("I would store previous indices.");
+  await expect(question).toHaveValue("I would store previous indices.");
   await button(page, "Retry").click();
   await expect(preview).toContainText("What about duplicates?");
   await expect(preview).toBeHidden();
-  expect((await detail(page, id)).messages.filter(m => m.role === "user")).toHaveLength(1);
+  await expect(page.getByPlaceholder(/Answer follow-up/)).toBeVisible();
+  expect((await detail(page, id)).messages.filter(m => m.role === "user").map(m => m.content))
+    .toEqual(["Can I use the same index twice", "I would store previous indices."]);
   await button(page, "Debrief").click();
   await expect(button(page, /Confirm & Complete/)).toHaveCount(0);
   await button(page, "Evaluate (AI)").click();

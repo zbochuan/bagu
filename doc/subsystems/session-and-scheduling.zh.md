@@ -7,7 +7,7 @@
 ## 1. 归属源码范围
 
 - **核心契约与端口**：`src/core/contracts/common.ts`、`src/core/contracts/session.ts`、`src/core/contracts/backup.ts`、`src/core/ports.ts`
-- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/session/redo.ts`、`src/core/scheduling/policy.ts`、`src/core/scheduling/daily-plan.ts`、`src/core/cram.ts`
+- **领域规则引擎**：`src/core/session/fsm.ts`、`src/core/session/bagu-prompt.ts`、`src/core/session/coding-question.ts`、`src/core/session/redo.ts`、`src/core/scheduling/policy.ts`、`src/core/scheduling/daily-plan.ts`、`src/core/cram.ts`
 - **应用编排服务**：`src/application/sessions.ts`、`src/application/execution.ts`、`src/application/completion.ts`、`src/application/queries.ts`、`src/application/weakness-enrollment.ts`、`src/application/workspace.ts`、`src/application/container.ts`
 - **SQLite 与 FSRS 适配器**：`src/infrastructure/db/schema.ts`、`src/infrastructure/db/client.ts`、`src/infrastructure/db/repositories/unit-of-work.ts`、`src/infrastructure/db/repositories/takeaway-repository.ts`、`src/infrastructure/db/repositories/backup.ts`、`src/infrastructure/fsrs/ts-fsrs-adapter.ts`
 - **BFF 接口路由**：`src/app/api/sessions/route.ts`、`src/app/api/sessions/[id]/discard/route.ts`、`src/app/api/sessions/[id]/scratchpad/route.ts`、`src/app/api/command-center/route.ts`、`src/app/api/history/route.ts`、`src/app/api/history/activity/route.ts`、`src/app/api/takeaways/route.ts`、`src/app/api/export/route.ts`、`src/app/api/import/route.ts`、`src/app/api/evidence/delete/route.ts`、`src/app/api/weaknesses/[id]/route.ts`、`src/app/api/weaknesses/enroll/route.ts`
@@ -105,6 +105,7 @@ type WorkspaceBackup = z.infer<typeof BackupSchema>;
 ## 3. 生命周期、排期与备份规则
 
 1. **乐观并发与异步结果保鲜**：每次写入会话状态均递增 `sessions.version`；事务外运行的评测器与模型调用绑定 `(pending_operation_id, version)`，过期响应自动丢弃。`resolveTransitionAfterSubmit` 接受按严苛度计算的 `targetProbes`（`targetProbesForStrictness`）以及可选的考官 `suggestedAction` 以支持提前收敛。
+   - 在 `CODING` 阶段，向 `POST /api/sessions/[id]/answer` 传入 `intent: "question"` 即可针对已保存的代码提问。系统按原有操作标识和版本校验同时保存问题与解答，清空已发送的文字，保留代码、计时、运行结果、阶段和追问次数。省略意图仍按提交回答处理。进入 `FOLLOW_UP` 时未发送的问题仍可编辑，需明确发送回复才计入回答。
 2. **幂等单次结算**：`completeSession` 在 `UnitOfWorkPort.runInTransaction` 单事务中提交；唯一索引 `uq_fsrs_review_logs_session_item` 保证同一 `(session_id, review_item_id)` 最多只写入一次 FSRS 排期。因手动修改评分重建复盘时，`completeSession` 复用 `collectUserAnswers`（`src/application/context.ts`）以保留表达结构反馈；`src/core/scheduling/policy.ts` 禁止学习模式或已查看答案的会话冒充无辅助回忆成功。 引导复习可以直接完成，沿用复盘的静态评分回退、事务和单次写入保护。 从学习清单结束会话时，同一事务生成静态复盘，跳过排期。处于暂停状态的会话需先恢复。 学习模式首次查看解法会记录已查看状态，并保留编码阶段。会话完成后停止追加练习证据。旧版在完成后记录的查表不会改变独立通过和迁移结果。课程续练会跳过当前计划绑定的草稿。
    - 练习评级预览采用调度器本次计算的时间基准。完成后，用该次记录的 `reviewedAt` 和 `nextStateJson` 中的到期时间计算复习间隔。上一次间隔取自先前状态的 `lastReview` 和到期时间。时间戳缺失或无效时按记录的排期天数展示，零天显示为 `<1d`。这些计算不改写已保存的记录。
 3. **原子整库备份与恢复**：导出生成包含题卡快照的 `bagu-workspace` v1 JSON；导入在单事务替换前校验引用完整性，并将云端面试助手重置回 `local_only`。

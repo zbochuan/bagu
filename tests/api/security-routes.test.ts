@@ -467,4 +467,20 @@ describe("BFF API security & mutating route guards", () => {
     expect((await testContainer.app.getSessionDetail(sid)).session.id).toBe(sid);
     expect(expRes.headers.get("content-type")).toContain("application/json");
   });
+
+  it("keeps the legacy answer path and rejects premature question checkpoints", async () => {
+    const { app } = testContainer;
+    const { session: { id } } = await app.startSession({ cardId: "attention.test" });
+    const post = (body: unknown) => postAnswer(makeRequest(`/api/sessions/${id}/answer`, {
+      method: "POST", body, origin: LOCAL_ORIGIN, cookie: sessionCookie, csrf: csrfToken,
+    }), { params: Promise.resolve({ id }) });
+    const original = await post({ answer: "My approach", draftCode: "original" });
+    expect(original.status).toBe(200);
+    const saved = await app.getSessionDetail(id);
+    expect(saved.session).toMatchObject({ draftCode: "original", stage: "FOLLOW_UP" });
+    expect(saved.observations.map(o => o.eventType)).toEqual(["answer_submit"]);
+    expect((await post({ intent: "question", answer: "Why", draftCode: "new" })).status).toBe(400);
+    expect((await post({ intent: "question", answer: "Why" })).status).toBe(409);
+    expect((await app.getSessionDetail(id)).session).toEqual(saved.session);
+  });
 });
