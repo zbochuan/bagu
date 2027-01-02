@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: e9a73bcd5341db7c4e852d0b169fc8d31a18bf7d7a91b8bbabac48030f2ab2f3
+    doc_aggregate_sha256: 4aaabc454d96333ed6a79f385c4aab5133f5711cc606361c1fcb63eb8aade655
     code_aggregate_sha256: 6a0fffc528983a9de251add14e35d55ade24a1186ce7d7d60ef55cf0719604ec
     docs:
-      doc/subsystems/web-arenas.md: def5642e05b1c2a6b9fe56274c9ccd62e522cef6ac808398bc0cd1122d853061
-      doc/subsystems/web-arenas.zh.md: e22e8fbcfea67f603093f8c80dc21f3fb8c1541e5e4bee336225076d207cea06
+      doc/subsystems/web-arenas.md: b25ac6ccb730e4b77338447c5a4483e4646d542262bb6ad01ddb89c485618a86
+      doc/subsystems/web-arenas.zh.md: 6d76da2548c45f93b94118cbdb8f5cdd3527004b6859c94bdde9f4e96f518212
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
