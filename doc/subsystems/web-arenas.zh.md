@@ -86,6 +86,7 @@ type HintRequestPayload = {
 13. **桌面视觉规范**：`src/app/globals.css` 使用深色画布、`#989fab` 辅助文字和 `#a6a0ff` 焦点色。使用本地 Geist 字体，正文对比度至少 4.5:1。全站组件的正文、辅助说明与标签最小字号统一为 `12px`（`text-xs`，清除非键帽的 `text-[9px]`/`text-[10px]`/`text-[11px]` 覆盖，仅 `.kbd` 键帽保留小字号），`PreCodingAlignmentStrip.tsx` 使用不透露解题细节的辅助提示并允许折叠提示自然换行，`CodeEditor.tsx` 底部状态栏采用 `min-h-6` 支持窄桌面窗口换行不裁剪。
 14. **单一主操作**：`CommandCenterView.tsx` 和 `StarterCardPanel.tsx` 优先显示续练或首次推荐题，其他情况下由 `DailyPlanCard.tsx` 突出开始计划。今日侧栏显示近七天汇总与 13 周学习日历。每次完成课程或练习都计入本地结束日期。各方向按题分别统计学过与独立通过的数量。点选日期或选择「查看学习记录」，可按 26 周翻页并重访已保存的练习。按钮直接使用可见文字作为无障碍名称。长期未练时默认打开上次学习所在的时间段。没有记录时提供 Python 热身入口。按 Esc 关闭后焦点回到原入口。题库只高亮最近更新的可见草稿。`BaguArenaView.tsx` 配合 `DebriefPanel.tsx` / `RatingPanel.tsx` 在作答阶段将 `Finish Session` 设为次级（`secondaryFinishAction={!isCompleted}`），且仅在 `isCompleted && !showDebrief` 时突出 `Close Reference · Start Blind Practice`。
    - 左右方向键按周移动。相邻周没有可选的同一星期几时，焦点留在原日期。Home 和 End 分别跳到首个和最后一个可选日期。
+   - 查看较早的学习记录时，选择「最近 26 周」会取消单日筛选，显示前 25 周和本周截至今天的全部记录。
    - 翻页或重试后，若原按钮消失或不可用，焦点移到可用的翻页按钮。选择「显示全部日期」后焦点回到日历。
    - 本地跨日后，今日页刷新时，已打开的学习记录会显示新日期。选中的日期即使移入上一周期也会保留。
    - 「今日」「复盘」、题库草稿详情、编辑器保存状态和备份预览中的日期与时间按界面语言和设备时区显示。切换语言后，当前显示的时间格式立即更新，原始时间戳、草稿和备份数据保持不变。
