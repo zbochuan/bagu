@@ -99,7 +99,7 @@ describe("AssistLevelMeta & CodingToolbar", () => {
   );
 
   it.each(["L1", "L2", "L3"] as const)(
-    "renders the selected %s description as visible toolbar text (not only title)",
+    "renders the selected %s description once as option text",
     (level) => {
       const html = renderToStaticMarkup(
         React.createElement(
@@ -130,9 +130,10 @@ describe("AssistLevelMeta & CodingToolbar", () => {
           }),
         ),
       );
-      const visibleText = stripTagsAndDecode(html);
-      expect(visibleText).toContain(AssistLevelMeta(level).label);
-      expect(visibleText).toContain(AssistLevelMeta(level).description);
+      const { label, description } = AssistLevelMeta(level);
+      const toolbar = stripTagsAndDecode(html);
+      expect(toolbar).toContain(`${label} ${description}`);
+      expect(toolbar.indexOf(description)).toBe(toolbar.lastIndexOf(description));
     },
   );
 });
