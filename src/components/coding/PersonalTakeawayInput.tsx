@@ -2,10 +2,11 @@
 // @see doc/subsystems/web-arenas.md
 
 import React, { useMemo, useState } from "react";
-import { Loader2, Pin, Trash2 } from "lucide-react";
+import { Loader2, Pin } from "lucide-react";
 import type { PersonalTakeawayRecord } from "@/core/contracts";
 import { apiDelete, apiPost } from "@/components/lib/api-client";
 import { useLocale } from "@/components/lib/i18n";
+import { DeleteTakeawayButton } from "@/components/ui/DeleteTakeawayButton";
 
 export interface PersonalTakeawayInputProps {
   cardId: string;
@@ -159,20 +160,12 @@ export function PersonalTakeawayInput({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                aria-label="Delete takeaway"
-                disabled={deletingId === t.id}
-                onClick={() => void handleDelete(t.id)}
-                className="shrink-0 rounded p-1 text-fg-muted hover:text-fail disabled:opacity-50"
-                title="Remove note"
-              >
-                {deletingId === t.id ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Trash2 className="h-3 w-3" />
-                )}
-              </button>
+              <DeleteTakeawayButton
+                id={t.id}
+                preview={{ note: t.note }}
+                deletingId={deletingId}
+                onDelete={handleDelete}
+              />
             </li>
           ))}
         </ul>

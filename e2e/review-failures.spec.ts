@@ -118,13 +118,17 @@ test("refreshing a failed takeaway removal leaves the note intact", async ({ pag
   await page.goto("/review");
   await button(page, "Cram Mode").click();
   const remove = button(page, "Delete takeaway");
+  const confirm = page.getByRole("dialog", { name: "Delete this takeaway?" })
+    .getByRole("button", { name: "Delete takeaway" });
   await remove.click();
+  await confirm.click();
   await expect(alert(page)).toContainText(/takeaway/i);
   await button(page, "Refresh history").click();
   await expect(alert(page)).toHaveCount(0);
   await expect(page.getByText("Check repeated keys.")).toBeVisible();
   expect(writes).toBe(1);
   await remove.click();
+  await confirm.click();
   await expect(remove).toHaveCount(0);
   expect(writes).toBe(2);
 });
