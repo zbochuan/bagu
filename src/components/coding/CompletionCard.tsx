@@ -11,6 +11,7 @@ import type { WeaknessItemRecord, WeaknessTransition } from "@/core/contracts";
 import { apiPost } from "@/components/lib/api-client";
 import { cardTypeRoute, formatIntervalDays, type CompletionSummary } from "@/components/lib/ui-types";
 import { launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
+import { useLaunchScope } from "@/components/lib/useLaunchScope";
 import {
   consumePlanStepForSession,
   readActivePlanState,
@@ -40,6 +41,7 @@ export function CompletionCard({
   const { origin, label } = useOrigin(sessionId);
   const zh = useLocale().locale === "zh";
   const pending = useRef(false);
+  const beginLaunch = useLaunchScope(sessionId ?? undefined);
   const root = useRef<HTMLDivElement>(null);
   const [queue, setQueue] = useState<ActivePlanQueueState | null>(null);
   const [ready, setReady] = useState(false);
@@ -47,6 +49,8 @@ export function CompletionCard({
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     pending.current = false;
+    setBusyAction(null);
+    setError(null);
     const { isPlanSession } = consumePlanStepForSession(sessionId);
     setQueue(isPlanSession ? readActivePlanState() : null);
     setReady(true);
@@ -109,6 +113,7 @@ export function CompletionCard({
       setError(zh ? "计划已变更，请返回今日查看。" : "The active plan changed. Return to Today for the latest plan.");
       return;
     }
+    const isCurrent = beginLaunch();
     pending.current = true;
     setBusyAction("next");
     setError(null);
@@ -119,20 +124,23 @@ export function CompletionCard({
         reviewItemId: nextTarget.reviewItemId,
         mode: "practice",
       });
+      if (!isCurrent()) return;
       if (nextTarget.planStepId) {
         markPlanStepLaunched(nextTarget.planStepId, res.session.id, undefined, sessionId);
       }
       rememberOrigin(res.session.id, nextTarget.planStepId ? "/" : "/review");
       router.push(cardTypeRoute(nextTarget.cardType, res.session.id));
     } catch (err) {
+      if (!isCurrent()) return;
       pending.current = false;
       setError(err instanceof Error ? err.message : "Failed to start next card");
       setBusyAction(null);
     }
-  }, [busyAction, nextTarget, router, sessionId, zh]);
+  }, [beginLaunch, busyAction, nextTarget, router, sessionId, zh]);
 
   const handleLaunchGlobalDue = async () => {
     if (!nextDue || busyAction !== null || pending.current) return;
+    const isCurrent = beginLaunch();
     pending.current = true;
     setBusyAction("due");
     setError(null);
@@ -143,9 +151,11 @@ export function CompletionCard({
         reviewItemId: nextDue.reviewItemId,
         mode: "practice",
       });
+      if (!isCurrent()) return;
       rememberOrigin(res.session.id, "/review");
       router.push(cardTypeRoute(nextDue.cardType, res.session.id));
     } catch (err) {
+      if (!isCurrent()) return;
       pending.current = false;
       setError(err instanceof Error ? err.message : "Failed to start next due card");
       setBusyAction(null);
@@ -154,13 +164,15 @@ export function CompletionCard({
 
   const handleTargetedDrill = async () => {
     if (!surfacedWeaknessId || busyAction !== null || pending.current) return;
+    const isCurrent = beginLaunch();
     pending.current = true;
     setBusyAction("drill");
     setError(null);
     try {
-      const route = await launchTargetedWeaknessCheck(surfacedWeaknessId, origin || "/review");
-      router.push(route);
+      const route = await launchTargetedWeaknessCheck(surfacedWeaknessId, origin || "/review", isCurrent);
+      if (isCurrent()) router.push(route);
     } catch (err) {
+      if (!isCurrent()) return;
       pending.current = false;
       setError(err instanceof Error ? err.message : "Failed to launch targeted drill");
       setBusyAction(null);
