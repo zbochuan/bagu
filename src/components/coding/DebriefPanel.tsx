@@ -441,6 +441,7 @@ export function DebriefPanel({
       />
 
       <WeaknessFollowUpSection
+        visible={showCompletionCard}
         mode={mode}
         isCompleted={isCompleted}
         debrief={debrief}

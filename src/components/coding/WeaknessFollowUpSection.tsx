@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
+import { useLaunchScope } from "@/components/lib/useLaunchScope";
 import type {
   DebriefSummary,
   SessionMode,
@@ -22,6 +23,7 @@ import {
 import { CompletedWeaknessSection } from "./CompletedWeaknessSection";
 
 interface WeaknessFollowUpSectionProps {
+  visible: boolean;
   mode: SessionMode;
   isCompleted: boolean;
   debrief: DebriefSummary | null;
@@ -37,6 +39,7 @@ interface WeaknessFollowUpSectionProps {
 }
 
 export function WeaknessFollowUpSection({
+  visible,
   mode,
   isCompleted,
   debrief,
@@ -51,12 +54,19 @@ export function WeaknessFollowUpSection({
   onWeaknessUpdated,
 }: WeaknessFollowUpSectionProps) {
   const router = useRouter();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const beginLaunch = useLaunchScope(visible ? "debrief" : "hidden");
+  const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [enrolledIds, setEnrolledIds] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    // A hidden debrief retires practice launches, but queue-only writes can still finish.
+    if (!visible) setLaunchingId(null);
+  }, [visible]);
+
   const runEnroll = async (key: string, fn: () => Promise<{ createdReviewItem: { id: string } | null }>, busyKey: string) => {
-    setBusyId(busyKey);
+    setEnrollingId(busyKey);
     setActionError(null);
     try {
       const res = await fn();
@@ -67,18 +77,21 @@ export function WeaknessFollowUpSection({
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to enroll targeted drill");
     } finally {
-      setBusyId(null);
+      setEnrollingId(null);
     }
   };
 
-  const runLaunch = async (fn: () => Promise<string>, busyKey: string) => {
-    setBusyId(busyKey);
+  const runLaunch = async (fn: (isCurrent: () => boolean) => Promise<string>, busyKey: string) => {
+    const isCurrent = beginLaunch();
+    setLaunchingId(busyKey);
     setActionError(null);
     try {
-      router.push(await fn());
+      const route = await fn(isCurrent);
+      if (isCurrent()) router.push(route);
     } catch (err) {
+      if (!isCurrent()) return;
       setActionError(err instanceof Error ? err.message : "Failed to start targeted check");
-      setBusyId(null);
+      setLaunchingId(null);
     }
   };
 
@@ -89,16 +102,18 @@ export function WeaknessFollowUpSection({
         weaknesses={weaknesses}
         drillMatches={drillMatches}
         knownSkillIds={knownSkillIds}
-        busyId={busyId}
+        busyId={launchingId ?? enrollingId}
         enrolledIds={enrolledIds}
         actionError={actionError}
         onEnroll={(id) => void runEnroll(id, () => enrollWeaknessInQueue(id), `enroll:${id}`)}
-        onLaunchCheck={(id) => void runLaunch(() => launchTargetedWeaknessCheck(id), `launch:${id}`)}
+        onLaunchCheck={(id) =>
+          void runLaunch(current => launchTargetedWeaknessCheck(id, "/review", current), `launch:${id}`)
+        }
         onEnrollProposal={(p: EnrollProposalInput) =>
           void runEnroll(p.skillId, () => enrollSkillProposalInQueue(p), `prop-enroll:${p.skillId}`)
         }
         onLaunchProposal={(p: EnrollProposalInput) =>
-          void runLaunch(() => launchTargetedProposalCheck(p), `prop-launch:${p.skillId}`)
+          void runLaunch(current => launchTargetedProposalCheck(p, "/review", current), `prop-launch:${p.skillId}`)
         }
       />
     );

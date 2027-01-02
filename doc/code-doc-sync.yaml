@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 26d08b82f18c48b991b155dbddefcfed45ab3d5f8e1d40d7d1cdb6e6a5fd1d8c
-    code_aggregate_sha256: e1fdeb7fa51ca6be6e3daaca50fa1e09963c9b89d6b52a950e34077f03cd2b65
+    doc_aggregate_sha256: 5da867b2e30511058e4d539500a121ef059645f8dfbbee894c17b48ff75fc466
+    code_aggregate_sha256: 6d3c251c6d115bfbec19715f3adfe7ff54477db4c67099021a8abda4a8ae732b
     docs:
-      doc/subsystems/web-arenas.md: bd58709fe22e2277ff6ebedd0d06751c760015058540fb3ebae2d26ebfdf066a
-      doc/subsystems/web-arenas.zh.md: db0293da91c1da614052442f8e7643477d16c5b02bbcd2c87b8dbc21f84272e1
+      doc/subsystems/web-arenas.md: 03be8c7f7415e1fde014219e3fad923fd31de557ef0dd21e7839c1435751baff
+      doc/subsystems/web-arenas.zh.md: 364a25dfabd20165270df39804d0e6afb09c2b30a3cbc8314ba2bdcd9bc394b7
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -216,7 +216,7 @@ subsystems:
       src/components/coding/CourseContinuation.tsx: 2d366c8ed0d36b7a1f931ef148c07433365050ab647cf668264e1eca43d7a12f
       src/components/coding/DebriefChecklist.tsx: 65e0d5055da8f8d87a5dc035cf279a5b5bedf7c5ad34ae60bc1c3c391c46e781
       src/components/coding/DebriefFeedbackGrid.tsx: 02f6c4b255e649ebbdd407e3ced4fe253f66163b76fc6160dff61bac31efd26c
-      src/components/coding/DebriefPanel.tsx: 705c86f48592201763c2e9ffc6cdec0e9d240a0227e1eb068be0a8ba3e1733a6
+      src/components/coding/DebriefPanel.tsx: f91d1b55276b370a98d214c56288f475e248d0490490fd536984d2425feb9abd
       src/components/coding/EditorOnboardingBanner.tsx: cd75e4129f71dee26c1e824e8d1dd8e0140498dec990a7f6e1f559c95977ac82
       src/components/coding/EvidencePill.tsx: fda796b9f0395a545bd625921233ddde9f2b3048382021cc9ff31061891612a9
       src/components/coding/ExaminerPane.tsx: 76ff1a18d85164c84bae19718bdf6891151bcc515e4cdfc23ed601e6c2584849
@@ -230,7 +230,7 @@ subsystems:
       src/components/coding/ScratchpadPanel.tsx: dbf3058b36e8099151c9102a441aaafa0abefdb96bd3e5596ae1ca2366d7be2b
       src/components/coding/TestCaseViews.tsx: 71b17eb8b46a935e0f131d3ff50fa9ca6558c29a81d2787eea63dde60bc48cbf
       src/components/coding/TopicRoadmap.tsx: 03aa7ee4db34eba2547c7d364d16952157f998c77cdd2c3f824d640a80a8d5d2
-      src/components/coding/WeaknessFollowUpSection.tsx: ff95aae6f5cbd8a75626732a0229d79deaa27b546827efa4aca494e992a86530
+      src/components/coding/WeaknessFollowUpSection.tsx: c5220a1ef66253beb12318c8e7bfccd6406eb526d2548b1716cb259d765e1650
       src/components/coding/editor-preferences.ts: 8391edbd5c3af15cd642a1003883ac2a3a4d7c34a2fd80d4fef5a3936d2eab1c
       src/components/coding/evidence-labels.ts: 8cf05cb73962ecb414fb7862a2a5f19cdae23de6f658f21487e597b0826f8791
       src/components/coding/scratchpad-runner.ts: e4f8bec5b425d07fb661d84046d1e6a76470af7f638e972ea98717b5a2ec8bd9
@@ -258,7 +258,7 @@ subsystems:
       src/components/lib/useLaunchScope.ts: fb60d289eaba97049a2f9899058f8b650bb65372bb8851187af5d47da9c5b0f4
       src/components/lib/usePracticeSession.ts: 4c7a6b1dc2f496393508518483bcb251ba0a4293164d41d2f72d8fe45c3a1cd2
       src/components/lib/useStartRelatedSession.ts: 3969fabe5dc010ca393c8522d7fa3c5d02896dd13cbd5bfdc16e11fe1e0f95c2
-      src/components/lib/weakness-actions.ts: a6b77aa785d228677ba66420fdb4f376ee3aff3e7c1565e0ff57771ed59be5ea
+      src/components/lib/weakness-actions.ts: 6b9d006d45608abb305cff3d6d6f994001365e3d7ad7395b87faf52ca27f3d4c
       src/components/lib/weakness-helpers.ts: 8402f44e54ee20240322edcb2cd799494de031f46230ad1b24153686fbd9c429
       src/components/library/LibraryView.tsx: 1318930feda97ff18a4c75a7380bf7b3bb543655015e3fcab74bed4de716d307
       src/components/library/usePickerState.ts: 482b1fc5788625082ccf391d13048bccc63e5beb06d0baf86eff01589d21137c
