@@ -27,7 +27,7 @@ export function ProblemPanel({
   onScratchpadReset,
   leftTab,
   setLeftTab,
-  onReveal,
+  onRequestGiveUp,
   inspectedRun,
   onClearInspectedRun,
   highlightRun,
@@ -39,7 +39,7 @@ export function ProblemPanel({
   onScratchpadReset: () => void;
   leftTab: ProblemTab;
   setLeftTab: (tab: ProblemTab) => void;
-  onReveal: () => void;
+  onRequestGiveUp: () => void;
   inspectedRun?: { runNumber: number; result: RunnerResult } | null;
   onClearInspectedRun?: () => void;
   highlightRun?: boolean;
@@ -109,7 +109,7 @@ export function ProblemPanel({
               <div className="pt-2 border-t border-border-subtle">
                 <button
                   type="button"
-                  onClick={onReveal}
+                  onClick={isLearning ? () => setLeftTab("solution") : onRequestGiveUp}
                   className="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-fg-muted hover:border-warn/40 hover:text-warn transition-colors"
                 >
                   <Flag className="h-3 w-3" />

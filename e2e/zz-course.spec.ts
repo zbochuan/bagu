@@ -133,7 +133,77 @@ test("viewing a worked solution in Learning records exposure without ending codi
   await page.getByRole("button", { name: "Problem", exact: true }).click();
   await page.getByRole("button", { name: "Solution", exact: true }).click();
   const detail = await (await page.request.get("/api/sessions/" + session.id)).json() as SessionDetailData;
-  expect(detail.session).toMatchObject({ stage: "CODING", solutionExposed: true });
+  expect(detail.session).toMatchObject({ stage: "CODING", solutionExposed: true, endReason: null });
   expect(detail.session.draftCode).toContain("# independent notes");
   expect(detail.observations.filter(o => o.eventType === "solution_reveal")).toHaveLength(1);
+});
+
+test("Learning's Reveal Solution waits for a successful draft save and keeps coding open", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/library");
+  const { session } = await post(page, "", { cardId: "algo.two_sum", mode: "learning" });
+  const detail = async (): Promise<SessionDetailData> =>
+    (await page.request.get("/api/sessions/" + session.id)).json();
+  await page.goto("/coding/" + session.id);
+  const editor = page.locator(".cm-content").first();
+  const reveal = page.getByRole("button", { name: "Reveal Solution", exact: true });
+  const reference = page.getByText("Reference Solution (revealed)", { exact: true });
+  let saveBlocked = true;
+  await page.route("**/checkpoint", route => saveBlocked
+    ? route.fulfill({ status: 503, json: { error: "Checkpoint unavailable" } })
+    : route.continue());
+  await editor.focus();
+  await page.keyboard.insertText("# unfinished approach");
+  await reveal.click();
+  await expect(page.getByText(/Checkpoint unavailable/)).toBeVisible();
+  await expect(page.locator(".problem-pane")).not.toContainText("Reference Solution");
+  await expect(editor).toContainText("# unfinished approach");
+  expect((await detail()).session).toMatchObject({ stage: "CODING", solutionExposed: false, endReason: null });
+
+  saveBlocked = false;
+  await reveal.press("Enter");
+  await expect(reference).toBeVisible();
+  const saved = await detail();
+  expect(saved.session).toMatchObject({ stage: "CODING", solutionExposed: true, endReason: null });
+  expect(saved.session.draftCode).toContain("# unfinished approach");
+  expect(saved.messages).toEqual([]);
+  await page.reload();
+  await expect(editor).toContainText("# unfinished approach");
+  await page.getByRole("button", { name: "Solution", exact: true }).click();
+  await expect(reference).toBeVisible();
+  expect((await detail()).observations.filter(o => o.eventType === "solution_reveal")).toHaveLength(1);
+});
+
+test("Learning's Reveal Solution preserves an accepted run and unfinished follow-up", async ({ page }) => {
+  await page.goto("/library");
+  const { session } = await post(page, "", { cardId: "algo.two_sum", mode: "learning" });
+  const run = await post(page, "/" + session.id + "/run", { code: card("leetcode/two-sum").solution_code });
+  expect(run.session).toMatchObject({ stage: "FOLLOW_UP", endReason: "ac" });
+  await page.evaluate(() => localStorage.setItem("bagu.locale", "zh"));
+  await page.goto("/coding/" + session.id);
+  await page.getByPlaceholder(/Answer follow-up/).fill("I would store the previous indices.");
+  await page.getByRole("button", { name: "查看参考解", exact: true }).click();
+  await expect(page.getByText(/Reference Solution/)).toBeVisible();
+  const detail = await (await page.request.get("/api/sessions/" + session.id)).json() as SessionDetailData;
+  expect(detail.session).toMatchObject({
+    stage: "FOLLOW_UP", endReason: "ac", solutionExposed: true, draftAnswer: "I would store the previous indices.",
+  });
+  expect(detail.observations.filter(o => o.eventType === "solution_reveal")).toHaveLength(1);
+});
+
+test("Practice's Reveal Solution opens guided review only after confirmation", async ({ page }) => {
+  await page.goto("/library");
+  const { session } = await post(page, "", { cardId: "algo.two_sum", mode: "practice" });
+  const detail = async (): Promise<SessionDetailData> =>
+    (await page.request.get("/api/sessions/" + session.id)).json();
+  await page.goto("/coding/" + session.id);
+  await page.getByRole("button", { name: "Give Up / Reveal Solution" }).click();
+  const dialog = page.getByRole("dialog", { name: "Reveal reference solution?" });
+  await expect(dialog).toBeVisible();
+  expect((await detail()).session).toMatchObject({ stage: "CODING", solutionExposed: false, endReason: null });
+  await dialog.getByRole("button", { name: "Give Up & Reveal" }).click();
+  await expect(page.getByText(/Reference Solution \(revealed\)/)).toBeVisible();
+  expect((await detail()).session).toMatchObject({
+    stage: "GUIDED_REVIEW", solutionExposed: true, endReason: "gave_up",
+  });
 });

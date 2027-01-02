@@ -310,9 +310,7 @@ export function CodingArenaView({
               }
               setLeftTab(tab);
             }}
-            onReveal={() =>
-              isLearning ? void handleGiveUp() : setGiveUpModalOpen(true)
-            }
+            onRequestGiveUp={() => setGiveUpModalOpen(true)}
             inspectedRun={inspectedRun}
             onClearInspectedRun={() => setInspectedRun(null)}
             highlightRun={highlightRun}
