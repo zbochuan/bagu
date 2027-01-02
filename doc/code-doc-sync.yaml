@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: a3646f0778f4dbe3127956aacef250850603591130cd10bd041d07a7597b8f34
-    code_aggregate_sha256: 95aec3531174686310df7d8c9e0c26accb9f10afa0e3727707f3b9a0c1891872
+    doc_aggregate_sha256: efa9134312a6e22d58e76aea9d31f4e1f78f8e3a87bbb2d587d1e927c4b3574d
+    code_aggregate_sha256: 7d9ae8c07ab8ea250c50251df3476b71be395259f0cf46b9b57727c0eded15d9
     docs:
-      doc/subsystems/web-arenas.md: 69e117b6af1dc4ec80d52037e8df8e1dad38fa51fc5efb6d9b0d1e5f822996de
-      doc/subsystems/web-arenas.zh.md: be83e3c624915e6ccddfb0a59cb28d15f315cb879b6f715b11cb52ecc039def3
+      doc/subsystems/web-arenas.md: 5884f4e00080299ffaa2f424f1eca2221f386c3ad8679af582b464904742e03a
+      doc/subsystems/web-arenas.zh.md: 08fd62a97706c822e910beb396350349276d23c40e300d69e5719d8c3ce56999
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -244,8 +244,9 @@ subsystems:
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
       src/components/history/CramModeView.tsx: 6842575ce893eab17e305babc9054375e8d986eac7523c5406c3a4b7f31fa451
       src/components/history/DueReviews.tsx: d2f52898ead4a3add6434432885d8df81b7889cabb33b7f86fc14a4f6ff99791
+      src/components/history/HistoryActionError.tsx: 2be30fa35ed84f59c642549dbe5f1c3e5830de996e7d4ead523bba59c56cb253
       src/components/history/HistoryConfirmModals.tsx: c15960a7ab3d7b6f3adde9186022f931bf5c8e0e5e7a7d2e215a4fdddee0e73d
-      src/components/history/HistoryView.tsx: 3c75110c425ac5f0b851acdfd7fb4f5d628a173838cc3c143ffdcb72c7b990e7
+      src/components/history/HistoryView.tsx: e20e10a446a642499259a4ed9c15988a1f3f8bf03aae117565db46170ddd4e9b
       src/components/layout/AppShell.tsx: 399d67a1dc2fb17ff61fbe6f7845c45323b42b519e854f12b6ad5796c0da181d
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
