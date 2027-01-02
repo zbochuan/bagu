@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 9c4dccb8a6d45842fb96e0f353ffd37624037babaf1d4b9d1599df66d5825bd1
-    code_aggregate_sha256: f1a9cc01c863dc94a67ceb59041f9d586d0595c08b7c5a3a2447ea5c05ee2104
+    doc_aggregate_sha256: fdd0e7b81981e0c18617b269910187d792b374807450183d91ee0ccf92510aaa
+    code_aggregate_sha256: 119d7a91bea80b2833783b8f902ab191832ad0db8de481b2024bfc975100378d
     docs:
-      doc/subsystems/web-arenas.md: a6af51378394e0f0a2b08a44898594e7cbdf1e4bfdb119305185d6eb6908516a
-      doc/subsystems/web-arenas.zh.md: b79ddef82a78213778176933079a849b17fd73b75d5fc5cf69f804fad2fa8929
+      doc/subsystems/web-arenas.md: f65bae0210ce53965e308cdfbf923f252455c1889c2a6a91e37f9e6a14a156ab
+      doc/subsystems/web-arenas.zh.md: 70562bd030ae2d68451fde991909ead99b17a9cbee4a46beb0081b2e8f53e524
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -222,7 +222,7 @@ subsystems:
       src/components/coding/DebriefPanel.tsx: efcdf1e8bcf6e206cb4eb4a203e3cf5ef9028822bc22f322c4fe48b1f8039a3f
       src/components/coding/EditorOnboardingBanner.tsx: cd75e4129f71dee26c1e824e8d1dd8e0140498dec990a7f6e1f559c95977ac82
       src/components/coding/EvidencePill.tsx: fda796b9f0395a545bd625921233ddde9f2b3048382021cc9ff31061891612a9
-      src/components/coding/ExaminerPane.tsx: d6bd757a2db9698194ac842691b0a9ff57ee597d8009fe7127a57a3acb7323b0
+      src/components/coding/ExaminerPane.tsx: 350dcbfb48dc8e9c3b598422f8c02fb0b7679dc1d1cdcdfbcc7a476917970580
       src/components/coding/GiveUpModal.tsx: 8f26935770dc2ed2ef18cb6026fcb4ed39467991847b8e677061ebcecc11119d
       src/components/coding/PersonalTakeawayInput.tsx: 30c35768b54733924f506283f81f5883ef74626af65a9f49b2e22ed66f413bee
       src/components/coding/PreCodingAlignmentStrip.tsx: 1c6c5477a7b496df82820346fe579dbe6275f5776ff9f1f488597460b6886b42
@@ -258,7 +258,7 @@ subsystems:
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
       src/components/lib/daily-plan-queue.ts: 529a8c6beeba140417a1332535b16bd9df2097d065efbac7a853c3dd5701e81d
-      src/components/lib/i18n.tsx: fef909547dd070e94aa52a132a88cf914e7792161546d64a32f3460994e3f644
+      src/components/lib/i18n.tsx: 8348443a92470bc09a57713ccbbc961b62969dca2c20fc644b8b83dfd93249f9
       src/components/lib/practice-navigation.ts: 97b573de231e9019b0bc708c7b3d790ebee88e1c2f1df403d96b9d23060a6d02
       src/components/lib/practice-origin.ts: 98879d20e07435556c78400e7243cef531d27c59af426dc2c5495cf9ba0b0543
       src/components/lib/ui-types.ts: 78cbfb6da0b79ec405f9ac7516b9c78e57c541b371ec085b928bdd7506c4d070

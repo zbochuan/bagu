@@ -5,11 +5,13 @@ import {
   ClipboardCheck,
   Lightbulb,
   Loader2,
+  MessageCircleDashed,
   MessageSquare,
   Send,
 } from "lucide-react";
 import type { FsrsRating, HintTier, WeaknessEnrollment } from "@/core/contracts";
 import { assessmentAssistLevel } from "@/core/assessment";
+import { shouldOfferFollowUp } from "@/core/session/fsm";
 import type { SessionDetailData } from "@/components/lib/ui-types";
 import { useLocale } from "@/components/lib/i18n";
 import { AssistantProgress } from "@/components/lib/AssistantProgress";
@@ -162,13 +164,16 @@ export function ExaminerPane({
           {/* Message thread */}
           <div ref={thread} data-testid="examiner-thread" className="min-h-0 flex-1 overscroll-contain overflow-y-auto p-3 space-y-3">
             {data.messages.length === 0 ? (
-              <div className="rounded-lg border border-border-subtle bg-canvas/60 p-4 text-xs text-fg-muted leading-relaxed">
-                Examiner stays quiet while you code. Request a progressive hint above,
-                or click <span className="text-accent-hover font-medium">Run Code</span> —
-                {isDrill
-                  ? " drills go straight to debrief without mandatory follow-up."
-                  : " upon AC, the Examiner will initiate 1–2 targeted follow-up probes."}
-              </div>
+              <p className="flex min-h-full items-center justify-center gap-2 text-center text-xs text-fg-muted">
+                <MessageCircleDashed size={16} aria-hidden="true" />
+                <span>
+                  {session.stage !== "CODING"
+                    ? t("arena.noMessages")
+                    : shouldOfferFollowUp(snapshot.payload.type)
+                      ? t("arena.followUpAfterTests")
+                      : t("arena.debriefAfterTests")}
+                </span>
+              </p>
             ) : (
               data.messages.map((msg) => (
                 <div
