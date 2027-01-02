@@ -268,3 +268,19 @@ it("upgrades a pre-takeaway workspace without losing sessions", async () => {
   expect((await reopened.client.execute("SELECT * FROM personal_takeaways")).rows).toEqual([]);
   expect((await reopened.client.execute("PRAGMA foreign_key_check")).rows).toEqual([]);
 });
+
+it("allows two handles to open the same older database during the retry migration", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bagu-upgrade-"));
+  tempDirs.push(dir);
+  const file = path.join(dir, "old.db");
+  const first = createDb(file);
+  handlesToClose.push(first);
+  await ensureSchema(first.db);
+  await seedMinimalSessionGraph(first);
+  const before = await first.db.select().from(sessions);
+  await first.client.execute("ALTER TABLE sessions DROP COLUMN retry_after_reveal");
+  const second = createDb(file);
+  handlesToClose.push(second);
+  await Promise.all([ensureSchema(first.db), ensureSchema(second.db)]);
+  expect(await second.db.select().from(sessions)).toEqual(before);
+});

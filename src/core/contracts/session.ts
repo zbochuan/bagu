@@ -76,6 +76,7 @@ export const SessionRecordSchema = z.object({
   snapshotDigest: z.string().min(1),
   reviewItemId: z.string().nullable(),
   parentSessionId: z.string().nullable(),
+  retryAfterReveal: z.boolean().optional(),
   mode: SessionModeSchema,
   strictness: StrictnessSchema,
   assistLevel: AssistLevelSchema,

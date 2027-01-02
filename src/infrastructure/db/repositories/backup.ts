@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { BackupSchema, type WorkspaceBackup } from "@/core/contracts/backup";
 import { findForbiddenExecutableKeys, isSafeRelativeContentPath } from "@/core/content/validation";
 import * as tables from "../schema";
+import { backfillRevealedRetries } from "../client";
 import type { DbExecutor } from "./utils";
 import { DrizzleSettingsRepository } from "./settings-repository";
 import { DrizzleCardRepository } from "./card-repository";
@@ -77,6 +78,11 @@ export function backupRepository(db: DbExecutor) {
         await db.insert(tables.assessments).values({
           ...row, evidenceIdsJson: JSON.stringify(evidenceIds), assistanceUsedJson: JSON.stringify(assistanceUsed),
         });
+      }
+      const legacyRetries = data.sessions.filter(row => row.parentSessionId && row.retryAfterReveal === undefined);
+      if (legacyRetries.length) {
+        const ids = JSON.stringify(legacyRetries.map(row => row.id));
+        await db.run(sql`${backfillRevealedRetries} AND id IN (SELECT value FROM json_each(${ids}))`);
       }
       for (const { supportingAssessmentIds, ...row } of data.weaknesses) {
         await db.insert(tables.weaknessItems).values({

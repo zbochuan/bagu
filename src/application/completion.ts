@@ -342,8 +342,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           );
           const allEvents = await txRepos.observations.listBySessionId(current.id, { includeDeleted: true });
           const observations = allEvents.filter(o => o.deletedAt === null);
-          const retryAfterReveal = !!current.parentSessionId &&
-            !!(await txRepos.sessions.findById(current.parentSessionId))?.solutionExposed;
+          const retryAfterReveal = !!current.retryAfterReveal;
           const assistanceUsed = extractAssistanceList(observations, current.assistLevel);
           if (retryAfterReveal) assistanceUsed.push("retry after reveal");
           const messages = await txRepos.messages.listBySessionId(current.id);
