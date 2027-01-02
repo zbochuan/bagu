@@ -72,6 +72,8 @@ type HintRequestPayload = {
 21. **Desktop workspace**. Review puts due items and weaknesses ahead of history. Settings groups training, provider and privacy preferences under one sticky save action and keeps edits after a failed save. Focus mode hides the examiner during coding. The cheatsheet shares its column and respects L3 restrictions. Run is primary while coding and Reply takes priority during follow-up.
    - Due reviews load independently of history. Review shows session and weakness counts, empty states and Cram Mode only after a successful history request. If a later refresh fails, the last successful list stays visible.
 
+In Library, **Add question** keeps the manual draft and pasted notes separate while the page stays open. Saving a manual card leaves the notes and candidates intact. Saving selected candidates keeps the manual draft, unchecked candidates and their edits. The original notes clear only when the last candidate is saved and the text has not changed since extraction. A failed save keeps the drafts available for retry.
+
 In the Python course, switching to Practice selects L2 unless the learner picked a level. Learning keeps worked examples visible and leaves FSRS unchanged. Practice shows the task, an input and output example, and the required interface. The Rubric tab explains when details become available.
 
 When launched from Library, completing lesson 04 offers Two Sum in Practice. Completing that exercise offers the three-minute counting variation. Each action restores the latest matching coding draft, including a paused one, and remembers the Library tab. Drafts already in follow-up or review stay available separately. Today and Review keep their own next actions.
