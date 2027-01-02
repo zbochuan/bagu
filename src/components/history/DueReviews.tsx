@@ -7,6 +7,7 @@ import { Play } from "lucide-react";
 import { apiGet, apiPost } from "../lib/api-client";
 import { useLocale } from "../lib/i18n";
 import { rememberOrigin } from "../lib/practice-origin";
+import { useLaunchScope } from "../lib/useLaunchScope";
 import {
   cardTypeRoute,
   formatCardTypeLabel,
@@ -18,6 +19,7 @@ import {
 export function DueReviews({ revision }: { revision: number }) {
   const zh = useLocale().locale === "zh";
   const router = useRouter();
+  const beginLaunch = useLaunchScope();
   const [queue, setQueue] = useState<DueQueueEntry[]>();
   const [error, setError] = useState<"load" | "start" | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -41,6 +43,7 @@ export function DueReviews({ revision }: { revision: number }) {
 
   async function practice({ card, reviewItem }: DueQueueEntry) {
     if (busy) return;
+    const isCurrent = beginLaunch();
     setBusy(reviewItem.id);
     setError(null);
     try {
@@ -50,9 +53,11 @@ export function DueReviews({ revision }: { revision: number }) {
         mode: "practice",
         reuseDraft: true,
       });
+      if (!isCurrent()) return;
       rememberOrigin(session.id, "/review");
       router.push(cardTypeRoute(card.type, session.id));
     } catch {
+      if (!isCurrent()) return;
       setBusy("");
       setError("start");
     }

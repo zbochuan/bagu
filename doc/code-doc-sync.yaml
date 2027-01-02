@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 366721343c88ed05291ebc78c12652b14ec039b17dfe7cd5c984ad49f801d0d4
-    code_aggregate_sha256: c3988c6001165d71f9936589202b2744f0ab58a498ab32c1bca7d49e4af87bc3
+    doc_aggregate_sha256: b5d9e451a0976f2a2ed86cac34d2a77a5cb32ac1bcbba49e5c51f4205d88416a
+    code_aggregate_sha256: 7911eeebab11b0e940d32af3b437b11556c1b9b68a397be98d0317f36cac64d2
     docs:
-      doc/subsystems/web-arenas.md: 064b270b5871565984043651edb7fe6b5fa3cf23e8b494c0bdc2ee55d1d47a88
-      doc/subsystems/web-arenas.zh.md: fd72db83b7bd58c89277e69e0de95b163d61066dbed7921138c44f5a1a061aae
+      doc/subsystems/web-arenas.md: 7e5a155abfe908f30ce0e1d030c67552392180bce99c9d727ba43f4f7a4472cd
+      doc/subsystems/web-arenas.zh.md: 7865e1cbf2ee0caba4c2b6bf11bc833792ddce7189df98d82e624cb6944566a5
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -243,7 +243,7 @@ subsystems:
       src/components/editor/CodeEditor.tsx: f40d52e322ad147d9af4d742c2d5b8f2fd0143ee3b085f37ef786c5af9e5091d
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
       src/components/history/CramModeView.tsx: 8391adef40b0973302f0eb77014a4ae55f35450a7a81ead588b7d12eade3229e
-      src/components/history/DueReviews.tsx: 2056da770c97d4a803fc8c2aae4925af42b7c63b96b3bc0348e55a6d43a42d72
+      src/components/history/DueReviews.tsx: ea9874b509f1126314d1d85350b3169105ed8b8bbc3ea4c333ee0fe52d9bf7eb
       src/components/history/HistoryActionError.tsx: 2be30fa35ed84f59c642549dbe5f1c3e5830de996e7d4ead523bba59c56cb253
       src/components/history/HistoryConfirmModals.tsx: c15960a7ab3d7b6f3adde9186022f931bf5c8e0e5e7a7d2e215a4fdddee0e73d
       src/components/history/HistoryView.tsx: 6f201da5dc726849967f3a21c5826488ea3f0d16bde023fd31b1698415f2b650
