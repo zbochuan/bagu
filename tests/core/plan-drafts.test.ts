@@ -28,6 +28,22 @@ async function setupPlan() {
 }
 
 describe("A launched daily plan owns the exact practice draft until completion", () => {
+  it("resumes a single review even if the plan and an unrelated target were edited later", async () => {
+    const { app, cardId, wholeCardItem, clock } = await setupPlan();
+    const review = { cardId, mode: "practice", reviewItemId: wholeCardItem.id } as const;
+    const { session: plan } = await app.startSession(review);
+    const single = () => app.startSession({ ...review, reuseDraft: true, excludedDraftId: plan.id });
+    const { session: separate } = await single();
+    expect(separate.id).not.toBe(plan.id);
+    clock.advanceMinutes(1);
+    const { session: untargeted } = await app.startSession({ ...review, reviewItemId: null });
+    clock.advanceMinutes(1);
+    await app.checkpointDraft({ sessionId: plan.id, draftCode: "# plan" });
+    expect((await single()).session.id).toBe(separate.id);
+    expect((await app.startSession({ ...review, reviewItemId: null, reuseDraft: true })).session.id)
+      .toBe(untargeted.id);
+  });
+
   it("keeps a course handoff separate from the active plan while reusing other independent work", async () => {
     const { app, cardId, clock } = await setupPlan();
     const options = { cardId, mode: "practice", assistLevel: "L2" } as const;
