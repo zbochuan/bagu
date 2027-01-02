@@ -23,6 +23,12 @@ function editorFooter(page: Page) {
   return page.locator("[data-vim-mode] > div").filter({ hasText: "Python 3.12" });
 }
 
+function visibleDescriptions(page: Page) {
+  return page.locator(".coding-tools")
+    .getByText(/Curated Python|Autocomplete for keywords|Syntax highlighting only/)
+    .filter({ visible: true });
+}
+
 async function checkPanes(page: Page) {
   await expect.poll(() => page.locator(".coding-panes > section").evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(360);
   await expect.poll(() => page.locator(".coding-panes").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
@@ -120,24 +126,34 @@ test("first-use setup discards uncommitted choices, Escape cancels a reveal and 
   await checkPanes(page);
 });
 
-test("the editor footer keeps live status while assistance details stay in the toolbar", async ({ page }) => {
+test("the editor footer keeps live status and only open Editor options show assistance details", async ({ page }) => {
   await launch(page, "algo.two_sum");
   const editor = page.locator(".cm-content");
   await editor.focus();
   await page.keyboard.insertText("# keep my draft\n");
   const options = page.locator(".coding-tools summary");
-  for (const tier of ["L2", "L1", "L3"]) {
+  await expect(visibleDescriptions(page)).toHaveCount(0);
+  await options.press("Enter");
+  await expect(visibleDescriptions(page)).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(options).toBeFocused();
+  await expect(visibleDescriptions(page)).toHaveCount(0);
+  for (const tier of ["L2 · OA Mode", "L1 · Full Hints", "L3 · Whiteboard"]) {
     await options.click();
     const choice = page.locator(".coding-tools button").filter({ hasText: tier });
     await expect(choice.locator("small")).toBeVisible();
-    await choice.click();
+    if (tier.startsWith("L3")) await choice.press("Enter");
+    else await choice.click();
     await expect(options).toContainText(tier);
+    await expect(visibleDescriptions(page)).toHaveCount(0);
     await expect(editorFooter(page)).toHaveText(/^STANDARD\s*Python 3\.12$/);
   }
   await page.locator(".locale-button").click();
   await expect(button(page, "运行代码")).toBeEnabled();
   await options.click();
+  await expect(visibleDescriptions(page)).toHaveCount(3);
   await button(page, "Vim").click();
+  await expect(visibleDescriptions(page)).toHaveCount(0);
   await expect(editorFooter(page)).toHaveText(/^-- NORMAL --\s*Python 3\.12$/);
   await expect(editor).toContainText("# keep my draft");
 });
@@ -148,7 +164,10 @@ test("a solved drill restores tests and locks run controls during debrief", asyn
   await expect(page.locator(".coding-bar a")).toHaveAttribute("href", "/library?tab=python-course");
   const markdown = readFileSync("content/syntax-drills/pycourse-02-lists-slicing.md", "utf8");
   const solution: string = parse(markdown.split("---")[1]!).solution_code;
+  await page.locator(".coding-tools summary").click();
+  await expect(visibleDescriptions(page)).toHaveCount(3);
   await button(page, "Hide problem").click();
+  await expect(visibleDescriptions(page)).toHaveCount(0);
   const editor = page.locator(".cm-content");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");

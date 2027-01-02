@@ -312,10 +312,6 @@
   .coding-tools {
     flex-wrap: wrap;
   }
-  .coding-tools [data-testid="assist-level-description"] {
-    order: 1;
-    width: 100%;
-  }
   .settings-body .grid > button {
     padding: 12px;
   }

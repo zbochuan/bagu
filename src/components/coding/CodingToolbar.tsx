@@ -155,7 +155,6 @@ export function CodingToolbar({
             Vim {vimEnabled ? "✓" : ""}
           </button>
         </Options>
-        <span data-testid="assist-level-description">{meta.description}</span>
         <span className="ml-auto">
           {savingDraft ? (zh ? "保存中…" : "Saving…") : lastSavedAt &&
             (zh ? "已保存 " : "Saved ") + lastSavedAt.toLocaleTimeString(dateLocale(locale))}

@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: caa93a16a8f414db4906747eb2b26abd0ca14761e2e6b6085dd4c8ec2505f067
-    code_aggregate_sha256: 8a14323cc4a5e98b4de45b1384f53abf45c6d77abb31713137e0792a34a578b0
+    doc_aggregate_sha256: 9c4dccb8a6d45842fb96e0f353ffd37624037babaf1d4b9d1599df66d5825bd1
+    code_aggregate_sha256: f1a9cc01c863dc94a67ceb59041f9d586d0595c08b7c5a3a2447ea5c05ee2104
     docs:
-      doc/subsystems/web-arenas.md: 41b705bc261140ca6f83e471d2505aa7416198283a73ceac3a49928dd552ddc7
-      doc/subsystems/web-arenas.zh.md: aea22116b8d39501fe727085f6f9c49d094aae9c32f0da40d7856b1e1deedfe1
+      doc/subsystems/web-arenas.md: a6af51378394e0f0a2b08a44898594e7cbdf1e4bfdb119305185d6eb6908516a
+      doc/subsystems/web-arenas.zh.md: b79ddef82a78213778176933079a849b17fd73b75d5fc5cf69f804fad2fa8929
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -199,7 +199,7 @@ subsystems:
       src/app/layout.tsx: 1d092ea6ecc23306c307b4c70a0fafee9778ed456895f9c8f2759242b9151ea2
       src/app/library/page.tsx: 53591774e7dfffd9e0c20bee1661758ae43c53e8489993c30b41b5d9a03f2ca3
       src/app/page.tsx: 1d85fe290f1233142be5868506f9d776d2ea3dc655fc909e3856938576a7c3f6
-      src/app/practice.css: 659b84f5c7c66d2f8dc8a7e69f86e9eba7eb2442ac31012f5a6fd39903e71e8f
+      src/app/practice.css: 5d10ff8224cd9da22f7051c2a3bf39176fc0f2545d2be3d4b2a3f31ba7671fef
       src/app/review/page.tsx: 8a07966686baf026bad344c0afdff49e84e45d5c36c3f3adf7d3d9c7116deaf8
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
       src/components/bagu/BaguAnswerComposer.tsx: 2151144c5ccfaa63af01c283a6322af09eb6692058467790eed0417c5e342b67
@@ -213,7 +213,7 @@ subsystems:
       src/components/coding/CardFilters.tsx: b5d09745c8b2707c9a5a0d3443d824b72c719b1f3e4836b8a57225ad5d827bcb
       src/components/coding/CheatsheetDrawer.tsx: 2b11be7a21966d59c99a767f2fca9577a79f7c34455903f4c7f101fba0aea2b4
       src/components/coding/CodingArenaView.tsx: 67213c331e4274c10e281393b7fea250881a69d06b6842f22a3a868504070836
-      src/components/coding/CodingToolbar.tsx: c9b58f07c4093ddc602bf1289e5a12763c44eda1b97e86c853be1736620f4f7b
+      src/components/coding/CodingToolbar.tsx: 0e68e8bfb0fb63a543555518c03973f05eea1698ad6556243d26dba8bfa96df3
       src/components/coding/CompletedWeaknessSection.tsx: 6581f2b6c8c2916f7272a4a2462aecb1c154541aeee0b4ea43fb2d20514314d8
       src/components/coding/CompletionCard.tsx: b445c07f2b3a4dbf581f976a2dcec0b947ec7ba365f29e4c199fa68fa1b16aea
       src/components/coding/CourseContinuation.tsx: 4cdc9d36a571d1a643cab3560569ad900b469fdac4a074ca4cf3ec1491adcc24
