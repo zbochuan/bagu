@@ -80,7 +80,7 @@ export function StudyMap({ range, groups, selected, onPick }: Props) {
                 event.preventDefault();
                 setHover(undefined);
                 const next = offset === undefined ? (event.key === "Home" ? 0 : last) : i + offset;
-                buttons.current[Math.max(0, Math.min(last, next))]?.focus();
+                if (next >= 0 && next <= last) buttons.current[next]?.focus();
               }}
             />
           );

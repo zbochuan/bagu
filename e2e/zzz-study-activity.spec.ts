@@ -42,6 +42,17 @@ test.describe("Today study activity", () => {
     const panel = await openToday(page);
     await expect(panel).toContainText("Study activity");
     const first = day(panel, "2026-11-03");
+    await first.press("Home");
+    await expect(day(panel, "2026-08-09")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowLeft");
+    await expect(day(panel, "2026-08-10")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(day(panel, "2026-11-05")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await expect(day(panel, "2026-10-30")).toBeFocused();
     await first.hover();
     await first.focus();
     await page.keyboard.press("ArrowLeft");
