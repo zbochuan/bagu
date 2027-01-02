@@ -3,6 +3,7 @@ import { DEFAULT_DAILY_PLAN_MINUTES, type DailyPlanResult, type DailyPlanTask } 
 
 const BUDGET_KEY = "bagu.daily_plan.budget_minutes.v1";
 const QUEUE_KEY = "bagu.daily_plan.active_queue.v2";
+const MAX_PLAN_STEPS = 80;
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -81,11 +82,11 @@ export function readActivePlanState(storage?: StorageLike, date = new Date()): A
     const raw = s.getItem(QUEUE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<ActivePlanQueueState> | null;
-    if (!parsed || !Array.isArray(parsed.steps) || parsed.steps.length > 80 || !parsed.steps.every(validStep)) return null;
+    if (!parsed || !Array.isArray(parsed.steps) || parsed.steps.length > MAX_PLAN_STEPS || !parsed.steps.every(validStep)) return null;
     const held = parsed.heldStepIds ?? [];
     if (!Array.isArray(held) || !held.every(id => typeof id === "string" && id.length > 0)) return null;
     const ids = [...parsed.steps.map(step => step.id), ...held];
-    if (ids.length > 80 || new Set(ids).size !== ids.length) return null;
+    if (ids.length > MAX_PLAN_STEPS || new Set(ids).size !== ids.length) return null;
     const day = date.toDateString();
     const budgetMinutes = readSavedPlanBudget(storage);
     // Legacy entries only dated the completed state. Don't resume undated work on a later day.
@@ -147,6 +148,22 @@ export function resumePlanStepIds(state: ActivePlanQueueState) {
   return [...state.steps.map(step => step.id), ...(state.heldStepIds ?? [])];
 }
 
+export function preparePlanForUndo(deferred: readonly string[], storage?: StorageLike) {
+  const state = readActivePlanState(storage);
+  if (!state || state.completedDay || state.completed.length) return;
+  if (!state.activeSessionId) return clearPlan(storage);
+
+  // Rows deferred before launch weren't saved with the draft. Recheck them after current rows.
+  const held = new Set(state.heldStepIds);
+  for (const id of deferred) {
+    if (state.steps.length + held.size >= MAX_PLAN_STEPS) break;
+    if (id && !state.steps.some(step => step.id === id)) held.add(id);
+  }
+  if (held.size > (state.heldStepIds?.length ?? 0)) {
+    writeActivePlanState({ ...state, heldStepIds: [...held] }, storage);
+  }
+}
+
 /** Swaps may have spent time freed by a deferral. Keep the current rows ahead of restored ones. */
 export function fitResumedPlan(plan: DailyPlanResult, state: ActivePlanQueueState): DailyPlanResult {
   if (!state.heldStepIds?.length) return plan;
@@ -172,7 +189,9 @@ export function updateRemainingPlan(tasks: readonly DailyPlanTask[], storage?: S
   // Keep an empty partial plan resumable even if its last exercise is no longer eligible.
   const held = resumePlanStepIds(state).filter(id =>
     !steps.some(step => step.id === id) && (!steps.length || deferred.includes(id)));
-  const keepActive = steps.some(step => step.id === state.activeStepId);
+  // The same row can now point to a separate draft if the bound one is no longer eligible.
+  const first = steps[0];
+  const keepActive = first && first.id === state.activeStepId && first.draftId === state.activeSessionId;
   writeActivePlanState(steps.length || state.completed.length ? {
     ...state,
     steps,

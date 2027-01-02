@@ -13,6 +13,7 @@ import { RestoreContext, usePrivacyPolicy } from "@/components/layout/AppShell";
 import {
   clearPlan,
   fitResumedPlan,
+  preparePlanForUndo,
   readActivePlanState,
   readDeferred,
   resumePlanStepIds,
@@ -203,7 +204,7 @@ function TodayPlan() {
   }
 
   function defer(deferred: string[]) {
-    if (!deferred.length && !completed.length) clearPlan();
+    if (!deferred.length) preparePlanForUndo(options!.deferred);
     setNotice(saveDeferred(deferred) ? "" : zh ? "存储不可用，更改仅本次有效。" : "Storage unavailable. Changes apply only to this visit.");
     setOptions({ budget: plan.budgetMinutes, deferred });
   }
