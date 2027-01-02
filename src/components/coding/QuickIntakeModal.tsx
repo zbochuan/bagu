@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Loader2, Plus, Sparkles, X } from "lucide-react";
 import type { Difficulty } from "@/core/contracts";
@@ -31,6 +31,7 @@ export interface QuickIntakeModalProps {
 }
 
 export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<"manual" | "ai">("manual");
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
 
@@ -67,7 +68,26 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
     };
   }, [open]);
 
-  if (!open) return null;
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
+
+  // Native modality blocks the rest of the page, but Tab can still reach browser chrome.
+  function cycleFocus(event: React.KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Tab") return;
+    const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+      "button:enabled, input:enabled, textarea:enabled, select:enabled, a[href]",
+    );
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  }
 
   const manualCriteriaCount = splitCriteriaLines(keyCriteria).length;
   const manualOverLimit = manualCriteriaCount > MAX_CRITERIA_LINES;
@@ -202,11 +222,15 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="m-auto w-full max-w-2xl rounded-xl bg-transparent p-0 backdrop:bg-black/60"
       aria-labelledby="quick-intake-title"
+      onKeyDown={cycleFocus}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!saving && !extracting) handleClose();
+      }}
     >
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-4">
@@ -438,6 +462,6 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

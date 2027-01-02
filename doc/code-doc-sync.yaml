@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: be925f6f934a3924beec4221e2576a18d64a99ac9104eaeb4264ec967fc6f2e0
-    code_aggregate_sha256: 669bac517f7c066b7ae3bb95b2078db90a1c95d8f805dd1856336eb8aa111f61
+    doc_aggregate_sha256: a242143031115827b147a7da53c586fc3f7d06b566ab8c577f8057f8896b8d33
+    code_aggregate_sha256: 48ab07331dc6260911241f10b7bcd21b9356f24a612bc42522cc7ca1eff04cd6
     docs:
-      doc/subsystems/web-arenas.md: 6943234a0f4de39f72ecb8587516acc594e04c86d7bec91fccfc468590352835
-      doc/subsystems/web-arenas.zh.md: 6f5c51285566c470aadd54571c5b973cd5dae6600bc4b25d4720adb558ed17a6
+      doc/subsystems/web-arenas.md: abe85edbb36cbe410bb822645369303b7c1065c750c05201fbe339df5f700f4c
+      doc/subsystems/web-arenas.zh.md: 5fe3024da63dadb5e6bd340ad399ec2fbeed291e6ae7b8ada132c44773e5dba3
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -225,7 +225,7 @@ subsystems:
       src/components/coding/PreCodingAlignmentStrip.tsx: 1c6c5477a7b496df82820346fe579dbe6275f5776ff9f1f488597460b6886b42
       src/components/coding/ProblemPanel.tsx: 162569e938fd587c78410f26695f43689c3d4f7b4acb64f5b7a50cf9bd517428
       src/components/coding/QuickIntakeCandidateList.tsx: 990e440f2b77e0f52c718b0ec705da7748050db10a3135d604f897994da10134
-      src/components/coding/QuickIntakeModal.tsx: 14c0d681dfa660cd9de334d80faf9216c99a125bd9dc820e1130a1ad137f5c09
+      src/components/coding/QuickIntakeModal.tsx: 56323f0f236c68ce7ce847ee08774b1a685058b60c5344df62f2305768fdf666
       src/components/coding/RatingPanel.tsx: f9c769357f1c1efa6dcd53ed75f8953c3816633251ff86e62285a8e269b50d01
       src/components/coding/ScratchpadPanel.tsx: f6ae887998697ca1592849303a7136a589877861445f31d744b92e42039a2a4b
       src/components/coding/TestCaseViews.tsx: 71b17eb8b46a935e0f131d3ff50fa9ca6558c29a81d2787eea63dde60bc48cbf
