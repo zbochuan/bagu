@@ -135,11 +135,11 @@ subsystems:
       src/infrastructure/runner/python-runner.ts: eea8ed561b853662523fdc930341283a5d49775c31e94cebda4fd4f888592d97
       src/infrastructure/security/request-guard.ts: 0e767031e0764d19fc93e9f87fb0226f8d7a3affa5e82154137f833243889bc7
   examiner-and-assistant:
-    doc_aggregate_sha256: e556a704c4f3015c7fcc2c9988f9f471564dbf100d9c6111f87e207f9561a066
-    code_aggregate_sha256: 95110d67381ce91a2ada127058f0b5034609a8820df5c80d06509dbe955e86c0
+    doc_aggregate_sha256: 85f01f9e93453ed0360344a2a5fdf91f4a0f23c445933db4190df3161f0af2a1
+    code_aggregate_sha256: ec976ab354f900a54ee60187a2133c037bc24ecb9bfc3ac24925c9f08ee7696f
     docs:
-      doc/subsystems/examiner-and-assistant.md: 4de99fee32e545001cf5e402c318fa58fcaadd432a88e23953d13e0fea2cb01b
-      doc/subsystems/examiner-and-assistant.zh.md: 88f7e5fdb3ab0b65c4441cbb41af7225b4351959d48a8c535b58d79533b64122
+      doc/subsystems/examiner-and-assistant.md: 565f647f2c37c8c4b7b40fc2721734c986a3e249516b7dc031514db53f0bd0d7
+      doc/subsystems/examiner-and-assistant.zh.md: 3f084871c87c7f0237188d2cc5d3306a38666c0b182c16c1da2c4728d4914a21
     code:
       src/app/api/_lib/assistant.ts: bbc4702b14988bce5fb4c419947fd00e46287b4d138cfb38e6986615473f86ea
       src/app/api/_lib/subscription.ts: 8f375f136c53a0679e2f12b08e5dd949a1b1c4d66a38790d30850074e13e9562
@@ -157,7 +157,7 @@ subsystems:
       src/core/assessment/prefill.ts: ddaa682998d4505fddd008d3adcfe7397124a9c44ad09f3c50e61cbb952711c3
       src/core/assessment/rubric.ts: 4c711f0d4bf4e5bd3ec03b69de44bc8aa0ed0cbc7c444a072f2d984177288330
       src/core/assessment/weakness.ts: c47a8d89f5b499a87f2ada19805d8373eec596814802486ab6c3853e318bbe6f
-      src/core/assistant-status.ts: 95b57f42a7854790fcc676b7841172929c523808b794b4c7c121773c058465ea
+      src/core/assistant-status.ts: 5b21f264ceea7d47c1c364895dbb694769d83973c9ec0c3ae87d76c29aa36155
       src/core/contracts/llm.ts: 5efa9350488b4fb91baa11ca2d6ccc1c441638571af1b9302f87ecff151d2dd5
       src/core/stream-lines.ts: bf50b077c0d66fcf97559ba33fc14c9907587702ee7b89d4b7dc1a4b4a0d2666
       src/core/subscriptions.ts: 35a5ed08bf68a26a3659bf5355d79833c86459f203cdbaf1361f8d3253493367
@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: e2d77d02e68dd61be1d06447356aec9056cb51ea1a40d9b3baae834e881b9312
-    code_aggregate_sha256: ee72bee150d0605045535fa5eb3d379b6de8d19bc91311404915c76a4d5cfc77
+    doc_aggregate_sha256: 99e38c4162f2057cf5305fe687711553f72cc10dfdc0b7c889a8b6cfcd3e5ba4
+    code_aggregate_sha256: afa89f9a75354e73214f69bd02e46edc93c7710d83fdb30bc468bd96d650ef34
     docs:
-      doc/subsystems/web-arenas.md: 316bd04769ec7b9105b59c6c63e45bca37b54624d82db6e94e63482687c18f70
-      doc/subsystems/web-arenas.zh.md: 06812c4115b50c97a9a6058167a08472b824e4cd784a9fc29f516eeef6bc2d6a
+      doc/subsystems/web-arenas.md: 8b2bda783a6176cbaab35f69b8344322281f25d8dd41bc7599cccb6adf65e2a1
+      doc/subsystems/web-arenas.zh.md: 7d97cc9e1d03efd770514f4581b4809b214de2efef5bb25f37c04bafa40a8389
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -263,7 +263,7 @@ subsystems:
       src/components/settings/BackupPanel.tsx: ba25dc78faa2d7e74c653aa8828595c5e552ca9a4bb0528dd5deaa4449499e38
       src/components/settings/CustomProvidersPanel.tsx: caa7d1e9fb073aed067adb623bad810c1f210b4c9436fa34c3b11dbcaf784b7a
       src/components/settings/DataMaintenancePanel.tsx: d839a20d472452212598730a471ead91d57dfa866e41ca0b4943651eea4deaf8
-      src/components/settings/SettingsView.tsx: a0c313870478c4127e0faa1358187f1581a66198bda2c854a6a4be08e3cf7620
+      src/components/settings/SettingsView.tsx: 90697681d7a971b30fe1474009e37c902d693fb0a12a536b1080bb124ed7a0ec
       src/components/settings/SubscriptionConnection.tsx: 8a341a86e05a5f5539346800a98b3c1b49033768c4bbf6f43ba93af38ac8c849
       src/components/ui/Badges.tsx: 777f2959d22e4b31b54730127b23b1d55918e0f14f70e19befa7311a520d8109
       src/components/ui/MarkdownView.tsx: 9cfaef91b3e342028454980a40cf9287de17dca8276df51a8646a1a6709e03aa

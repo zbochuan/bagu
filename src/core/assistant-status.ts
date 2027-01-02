@@ -63,7 +63,7 @@ export function resolveAssistantStatus(
     return {
       ...withProvider,
       mode: "offline",
-      reason: "Provider is not enabled yet. Save Settings to confirm consent.",
+      reason: "Provider disabled. Review sharing permissions in Settings.",
     };
   }
 

@@ -15,6 +15,7 @@ import type {
   ProviderConfig,
 } from "@/core/contracts";
 import {
+  isLoopbackUrl,
   resolveAssistantStatus,
   type ProviderAuthInfo,
   type SettingsApiResponse,
@@ -96,18 +97,20 @@ export function SettingsView() {
       for (const [id, key] of Object.entries(apiKeyDrafts)) {
         if (key.trim()) providerApiKeys[id] = key.trim();
       }
+      // Keep the selected endpoint available for editing even when sharing is off.
+      const local = selected && !isSubscription(selected.kind) && isLoopbackUrl(selected.baseUrl);
+      const enabled = selected && (local || isSubscription(selected.kind) || selected.optedIn);
       const updated = await apiPost<SettingsApiResponse>("/api/settings", {
-        privacyPolicy: settings.privacyPolicy,
+        privacyPolicy: enabled && !local ? settings.privacyPolicy : "local_only",
         defaultMode: settings.defaultMode,
         defaultStrictness: settings.defaultStrictness,
         defaultAssistLevel: settings.defaultAssistLevel,
         retentionDays: settings.retentionDays,
         activeProviderId: settings.activeProviderId,
-        providers: settings.providers.map(p => ({
-          ...p,
-          optedIn: p.providerId === selected?.providerId,
-          optedInAt: p.providerId === selected?.providerId ? new Date().toISOString() : null,
-        })),
+        providers: settings.providers.map(p => {
+          if (p !== selected || !enabled) return { ...p, optedIn: false, optedInAt: null };
+          return { ...p, optedIn: true, optedInAt: p.optedInAt ?? new Date().toISOString() };
+        }),
         ...(Object.keys(providerApiKeys).length > 0 ? { providerApiKeys } : {}),
         vimEnabled: settings.vimEnabled,
       });
@@ -211,9 +214,15 @@ export function SettingsView() {
     if (!settings) return;
     setSettings({
       ...settings,
-      providers: settings.providers.map((p) =>
-        p.providerId === id ? { ...p, ...patch } : p,
-      ),
+      privacyPolicy: patch.optedIn && id === settings.activeProviderId && settings.privacyPolicy === "local_only"
+        ? "cloud_minimal" : settings.privacyPolicy,
+      providers: settings.providers.map(p => {
+        if (p.providerId !== id) return p;
+        if (patch.baseUrl !== undefined && patch.baseUrl !== p.baseUrl) {
+          return { ...p, ...patch, optedIn: false, optedInAt: null };
+        }
+        return { ...p, ...patch };
+      }),
     });
   };
 
@@ -238,6 +247,10 @@ export function SettingsView() {
   }
 
   const active = settings.providers.find(p => p.providerId === settings.activeProviderId);
+  const customCloud = active && !isSubscription(active.kind) && !isLoopbackUrl(active.baseUrl);
+  // Preview the minimum scope while the saved workspace is still local-only.
+  const sharingScope = customCloud && !active.optedIn && settings.privacyPolicy === "local_only"
+    ? "cloud_minimal" : settings.privacyPolicy;
   const selectProvider = (provider: ProviderConfig | null) => {
     setMessage(null);
     setError(null);
@@ -379,12 +392,12 @@ export function SettingsView() {
             </div>
           </div>
         )}
-        {active && active.kind !== "local_ollama" && (
+        {active && active.kind !== "local_ollama" && !isLoopbackUrl(active.baseUrl) && (
           <fieldset className="space-y-2 text-xs">
             <legend className="mb-2 font-medium">What can Bagu send to {active.displayName}?</legend>
             {(["cloud_minimal", "cloud_full"] as const).map(policy => (
               <label className="flex items-start gap-2 text-fg-secondary" key={policy}>
-                <input type="radio" name="sharing" checked={settings.privacyPolicy === policy}
+                <input type="radio" name="sharing" checked={sharingScope === policy}
                   onChange={() => setSettings({ ...settings, privacyPolicy: policy })} />
                 {policy === "cloud_minimal"
                   ? "Current answer only — problem, rubric, code, answer, test verdict and evidence IDs."
@@ -392,15 +405,18 @@ export function SettingsView() {
               </label>
             ))}
             <p className="text-fg-muted leading-relaxed">
-              Saving enables sharing when you request AI help, reply to the interviewer or ask for AI grading.
-              Avoid pasting secrets. Choose Offline to stop sharing.
+              {customCloud && !active.optedIn
+                ? zh ? "保存后助手将保持离线。要启用共享，请勾选下方此地址的同意框并保存。"
+                  : "Saving keeps the assistant offline. To enable sharing, check the consent box for this endpoint below and save."
+                : zh ? "保存后，请求 AI 帮助、回答追问或请求 AI 评分时会共享上述内容。请勿粘贴密钥。选择离线并保存可停止共享。"
+                  : "After saving, AI help, replies and AI grading use this sharing scope. Avoid pasting secrets. Choose Offline and save to stop sharing."}
             </p>
           </fieldset>
         )}
         <CustomProvidersPanel
           providers={settings.providers}
           activeProviderId={settings.activeProviderId}
-          privacyPolicy={settings.privacyPolicy}
+          privacyPolicy={sharingScope}
           providerAuth={providerAuth}
           apiKeyDrafts={apiKeyDrafts}
           clearedKeys={clearedKeys}
