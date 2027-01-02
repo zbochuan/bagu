@@ -105,6 +105,9 @@ test("Cram bulk controls and shortcuts only affect visible search sections", asy
 
   await search.fill("softmax");
   await expect(bulk).toBeDisabled();
+  await expect(bulk).not.toHaveAttribute("aria-keyshortcuts");
+  await bulk.hover();
+  await expect(bulk.locator("kbd")).toBeHidden();
   await page.getByRole("button", { name: "Quick-Flip" }).press("e");
   await search.clear();
   await expect(hardSection).toBeVisible();

@@ -6,6 +6,8 @@ import Link from "next/link";
 import {
   ChevronDown,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Download,
   Eye,
   EyeOff,
@@ -160,44 +162,43 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="cram-actions flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               setRecallHidden((prev) => !prev);
               setRevealedIds(new Set());
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs text-fg-primary hover:bg-hover"
-            title="Toggle active recall masking (shortcut: h)"
+            className="min-w-[6.5rem] rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs text-fg-primary hover:bg-hover"
+            aria-keyshortcuts="h"
           >
             {recallHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            <kbd aria-hidden="true" className="kbd">H</kbd>
             {recallHidden ? "Reveal All" : "Quick-Flip"}
           </button>
           <button
             type="button"
             disabled={!visibleSections.length}
             onClick={() => setAllSections(!allOpen)}
-            className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs text-fg-secondary hover:text-fg-primary disabled:opacity-50"
-            title="Collapse or expand all sections (shortcuts: c / e)"
+            className="min-w-28 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs text-fg-secondary hover:text-fg-primary disabled:opacity-50"
+            aria-keyshortcuts={visibleSections.length ? (allOpen ? "c" : "e") : undefined}
           >
+            {allOpen ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
+            <kbd aria-hidden="true" className="kbd">{allOpen ? "C" : "E"}</kbd>
             {allOpen ? "Collapse All" : "Expand All"}
           </button>
           <button
             type="button"
             onClick={handleExportMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover"
-            title="Export portable Markdown study sheet (shortcut: m)"
+            className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent-bg-hover"
+            aria-keyshortcuts="m"
           >
             <Download className="h-3.5 w-3.5" />
+            <kbd aria-hidden="true" className="kbd">M</kbd>
             Export Markdown
           </button>
         </div>
       </div>
-
-      <p className="font-mono text-xs text-fg-muted">
-        Shortcuts: <span className="kbd">e</span> expand · <span className="kbd">c</span> collapse ·{" "}
-        <span className="kbd">h</span> quick-flip recall · <span className="kbd">m</span> export Markdown
-      </p>
 
       {!visibleSections.length && (
         <div role="status" className="flex flex-col items-center gap-3 py-16 text-sm text-fg-secondary">

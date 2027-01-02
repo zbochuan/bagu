@@ -56,6 +56,27 @@
 .review-desk :is(p, span) {
   overflow-wrap: anywhere;
 }
+.cram-actions button {
+  display: inline-grid;
+  grid-template-columns: 1rem auto;
+  align-items: center;
+  gap: 6px;
+}
+.cram-actions :is(svg, .kbd) {
+  grid-area: 1 / 1;
+  justify-self: center;
+}
+.cram-actions .kbd {
+  visibility: hidden;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0;
+}
+.cram-actions button:focus-visible,
+.cram-actions:not(:has(:focus-visible)) button:enabled:hover {
+  & > svg { visibility: hidden; }
+  & > .kbd { visibility: visible; }
+}
 .preferences {
   max-width: 1060px;
   padding-top: 24px;
