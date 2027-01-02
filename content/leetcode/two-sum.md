@@ -6,7 +6,7 @@ title: "Two Sum"
 domain: algorithms
 difficulty: easy
 tags: ["hot-100", "lc-1", "哈希", "两数之和", "two-sum", "array", "hash-table"]
-content_revision: 2
+content_revision: 3
 rubric_revision: 2
 source: seed
 skill_ids: [algo.hash, python.dicts_lookup]
@@ -56,6 +56,14 @@ follow_up_prompts:
 hints:
   - tier: intuition
     content: "Keep earlier positions keyed by value. Look for the complement before inserting the current value."
+  - tier: key_api
+    content: "Use a dictionary to map earlier values to their indices. Check for the complement (`target - value`) with `in` before inserting the current value."
+  - tier: pseudocode
+    content: |
+      1. Start with an empty dictionary. Visit each value with its index.
+      2. Look up its complement. If found, pair the saved index with the current index.
+      3. Otherwise, store the current index under its value and continue.
+      4. Trace two equal values that add up to the target. Why can only the second find the first?
 ---
 
 # 1. Two Sum

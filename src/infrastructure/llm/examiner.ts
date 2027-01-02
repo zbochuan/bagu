@@ -185,7 +185,8 @@ function getFallbackHintMessage(
     : "";
 
   const reasoning = request.rubricSummary.find(c => c.id === "reasoning");
-  if (reasoning?.skill_id.startsWith("algo.")) {
+  // An algorithm's reasoning criterion can target a Python skill from a related lesson.
+  if (reasoning && request.rubricSummary.some(c => c.skill_id.startsWith("algo."))) {
     const hint = reasoning.criteria[0]?.replace(" Explain why your approach works and bound its time and space.", "");
     if (tier === "key_api") return hint ?? reasoning.title;
     if (tier === "pseudocode") {
