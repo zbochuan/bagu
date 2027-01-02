@@ -179,11 +179,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 303e6e08c0cbb42a91f1de21522c91d88d59210d50c3857071407f97463aa49a
-    code_aggregate_sha256: 770cbe09448d277f2c747ced5eba458852effee3e6ee8967be7a12707f911ff6
+    doc_aggregate_sha256: 0da524560f7088227217662d54a73712bf83bd828da7d9149776aaa892dbedcd
+    code_aggregate_sha256: 11ccf437ebb643a38172ab02723a49c2e4948746fd2098456f4f9a28e7b94621
     docs:
-      doc/subsystems/web-arenas.md: 5dc862ff7e31658c4c696582fd90c94c9eb7bc2f5ca70b5eb95397f0a593f4f8
-      doc/subsystems/web-arenas.zh.md: 098cddf2b631905919dc65e7d94e1204bfd0675eab78b786dad6c865600c8e0c
+      doc/subsystems/web-arenas.md: 654bcf5d1599726c7bb361311261e0658931d283b96b0645bb700d3f9238b704
+      doc/subsystems/web-arenas.zh.md: dbc0f66efe95f411c2ebb4075cf47f680dcf7aae91f1cd8651b4c15f42f93fd5
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -243,7 +243,7 @@ subsystems:
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d
       src/components/editor/CodeEditor.tsx: f40d52e322ad147d9af4d742c2d5b8f2fd0143ee3b085f37ef786c5af9e5091d
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
-      src/components/history/CramModeView.tsx: 8391adef40b0973302f0eb77014a4ae55f35450a7a81ead588b7d12eade3229e
+      src/components/history/CramModeView.tsx: 1f1d036c5fd4cda0fef944207bd75615c23b76b65856d6408442da201a51394e
       src/components/history/DueReviews.tsx: ea9874b509f1126314d1d85350b3169105ed8b8bbc3ea4c333ee0fe52d9bf7eb
       src/components/history/HistoryActionError.tsx: 2be30fa35ed84f59c642549dbe5f1c3e5830de996e7d4ead523bba59c56cb253
       src/components/history/HistoryConfirmModals.tsx: c15960a7ab3d7b6f3adde9186022f931bf5c8e0e5e7a7d2e215a4fdddee0e73d
