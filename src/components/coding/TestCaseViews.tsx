@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronRight,
   Lock,
-  Terminal,
   XCircle,
 } from "lucide-react";
 import type {
@@ -58,27 +57,24 @@ function MismatchDiffCard({ diff }: { diff: MismatchDiffEntry }) {
 }
 
 export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
+  const zh = useLocale().locale === "zh";
   const { publicFixtures, hiddenFixtures } = partitionFixtures(fixtures);
+  const publicCount = publicFixtures.length;
+  const hiddenCount = hiddenFixtures.length;
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-xs text-fg-muted">
-        <span>
-          <span className="font-medium text-fg-primary">
-            {publicFixtures.length}
-          </span>{" "}
-          public case{publicFixtures.length === 1 ? "" : "s"}
-          {hiddenFixtures.length > 0 ? (
-            <>
-              {" · "}
-              <span className="font-medium text-warn">
-                {hiddenFixtures.length}
-              </span>{" "}
-              hidden edge case{hiddenFixtures.length === 1 ? "" : "s"}
-            </>
-          ) : null}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-secondary">
+        <span className="font-medium">
+          {zh ? `${publicCount} 个公开用例` : `${publicCount} public case${publicCount === 1 ? "" : "s"}`}
         </span>
-      </div>
+        {hiddenCount > 0 && (
+          <span className="inline-flex items-center gap-1 text-fg-muted">
+            <Lock size={12} aria-hidden="true" />
+            {zh ? `${hiddenCount} 个隐藏用例` : `${hiddenCount} hidden case${hiddenCount === 1 ? "" : "s"}`}
+          </span>
+        )}
+      </p>
 
       {publicFixtures.map((fx, idx) => {
         const inputs = extractFixtureInputs(fx);
@@ -117,7 +113,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
             {inputs.length > 0 ? (
               <div className="space-y-1">
                 <div className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-                  Inputs
+                  {zh ? "输入" : "Inputs"}
                 </div>
                 <div className="rounded border border-border-subtle/80 bg-[#0d0d10] divide-y divide-border-subtle/60">
                   {inputs.map((entry) => (
@@ -153,7 +149,7 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
               <div className="flex flex-wrap items-baseline justify-between gap-2 rounded border border-pass/20 bg-pass/5 px-2 py-1 font-mono text-xs">
                 <div className="flex items-center gap-1.5">
                   <span className="text-pass/90 uppercase text-xs tracking-wider">
-                    Expected
+                    {zh ? "预期输出" : "Expected"}
                   </span>
                   {expected.shape ? (
                     <span className="rounded bg-pass/15 px-1 text-pass">
@@ -180,18 +176,6 @@ export function PublicFixtureList({ fixtures }: { fixtures: CardFixture[] }) {
           </div>
         );
       })}
-
-      {hiddenFixtures.length > 0 ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-warn/35 bg-warn/5 px-3 py-2 text-xs text-fg-secondary">
-          <div className="flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-warn shrink-0" />
-            <span className="font-medium text-warn">Hidden Edge Cases</span>
-          </div>
-          <span className="font-mono text-xs text-fg-muted">
-            {hiddenFixtures.length} case{hiddenFixtures.length === 1 ? "" : "s"} graded on Run Code
-          </span>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -264,35 +248,11 @@ export function TestRunPanel({
   onClearInspectedRun?: () => void;
   highlightRun?: boolean;
 }) {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
   const [showSpecs, setShowSpecs] = useState(false);
   const activeRun = inspectedRun?.result ?? latestRun;
 
-  if (!activeRun) {
-    return (
-      <div className="space-y-3">
-        <div className="rounded-lg border border-border-subtle bg-canvas px-3 py-2.5 flex items-center gap-2.5">
-          <Terminal className="h-4 w-4 text-fg-muted shrink-0" />
-          <p className="text-xs text-fg-secondary">
-            {locale === "zh" ? (
-              <>
-                首次运行前可预览公开测试用例。点击{" "}
-                <span className="font-semibold text-pass">{t("arena.runCode")}</span> 或按{" "}
-                <span className="kbd">⌘↵</span> 运行全部 {fixtures.length} 个测试。
-              </>
-            ) : (
-              <>
-                Previewing test cases before first run. Click{" "}
-                <span className="font-semibold text-pass">Run Code</span> or press{" "}
-                <span className="kbd">⌘↵</span> to grade all {fixtures.length} test case(s).
-              </>
-            )}
-          </p>
-        </div>
-        <PublicFixtureList fixtures={fixtures} />
-      </div>
-    );
-  }
+  if (!activeRun) return <PublicFixtureList fixtures={fixtures} />;
 
   const { publicCases, hiddenSummary, topLevelError } = partitionRunResults(
     fixtures,
