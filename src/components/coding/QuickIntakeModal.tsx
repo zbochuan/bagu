@@ -298,10 +298,11 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
           {tab === "manual" ? (
             <form id="quick-intake-manual-form" onSubmit={handleManualSave} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-fg-primary mb-1">
+                <label htmlFor="quick-intake-question" className="block text-xs font-medium text-fg-primary mb-1">
                   1. Interview Question *
                 </label>
                 <input
+                  id="quick-intake-question"
                   type="text"
                   required
                   value={question}
@@ -313,14 +314,16 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-fg-primary">
+                  <label htmlFor="quick-intake-criteria" className="block text-xs font-medium text-fg-primary">
                     2. Key Scoring Criteria (one per line) *
                   </label>
-                  <span className={`font-mono text-xs ${manualOverLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
+                  <span id="quick-intake-criteria-count" className={`font-mono text-xs ${manualOverLimit ? "text-fail font-semibold" : "text-fg-muted"}`}>
                     {manualCriteriaCount}/{MAX_CRITERIA_LINES}
                   </span>
                 </div>
                 <textarea
+                  id="quick-intake-criteria"
+                  aria-describedby="quick-intake-criteria-count"
                   required
                   rows={4}
                   value={keyCriteria}
@@ -333,10 +336,11 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-fg-primary mb-1">
+                <label htmlFor="quick-intake-reference" className="block text-xs font-medium text-fg-primary mb-1">
                   3. Reference Notes / Talking Points (optional, hidden until hint/debrief)
                 </label>
                 <textarea
+                  id="quick-intake-reference"
                   rows={3}
                   value={referenceNotes}
                   onChange={(e) => setReferenceNotes(e.target.value)}
@@ -407,10 +411,11 @@ export function QuickIntakeModal({ open, onClose, onSaved }: QuickIntakeModalPro
               ) : null}
 
               <div>
-                <label className="block text-xs font-medium text-fg-primary mb-1">
+                <label htmlFor="quick-intake-raw-notes" className="block text-xs font-medium text-fg-primary mb-1">
                   Paste raw interview notes (Nowcoder / post-interview memory dump)
                 </label>
                 <textarea
+                  id="quick-intake-raw-notes"
                   rows={5}
                   value={rawNotes}
                   onChange={(e) => setRawNotes(e.target.value)}
