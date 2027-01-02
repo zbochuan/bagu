@@ -6,8 +6,8 @@ pair:
   en: "doc/architecture.md"
   zh: "doc/architecture.zh.md"
 document:
-  en_sha256: "613904fc2f3d0abb6f7c630971767c905bebec5ee5504d5217b9e230ed79efeb"
-  zh_sha256: "99b181c90548e3dfa76f23503da21713a792d9b48034e2dc28f74e68684e7e0b"
+  en_sha256: "b2cc8a35db6496891838aa45798cbe0efa1fda193a074538fe37028c8ec226ef"
+  zh_sha256: "24bdf688f697fd906046637db3bfba04abab95b92d0de5e89c3d2780cb10469f"
 sections:
   - index: 0
     level: 1
@@ -37,8 +37,8 @@ sections:
     level: 2
     en_heading: "4. SQLite Persistence Schema Catalog"
     zh_heading: "4. SQLite 持久化表结构目录"
-    en_sha256: "124d8d1fe5258c8c1baf1d2fc573ecec2db7935013e8235e675af9c3f3684cb0"
-    zh_sha256: "a61ff93b8682f82f4ee281acc7f83dfb267e8b8751be9342fa1387515c007375"
+    en_sha256: "a3a7fa175a457bec9e6f4a05fec60f53c518f36f4e5e821b91ff47875873ef1e"
+    zh_sha256: "0aa9ca9256ff42afe6f479ed41a18720917392b586ffac8abf65ddb33e3bf8f3"
   - index: 5
     level: 2
     en_heading: "5. Bundled Content Pack Inventory"

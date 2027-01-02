@@ -160,6 +160,7 @@ export const sessions = sqliteTable(
       onDelete: "restrict",
     }),
     parentSessionId: text("parent_session_id"),
+    retryAfterReveal: integer("retry_after_reveal", { mode: "boolean" }).notNull().default(false),
     mode: text("mode").notNull(), // learning | practice
     strictness: text("strictness").notNull(), // gentle | standard | pressure
     assistLevel: text("assist_level").notNull(), // L1 | L2 | L3

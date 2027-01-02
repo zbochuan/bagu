@@ -58,7 +58,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
         const messages = await repos.messages.listBySessionId(session.id);
         const settings = await repos.settings.get();
         const assistanceUsed = extractAssistanceList(observations, session.assistLevel);
-        if (session.parentSessionId && (await repos.sessions.findById(session.parentSessionId))?.solutionExposed) {
+        if (session.retryAfterReveal) {
           assistanceUsed.push("retry after reveal");
         }
         const latestRunVerdict = extractLatestRunVerdict(observations);

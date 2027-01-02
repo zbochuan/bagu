@@ -30,6 +30,7 @@ function mapSessionRow(row: typeof sessions.$inferSelect): SessionRecord {
     snapshotDigest: row.snapshotDigest,
     reviewItemId: row.reviewItemId ?? null,
     parentSessionId: row.parentSessionId ?? null,
+    retryAfterReveal: row.retryAfterReveal,
     mode: row.mode as SessionMode,
     strictness: row.strictness as Strictness,
     assistLevel: row.assistLevel as AssistLevel,
@@ -137,10 +138,7 @@ export class DrizzleSessionRepository implements SessionRepository {
         or(inArray(observations.eventType, ["hint_request", "syntax_lookup", "solution_reveal"]),
           and(eq(observations.eventType, "assist_change"), sql`${observations.payloadJson} like '%"L1"%'`)),
       ))),
-      notExists(this.db.select({ id: observations.id }).from(observations).where(and(
-        eq(observations.sessionId, sessions.parentSessionId), eq(observations.eventType, "solution_reveal"),
-        lte(observations.createdAt, sessions.startedAt),
-      ))),
+      eq(sessions.retryAfterReveal, false),
     );
   }
 
@@ -246,6 +244,7 @@ export class DrizzleSessionRepository implements SessionRepository {
       snapshotDigest: session.snapshotDigest,
       reviewItemId: session.reviewItemId,
       parentSessionId: session.parentSessionId,
+      retryAfterReveal: session.retryAfterReveal,
       mode: session.mode,
       strictness: session.strictness,
       assistLevel: session.assistLevel,

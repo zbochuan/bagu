@@ -115,6 +115,7 @@ const SCHEMA_STATEMENTS: string[] = [
     snapshot_digest TEXT NOT NULL REFERENCES card_snapshots(digest) ON DELETE RESTRICT,
     review_item_id TEXT REFERENCES review_items(id) ON DELETE RESTRICT,
     parent_session_id TEXT,
+    retry_after_reveal INTEGER NOT NULL DEFAULT 0,
     mode TEXT NOT NULL,
     strictness TEXT NOT NULL,
     assist_level TEXT NOT NULL,
@@ -291,7 +292,36 @@ export function createDb(dbPath?: string): BaguDbHandle {
   };
 }
 
-export async function ensureSchema(db: BaguDb): Promise<void> {
+// Original workspaces and backups only linked the retry to a disposable draft.
+// A cleared reveal still counts. A later reveal cannot disqualify earlier work.
+// Only consult explicit local grading tags if the original draft is already gone.
+export const backfillRevealedRetries = sql`
+  UPDATE sessions SET retry_after_reveal = 1
+  WHERE parent_session_id IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM observations
+      WHERE session_id = sessions.parent_session_id AND event_type = 'solution_reveal'
+        AND created_at <= sessions.started_at
+    ) OR (
+      NOT EXISTS (SELECT 1 FROM sessions AS parent WHERE parent.id = sessions.parent_session_id)
+      AND EXISTS (
+        SELECT 1 FROM assessments AS a, json_each(a.assistance_used_json) AS tag
+        WHERE a.session_id = sessions.id AND a.evaluator_type IN ('manual', 'static')
+          AND tag.value = 'retry after reveal'
+      )
+    )
+  )`;
+
+// A synchronous SQLite lock wait would block the other local opener's commit.
+// Serialize setup in this process and check the column under a write lock for other processes.
+let schemaQueue = Promise.resolve();
+export function ensureSchema(db: BaguDb): Promise<void> {
+  const ready = schemaQueue.then(() => initializeSchema(db));
+  schemaQueue = ready.catch(() => {});
+  return ready;
+}
+
+async function initializeSchema(db: BaguDb): Promise<void> {
   await db.run(sql.raw("PRAGMA foreign_keys = ON;"));
   await db.run(sql.raw("PRAGMA busy_timeout = 5000;"));
   // WAL is only persistent on file-backed SQLite databases; ignore on :memory:
@@ -303,6 +333,13 @@ export async function ensureSchema(db: BaguDb): Promise<void> {
   for (const statement of SCHEMA_STATEMENTS) {
     await db.run(sql.raw(statement));
   }
+  await db.transaction(async tx => {
+    const columns = await tx.all<{ name: string }>(sql`PRAGMA table_info(sessions)`);
+    if (!columns.some(column => column.name === "retry_after_reveal")) {
+      await tx.run(sql`ALTER TABLE sessions ADD COLUMN retry_after_reveal INTEGER NOT NULL DEFAULT 0`);
+      await tx.run(backfillRevealedRetries);
+    }
+  });
 }
 
 export async function createInitializedDb(dbPath?: string): Promise<BaguDbHandle> {

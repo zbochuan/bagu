@@ -102,6 +102,9 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
               return { session, card, snapshot: scopeSnapshotForReviewItem(saved, reviewItem), reviewItem };
             }
           }
+          const parent = input.parentSessionId
+            ? await requireSession(input.parentSessionId, txRepos)
+            : null;
           const nowIso = clock.nowIso();
           const stage = initialStageForCardType(card.type);
           const session: SessionRecord = {
@@ -109,7 +112,8 @@ export function sessionCommands(deps: ApplicationContext): Pick<BaguApplication,
             cardId: card.id,
             snapshotDigest: snapshot.digest,
             reviewItemId: reviewItem?.id ?? null,
-            parentSessionId: input.parentSessionId ?? null,
+            parentSessionId: parent?.id ?? null,
+            retryAfterReveal: parent?.solutionExposed ?? false,
             mode: input.mode ?? settings.defaultMode,
             strictness: input.strictness ?? settings.defaultStrictness,
             assistLevel: input.assistLevel ?? settings.defaultAssistLevel,
