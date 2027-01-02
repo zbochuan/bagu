@@ -40,7 +40,7 @@ for (const completed of [false, true]) {
         await row.locator("summary").click();
         await checkSource(row.getByRole("link", { name: /LeetCode/ }));
         await page.keyboard.press("Escape");
-        await row.getByRole("link", { name: "Resume Draft" }).click();
+        await row.getByRole("link", { name: "Continue Practice draft · Two Sum" }).click();
       }
       const pane = page.locator(".problem-pane");
       const source = pane.getByRole("link", { name: /LeetCode/ });

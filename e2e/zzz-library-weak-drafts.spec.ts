@@ -26,7 +26,7 @@ for (const { width, zh } of [{ width: 1440, zh: false }, { width: 1024, zh: true
       });
       await page.goto("/library?tab=python-course");
       const row = page.locator(`[id="question-${cardId}"]`);
-      const resume = row.getByRole("link", { name: "Resume Draft" });
+      const resume = row.getByRole("link", { name: /^(Continue Learning draft|继续学习) · 04/ });
       await expect(resume).toHaveAttribute("href", "/drills/" + session.id);
       if (zh) await page.locator(".locale-button").click();
       await page.getByRole("button", { name: "Filters", exact: true }).press("Enter");

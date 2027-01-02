@@ -61,7 +61,7 @@ for (const section of ["Personal Takeaways", "Cards Rated Again / Hard"]) {
       await expect(row).toContainText(card.cardTitle);
       if (card.cardId === "algo.two_sum") {
         if (keyboard) await expect(row.getByRole("button", { name: "Start" })).toBeFocused();
-        else await expect(row.getByRole("link", { name: "Resume Draft" })).toHaveAttribute("href", "/coding/existing-draft");
+        else await expect(row.getByRole("link", { name: "继续练习 · Two Sum" })).toHaveAttribute("href", "/coding/existing-draft");
       }
       expect(mutations).toEqual([]);
 

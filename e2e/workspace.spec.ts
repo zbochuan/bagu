@@ -66,7 +66,7 @@ test("plan launch reuses the same draft and discard requires confirmation", asyn
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
-  await expect(row.getByRole("link", { name: "Resume Draft" })).toBeVisible();
+  await expect(row.getByRole("link", { name: "Continue Practice draft · " + title })).toBeVisible();
   await row.locator("summary").click();
   await row.getByText("Discard draft…").click();
   await dialog.getByRole("button", { name: "Discard draft" }).click();

@@ -88,6 +88,7 @@ type HintRequestPayload = {
    - 「今日」「复盘」、题库草稿详情、编辑器保存状态和备份预览中的日期与时间按界面语言和设备时区显示。切换语言后，当前显示的时间格式立即更新，原始时间戳、草稿和备份数据保持不变。
 15. **练习偏好**。`SettingsView.tsx` 仅保留一个保存按钮。AI 手撕、算法、理论和语法微操按已保存的 `defaultMode` 新建会话。编码和语法微操还会读取已保存的 `defaultAssistLevel`。用户在 `ArenaCardPicker.tsx` 中手动选择的值优先，即使设置响应较晚也不会覆盖。设置加载中或加载失败时，选题器省略尚未确定的偏好，由服务端应用保存的值。继续草稿保留原有模式。数据库、契约和设置仓库均将 `vimEnabled` 默认设为 `false`，与首次进入编辑器时的 Standard 键位一致。
    - 在同一标签页离开设置时，保存会继续进行。如果在保存期间返回，设置页会等待本次操作结束，再读取最新偏好，即使保存失败也会重新读取。读取成功后才能再次保存或恢复工作区。保存成功时，工作区会立即刷新助手状态和隐私标识，不受后续读取失败的影响。
+   - 题库在有草稿的题目旁显示「学习」或「练习」。「继续」按保存时的模式打开最新草稿，链接的无障碍名称包含模式和题目名称。要保留原草稿并另开一次作答，请打开「详情」。模式已确定时，开始按钮会显示所选模式。
 16. **辅助轮档位名称与说明。** `Badges.tsx` 中的 `AssistLevelMeta` 将三档命名为 `L1 · Full Hints`、`L2 · OA Mode` 和 `L3 · Whiteboard`。在编程题和专项练习中，`CodingToolbar.tsx` 显示当前档位的编号和名称。展开 **编辑器设置** 即可对比三档说明。`ArenaCardPicker.tsx`、`EditorOnboardingBanner.tsx` 和 `SettingsView.tsx` 在选择器旁显示当前档位的说明。
 17. **英文优先界面文案规范**：英文模式下，`TopicRoadmap.tsx`、`CardFilters.tsx`、`ArenaCardItem.tsx` 与 `CommandCenterView.tsx` 通过 `formatHot100Topic()` 展示英文力扣专题名并通过 `formatDomainLabel()`（使用 `Object.hasOwn` 防御 `constructor` / `__proto__` 等原型键）格式化领域标识。`BaguAnswerComposer.tsx` 仅在 `locale === "zh"` 时显示 `slot.zhLabel`，`ReferenceAnswerPanel.tsx`、`BaguArenaView.tsx` 与 `DebriefFeedbackGrid.tsx` 在英文模式下保持纯英文，并在中文模式下保留计时与重试引导。
    - 英文界面中，无论练习正在进行还是已经完成，题面标签页都与题库使用相同的简短来源链接，例如 **LeetCode #1 ↗**。切换到中文界面后，题面中的链接会附上中文题名。两种界面语言下都可以在题库中用中文题名搜索。
