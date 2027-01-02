@@ -138,15 +138,19 @@ test("single exercise preserves queue, only the active plan advances once throug
   page,
 }) => {
   const key = "bagu.daily_plan.active_queue.v2";
+  let firstVisit = true;
   await page.route("**/api/command-center?*", async (r) => {
+    const params = new URL(r.request().url()).searchParams;
+    if (params.has("resume") || params.has("resumeSession")) return r.continue();
     const response = await r.fetch();
     const data = await response.json();
     const tasks = data.dailyPlan.tasks.slice(0, 2);
+    // Suggestions can change before the learner commits to a plan.
+    if (firstVisit) tasks.reverse();
     await r.fulfill({ response, json: { ...data, dailyPlan: { ...data.dailyPlan, tasks } } });
   });
   await page.goto("/");
   await expect(page.locator(".plan li")).toHaveCount(2);
-  const nextTitle = await page.locator(".plan li strong").nth(1).innerText();
   await page.evaluate(
     (k) => localStorage.setItem(k, JSON.stringify({ steps: [], lastConsumedSessionId: "old" })),
     key,
@@ -156,7 +160,10 @@ test("single exercise preserves queue, only the active plan advances once throug
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).lastConsumedSessionId, key)).toBe(
     "old",
   );
+  firstVisit = false;
   await page.goto("/");
+  await expect(page.locator(".plan li")).toHaveCount(2);
+  const nextTitle = await page.locator(".plan li strong").nth(1).innerText();
   await page.getByRole("button", { name: /^(Start|Continue) plan$/ }).click();
   await expect(page.locator(".cm-content")).toBeVisible();
   // Simulate a graded snapshot. Both launches and all queue transitions use real state.
