@@ -180,14 +180,14 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 0064d8a6fbfca8deb374b510002845e3d268010358e8ad1189311f879f2e1121
-    code_aggregate_sha256: 12c62b054b8d5ff4463d872e097fdbf53c80a6dda0d9d36bd0790b80cd1ecf1a
+    doc_aggregate_sha256: 65495559c9a1c503bc71bb36944c8b7a4d3fcc3ba4a5f5b8aa47e2617ec7e4e7
+    code_aggregate_sha256: bfe2d314c3fcd69139dc524b14ff171fa1c9fdf43f1e71e0264b34fd3beadd6d
     docs:
-      doc/subsystems/web-arenas.md: bfc9ace3d7a0b1940a683a328577504a51e87c606aef3ba690fcba967b3bfac1
-      doc/subsystems/web-arenas.zh.md: fc9c6f46bf3ccc275f4ea07901805fa583f17125db9f9be59a800b8fb5c0dd24
+      doc/subsystems/web-arenas.md: b0735d6d9d4d11f93a25fa15648c1c105a2bcdfc7797863699dc3b8ea8b454a1
+      doc/subsystems/web-arenas.zh.md: ace7c5d3b53b932bff3a92dedc465b31e4840412518fd83b7ad80c2f00920933
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
-      src/app/activity.css: 08141dddfa209aa49d68bc087d795c5940625ce5b8bd3d8d917deac37186aea0
+      src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
       src/app/bagu/page.tsx: 44f3cf523a9cd9d22fce32f4e77141b3d2d8e9a4d5849890b0aae140959f127a
       src/app/coding/[sessionId]/page.tsx: db2e0efb3895e077484cd1a70d3988c104e0c9c9410d8608ff4746f79720787a
@@ -243,7 +243,7 @@ subsystems:
       src/components/command-center/DailyPlanCard.tsx: d0fddcf7d07caf574dae130f1d14bbdf12b1eff61b61f6f447706014ac6c74da
       src/components/command-center/PracticeHistory.tsx: dd5e61b8c08ec5a660d1d571607eb27f2c3cbaacbdb66195fd3721f7d6b9a874
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d
-      src/components/command-center/StudyActivity.tsx: 1c98b6846f53615401b8f46ea79912090c0876db4b76b1db6aa92eaf372750c2
+      src/components/command-center/StudyActivity.tsx: 74dda712514afd8ce01088311e072f0c96781f65b40311ccdda08c58a7fce08a
       src/components/command-center/StudyLog.tsx: c08db99b3154d9e8b776a462b3711988137bd18f5b26ff17033b49a2e01b6d7e
       src/components/command-center/StudyMap.tsx: 761d3010e6b579500a14a41c3c611c3318945c7eaa2c8fbc450ce1e28ecf57a4
       src/components/command-center/activity-calendar.ts: 3f54c7447445b8e64dd1d81ac06e6d4e48ed6ca3e41ca933e1a002a2c3142cb6

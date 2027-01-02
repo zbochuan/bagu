@@ -174,6 +174,7 @@ body:has(.study-log[open]) { overflow:hidden; }
   .sl-records { height:24vh; }
 }
 @media (max-width:1180px) {
+  .study-heading button svg { display:none; }
   .progress-panel .activity-map { --gap:3px; }
   .study-review { gap:8px 12px; font-size:12px; }
 }
