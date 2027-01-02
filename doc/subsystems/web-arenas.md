@@ -116,7 +116,7 @@ In Library, **Add question** keeps the manual draft and pasted notes separate wh
 
 In the Python course, switching to Practice selects L2 unless the learner picked a level. Learning keeps worked examples visible and leaves FSRS unchanged. Practice shows the task, an input and output example, and the required interface. The Rubric tab explains when details become available.
 
-After Python lesson 04, you can try Two Sum in Practice, then a three-minute counting variation. These optional actions appear when you finish a session from Library or reopen it through Last session or the activity log on Today. The return link leads to the original Library tab or Today. Each action resumes the latest matching independent coding draft, including a paused one. Drafts bound to the plan or already in follow-up or review stay separate. If the reopened session has a next step in the daily plan, that step takes priority. Today and Review keep their own queue actions.
+After Python lesson 04, you can try Two Sum in Practice, then a three-minute counting variation. These optional actions appear when you finish a session from Library or reopen a completed session on Today through Last session, the activity log or Recent History. Reopening a draft from Recent History keeps its original session and returns to Today. The return link leads to the original Library tab or Today. Each action resumes the latest matching independent coding draft, including a paused one. Drafts bound to the plan or already in follow-up or review stay separate. If the reopened session has a next step in the daily plan, that step takes priority. Today and Review keep their own queue actions.
 
 ## 4. Verified Usage Example
 

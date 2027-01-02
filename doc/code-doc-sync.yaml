@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 97e7c09a76882d119f907fee7eb5df3857aaeb727b06eaf2b6f349549a5d78d7
-    code_aggregate_sha256: 52c594a0aaf5a5ec8b81f69c0937403680315de89768b5d54238f843e48bd1d1
+    doc_aggregate_sha256: a5d857250a811040efb9ef1a51aa4d34038c9d886adb95a7bac7a2bfeb824c42
+    code_aggregate_sha256: bedbc67b2797a48b104e2eae2b99865746698872847479552687c28b11e6ebc1
     docs:
-      doc/subsystems/web-arenas.md: 6f8a3757ec4bfdc6fab62f3561072386baaa2900f826182324440f077284c656
-      doc/subsystems/web-arenas.zh.md: f4988ce2643f9dbd52263b372ee33e2351a9ab24e23deb557e39b11a867c972f
+      doc/subsystems/web-arenas.md: f8f587e908ed79178f5c0ac4e11224bba3cf794a40d5ab7996879141d801e4b8
+      doc/subsystems/web-arenas.zh.md: c2375ec35ef5598e73ba2d2729f383dc9923b6f46242626c102171709afcd12d
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -241,7 +241,7 @@ subsystems:
       src/components/coding/test-case-metadata.ts: 2158acb2b8957d6059c4f709e67312e0d0291d3f0f10ec335090eeb840a4d83c
       src/components/command-center/CommandCenterView.tsx: a70a90c8ee90121a63367ec14cfab02e85e4e5e2bbafd21d9537e5ec3e171f68
       src/components/command-center/DailyPlanCard.tsx: d10dd20d4258042b40a040ddd6452f1c38b6a190e93792e54e738a96b4742021
-      src/components/command-center/PracticeHistory.tsx: 6980ae4dce26a71487a0f19477d42a118007ea35db5974db6aef43a761c7cbff
+      src/components/command-center/PracticeHistory.tsx: fa1f60870deada4f7d92be130d294c75708e6d98ef7d23ebb01c3f5d28616a46
       src/components/command-center/StarterCardPanel.tsx: d43c5a68a0a19548b0014409321a18061a4bb26f3f5f0e84039197d8e634608d
       src/components/command-center/StudyActivity.tsx: d26b3c90358a1fc577c170fe77eefd211f0bfa9cb393a031e1e42af722913073
       src/components/command-center/StudyLog.tsx: 2ec3adb364a9e4fa544d486a81b55a5d9ddac5ab9020e7de9cf2f2950c66c222

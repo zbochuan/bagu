@@ -13,7 +13,7 @@ import {
 import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import { useLocale } from "@/components/lib/i18n";
 import { launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
-import { rememberOrigin } from "@/components/lib/practice-origin";
+import { rememberOrigin, STUDY_ACTIVITY_ORIGIN } from "@/components/lib/practice-origin";
 import { useLaunchScope } from "@/components/lib/useLaunchScope";
 import { isActiveWeaknessStatus } from "@/components/lib/weakness-helpers";
 import { WeaknessStatusBadge } from "@/components/ui/Badges";
@@ -126,7 +126,7 @@ export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
             data.recentSessions.slice(0, 6).map(({ session, card }) => (
               <Link
                 key={session.id}
-                onClick={() => rememberOrigin(session.id, "/")}
+                onClick={() => rememberOrigin(session.id, session.stage === "COMPLETED" ? STUDY_ACTIVITY_ORIGIN : "/")}
                 href={cardTypeRoute(card?.type ?? "ai_coding", session.id)}
                 className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-hover/40 transition-colors"
               >

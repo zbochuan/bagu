@@ -295,3 +295,71 @@ test("reopening a completed plan exercise keeps the plan's next step ahead of co
   await expect(page.getByRole("button", { name: /Next in Daily Plan/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Try a variation · Count pairs/ })).toHaveCount(0);
 });
+
+for (const width of [1024, 1440]) {
+  test(`Recent History keeps the saved lesson and Two Sum next actions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1024 ? 768 : 900 });
+    await page.goto("/library");
+    const { session: lesson } = await post(page, "", {
+      cardId: "pycourse.04_dicts_lookup", mode: "learning", assistLevel: "L1",
+    });
+    await post(page, "/" + lesson.id + "/complete", { expectedSessionVersion: lesson.version, rating: null });
+    const twoSum = { cardId: "algo.two_sum", mode: "practice", assistLevel: "L2" };
+    const { session: independent } = await post(page, "", twoSum);
+    const { session: bound } = await post(page, "", twoSum);
+    const queueKey = "bagu.daily_plan.active_queue.v2";
+    await page.evaluate(({ key, id }) => {
+      localStorage.setItem(key, JSON.stringify({
+        day: new Date().toDateString(), completed: [], activeSessionId: id, activeStepId: "algo.two_sum",
+        steps: [{ id: "algo.two_sum", cardId: "algo.two_sum", cardType: "leetcode",
+          cardTitle: "Two Sum", estimatedMinutes: 12 }],
+      }));
+    }, { key: queueKey, id: bound.id });
+    const queue = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), queueKey);
+    const keyboard = width === 1024;
+    const activate = (item: Locator) => keyboard ? item.press("Enter") : item.click();
+    const back = page.locator(".coding-bar").getByRole("link", { name: /Back to Today|返回今日/ });
+    const writes: string[] = [];
+    page.on("request", request => {
+      if (request.method() === "POST" && request.url().includes("/api/sessions")) writes.push(request.url());
+    });
+    async function reopen(path: string) {
+      await page.goto("/");
+      const section = page.locator("details").filter({ hasText: "Recent History" });
+      await activate(section.locator("summary"));
+      const before = await queue();
+      expect(before.activeSessionId).toBe(bound.id);
+      const writeCount = writes.length;
+      await activate(section.locator(`a[href="${path}"]`));
+      await expect(page).toHaveURL(path);
+      await expect(back).toHaveAttribute("href", "/");
+      expect(await queue()).toEqual(before);
+      expect(writes).toHaveLength(writeCount);
+    }
+
+    await reopen("/coding/" + independent.id);
+    expect(await page.evaluate(id => sessionStorage.getItem("bagu.origin.v1." + id), independent.id)).toBe("/");
+
+    const next = page.getByRole("button", { name: /Try Two Sum independently/ });
+    await page.goto("/review");
+    await activate(page.locator(`a[href="/drills/${lesson.id}"]`));
+    await expect(page.locator(".coding-bar").getByRole("link", { name: "Back to Review" })).toHaveAttribute("href", "/review");
+    await expect(next).toHaveCount(0);
+
+    await reopen("/drills/" + lesson.id);
+    await expect(next).toHaveCount(1);
+    const practice = await launch(page, next, keyboard);
+    expect(practice.session.id).toBe(independent.id);
+    const revealed = await post(page, "/" + independent.id + "/give-up", { expectedVersion: practice.session.version });
+    await post(page, "/" + independent.id + "/complete", { expectedSessionVersion: revealed.session.version, rating: null });
+
+    await reopen("/coding/" + independent.id);
+    await expect(page.getByRole("button", { name: /Try a variation · Count pairs/ })).toHaveCount(1);
+    await page.locator(".locale-button").click();
+    const drill = await launch(page, page.getByRole("button", { name: /换题练习 · 统计配对数/ }), keyboard);
+    expect(drill.session).toMatchObject({ cardId: "drill.python_count_pairs", mode: "practice", assistLevel: "L2" });
+    expect((await queue()).activeSessionId).toBe(bound.id);
+    await activate(back);
+    await expect(page).toHaveURL("/");
+  });
+}
