@@ -13,16 +13,16 @@ const recent = [
 ];
 const earlier = { ...lesson, sessionId: "older", endedAt: "2026-03-03T19:00:00Z", elapsedSeconds: 60 };
 
-async function openToday(page: Page, empty = false) {
+async function openToday(page: Page, activity = recent) {
   await page.clock.setFixedTime(new Date("2026-11-05T20:00:00Z"));
   await page.route("**/api/command-center?*", async route => {
     const response = await route.fetch();
     const data = await response.json();
     await route.fulfill({ response, json: {
-      ...data, activity: empty ? [] : recent,
-      firstActivityAt: empty ? null : earlier.endedAt, lastActivityAt: empty ? null : recent[2]!.endedAt,
+      ...data, activity,
+      firstActivityAt: activity.length ? earlier.endedAt : null, lastActivityAt: activity.at(-1)?.endedAt ?? null,
       tracks: data.tracks.map((track: { tab: string }) => {
-        const count = !empty && track.tab === "python-course" ? 1 : 0;
+        const count = activity.length && track.tab === "python-course" ? 1 : 0;
         return { ...track, studied: count, passed: count };
       }),
     } });
@@ -155,7 +155,7 @@ test.describe("Today study activity", () => {
     await expect(dialog.locator('[data-session-id="older"]')).toHaveCount(0);
     await page.keyboard.press("Enter");
     await expect(records).toHaveCount(1);
-    await dialog.getByRole("button", { name: "This week" }).press("Enter");
+    await dialog.getByRole("button", { name: "Latest 26 weeks" }).press("Enter");
     await expect(previous).toBeFocused();
     const selected = day(dialog, "2026-11-04");
     await selected.press("Enter");
@@ -166,6 +166,41 @@ test.describe("Today study activity", () => {
     await page.keyboard.press("Escape");
     await expect(opener).toBeFocused();
   });
+
+  for (const zh of [false, true]) {
+    test(`Latest 26 weeks restores an August pass from the archive (${zh ? "zh" : "en"})`, async ({ page }) => {
+      await page.setViewportSize(zh ? { width: 1024, height: 768 } : { width: 1440, height: 900 });
+      const august = { ...recent[2]!, sessionId: "august", endedAt: "2026-08-03T19:00:00Z" };
+      await page.route("**/api/history/activity?*", route => route.fulfill({ json: { activity: [earlier] } }));
+      const panel = await openToday(page, [august]);
+      if (zh) await page.getByRole("button", { name: "Switch to Chinese" }).click();
+      await expect(panel.locator(".study-week")).toContainText(zh ? "0 次" : "0 sessions");
+      await panel.getByRole("button", { name: zh ? "查看学习记录" : "View activity log" }).press("Enter");
+      const dialog = page.getByRole("dialog");
+      const previous = dialog.getByRole("button", { name: zh ? "往前 26 周" : "Previous 26 weeks" });
+      const records = dialog.locator("a[data-session-id]");
+      const counts = dialog.locator(".sl-stats b");
+      await previous.press("Enter");
+      await expect(records).toHaveAttribute("href", "/drills/older");
+      await expect(counts).toHaveText(["1", "1", "0"]);
+      await day(dialog, "2026-03-03").press("Enter");
+      const showAll = dialog.getByRole("button", { name: zh ? "显示全部日期" : "Show all days" });
+      await expect(showAll).toBeVisible();
+
+      const label = zh ? "最近 26 周" : "Latest 26 weeks";
+      const latest = dialog.getByRole("button", { name: label, exact: true });
+      await expect(latest).toHaveText(label);
+      await expect(latest).toBeInViewport({ ratio: 1 });
+      await latest.press("Enter");
+      await expect(previous).toBeFocused();
+      await expect(latest).toHaveCount(0);
+      await expect(showAll).toHaveCount(0);
+      await expect(day(dialog, "2026-05-10")).toBeVisible();
+      await expect(day(dialog, "2026-11-05")).toHaveAttribute("aria-current", "date");
+      await expect(records).toHaveAttribute("href", "/drills/august");
+      await expect(counts).toHaveText(["1", "1", "1"]);
+    });
+  }
 
   test("the activity button's visible label matches its accessible name in both languages", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
@@ -191,7 +226,7 @@ test.describe("Today study activity", () => {
 
   test("an empty activity log remains accessible in Chinese at 1024px", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    const panel = await openToday(page, true);
+    const panel = await openToday(page, []);
     await page.getByRole("button", { name: "Switch to Chinese" }).click();
     await expect(panel).toContainText("学习足迹");
     const log = panel.getByRole("button", { name: "查看学习记录" });

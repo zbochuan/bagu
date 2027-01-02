@@ -122,7 +122,7 @@ export function StudyLog({ data, initial, onClose }: Props) {
           <span>{dates.formatRange(range.start, new Date(range.end.getTime() - 1))}</span>
           <button type="button" aria-label={zh ? "往后 26 周" : "Next 26 weeks"}
             disabled={period === 0} onClick={() => move(period - 1)}><ChevronRight size={16} /></button>
-          {period > 0 && <button className="sl-now" onClick={() => move(0)}>{zh ? "回到本周" : "This week"}</button>}
+          {period > 0 && <button className="sl-now" onClick={() => move(0)}>{zh ? "最近 26 周" : "Latest 26 weeks"}</button>}
         </div>
         {!entries ? <div className="sl-message" role="status">
           {archive.error ? <>
