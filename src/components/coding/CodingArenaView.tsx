@@ -69,6 +69,7 @@ export function CodingArenaView({
   const [scratchpad, setScratchpad] = useState<ScratchpadState>({
     open: false,
     snippet: "",
+    activeRun: null,
     result: null,
     reqError: null,
   });
@@ -103,6 +104,7 @@ export function CodingArenaView({
     scratchpadInitializedForRef.current = sid;
     setScratchpad({
       open: false,
+      activeRun: null,
       snippet: buildDefaultScratchpadSnippet({
         entrypoint: data.snapshot.payload.entrypoint,
         fixtures: data.snapshot.payload.fixtures,
@@ -287,12 +289,11 @@ export function CodingArenaView({
             data={data}
             code={code}
             scratchpad={scratchpad}
-            onScratchpadChange={(patch) =>
-              setScratchpad((prev) => ({ ...prev, ...patch }))
-            }
+            onScratchpadChange={setScratchpad}
             onScratchpadReset={() =>
               setScratchpad((prev) => ({
                 ...prev,
+                activeRun: null,
                 snippet: buildDefaultScratchpadSnippet({
                   entrypoint: data.snapshot.payload.entrypoint,
                   fixtures: data.snapshot.payload.fixtures,
