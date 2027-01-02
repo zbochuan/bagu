@@ -37,6 +37,14 @@ export async function attachPlanDrafts(
     const matching = sameCard.filter(d => d.reviewItemId === target);
     task.draftId = (matching.find(d => d.id === bound?.id) ?? matching[0])?.id;
   }));
+
+  if (bound && candidates.some(d =>
+    d.id !== bound.id && d.cardId === bound.cardId && d.reviewItemId === bound.reviewItemId
+  )) {
+    for (const task of plan.tasks) {
+      if (task.draftId === bound.id) task.hasSeparateDraft = true;
+    }
+  }
 }
 
 async function restoreBoundTask(

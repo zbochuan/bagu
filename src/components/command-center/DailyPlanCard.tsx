@@ -41,6 +41,41 @@ export function DailyPlanCard({
   const { tasks, totalEstimatedMinutes, budgetMinutes } = plan;
   const minutes = totalEstimatedMinutes + completedMinutes;
   const first = tasks[0];
+
+  function exerciseButton(task: DailyPlanTask, position: number) {
+    const resume = task.draftId && (task.draftId !== boundSessionId || task.hasSeparateDraft);
+    const draft = resume ? (zh ? "草稿" : "Draft") : null;
+    const action = resume ? (zh ? "继续单独练习" : "Resume separately") : (zh ? "单独练习" : "Practice separately");
+    const details = [
+      formatCardTypeLabel(task.card.type),
+      task.estimatedMinutes + (zh ? " 分钟" : " min"),
+      task.reason === "due" && (zh ? "到期复习" : "Review"),
+      task.reason === "weakness" && (zh ? "弱项" : "Weakness"),
+      task.subtitle,
+    ].filter(Boolean).join(" · ");
+    return (
+      <button
+        disabled={busy}
+        aria-label={[position, task.card.title, details, draft, action].filter(Boolean).join(" · ")}
+        onClick={() => onStart(task)}
+        className="group flex flex-1 items-center gap-3 text-left min-w-0"
+      >
+        <span className="ordinal">{position}</span>
+        <span className="flex-1 min-w-0 wrap-anywhere">
+          <strong className="group-hover:text-accent-hover group-focus-visible:text-accent-hover">{task.card.title}</strong>
+          <small>
+            {details}
+            {draft && <> · <span className="text-accent-hover">{draft}</span></>}
+          </small>
+        </span>
+        <span className="flex shrink-0 items-center gap-2 group-hover:text-accent-hover group-focus-visible:text-accent-hover">
+          <span className="invisible text-xs group-hover:visible group-focus-visible:visible">{action}</span>
+          <ChevronRight size={16} />
+        </span>
+      </button>
+    );
+  }
+
   return (
     <section className="plan">
       <div className="flex items-center justify-between gap-3">
@@ -88,35 +123,7 @@ export function DailyPlanCard({
                 onMouseEnter={() => setFocus(i)}
                 onFocus={() => setFocus(i)}
               >
-                <button
-                  disabled={busy}
-                  title={zh?"仅练这一题":"Practice just this exercise"}
-                  onClick={() => onStart(task)}
-                  className="group flex flex-1 items-center gap-4 text-left min-w-0"
-                >
-                  <span className="ordinal">{completedCount + i + 1}</span>
-                  <span className="flex-1 min-w-0 wrap-anywhere">
-                    <strong className="group-hover:text-accent-hover">{task.card.title}</strong>
-                    <small>
-                      {formatCardTypeLabel(task.card.type)}
-                      {task.reason === "due"
-                        ? zh
-                          ? " · 到期复习"
-                          : " · Review"
-                        : task.reason === "weakness"
-                          ? zh
-                            ? " · 弱项"
-                            : " · Weakness"
-                          : ""}
-                      {task.subtitle && " · " + task.subtitle}
-                    </small>
-                  </span>
-                  <span className="text-accent-hover text-xs">
-                    {task.draftId && task.draftId !== boundSessionId ? (zh ? "继续" : "Continue") : (zh ? "单题" : "Single")}
-                  </span>
-                  <span className="text-fg-secondary text-[13px]">{task.estimatedMinutes} {zh ? "分钟" : "min"}</span>
-                  <ChevronRight size={15} />
-                </button>
+                {exerciseButton(task, completedCount + i + 1)}
                 <Options label={zh ? task.card.title + " 的选项" : "Options for " + task.card.title}>
                   <button disabled={busy} onClick={() => onSwap(task)}>
                     {zh ? "换一题" : "Swap"}
@@ -133,12 +140,11 @@ export function DailyPlanCard({
               </li>
             ))}
           </ol>
-          <p className="mt-3 text-[13px] text-fg-secondary">
-            {zh ? "点题目可单独练习，不计入计划。" : "Choose a row to practice separately from the plan."}
-            {boundSessionId || completedCount > 0
-              ? zh ? " 修改时长会重排计划，保留草稿。" : " Changing the budget rebuilds the plan and keeps your drafts."
-              : null}
-          </p>
+          {(boundSessionId || completedCount > 0) && (
+            <p className="mt-3 text-[13px] text-fg-secondary">
+              {zh ? "修改时长会重排计划，保留草稿。" : "Changing the budget rebuilds the plan and keeps your drafts."}
+            </p>
+          )}
         </>
       ) : completedCount > 0 ? (
         <div className="my-4 space-y-3">
