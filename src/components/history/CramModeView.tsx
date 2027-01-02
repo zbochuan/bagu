@@ -20,15 +20,12 @@ import { libraryCardRoute } from "@/components/lib/ui-types";
 import { AssessmentVerdictBadge, CardTypeBadge } from "@/components/ui/Badges";
 import { DeleteTakeawayButton } from "@/components/ui/DeleteTakeawayButton";
 
-type SectionKey = "takeaways" | "criteria" | "hard" | "syntax";
+const sectionKeys = ["takeaways", "weakCriteria", "hardCards", "syntaxLookups"] as const;
+type SectionKey = typeof sectionKeys[number];
 
 export interface CramModeViewProps {
   cram: CramSheetData;
   onDeleteTakeaway: (id: string) => Promise<void>;
-}
-
-function itemCount({ takeaways, weakCriteria, hardCards, syntaxLookups }: CramSheetData) {
-  return takeaways.length + weakCriteria.length + hardCards.length + syntaxLookups.length;
 }
 
 export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
@@ -39,9 +36,9 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>({
     takeaways: true,
-    criteria: true,
-    hard: true,
-    syntax: true,
+    weakCriteria: true,
+    hardCards: true,
+    syntaxLookups: true,
   });
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -78,13 +75,28 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }, [filtered]);
 
-  const toggleSection = (key: SectionKey) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  const totalItems = sectionKeys.reduce((sum, key) => sum + filtered[key].length, 0);
+  const filtering = !!normalizedQuery && sectionKeys.some(key => cram[key].length > 0);
+  const visibleSections = useMemo(
+    () => sectionKeys.filter(key => !filtering || filtered[key].length > 0),
+    [filtered, filtering],
+  );
+  const allOpen = visibleSections.every(key => openSections[key]);
+  const setAllSections = useCallback((open: boolean) => {
+    if (!visibleSections.length) return;
+    setOpenSections(prev => {
+      const next = { ...prev };
+      for (const key of visibleSections) next[key] = open;
+      return next;
+    });
+  }, [visibleSections]);
 
-  const setAllSections = (open: boolean) => {
-    setOpenSections({ takeaways: open, criteria: open, hard: open, syntax: open });
-  };
+  const sectionProps = (key: SectionKey) => ({
+    visible: visibleSections.includes(key),
+    count: filtered[key].length,
+    open: openSections[key],
+    onToggle: () => setOpenSections(prev => ({ ...prev, [key]: !prev[key] })),
+  });
 
   const toggleReveal = (id: string) => {
     setRevealedIds((prev) => {
@@ -110,12 +122,9 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       ) {
         return;
       }
-      if (e.key === "e") {
+      if (e.key === "e" || e.key === "c") {
         e.preventDefault();
-        setAllSections(true);
-      } else if (e.key === "c") {
-        e.preventDefault();
-        setAllSections(false);
+        setAllSections(e.key === "e");
       } else if (e.key === "h") {
         e.preventDefault();
         setRecallHidden((prev) => !prev);
@@ -127,7 +136,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleExportMarkdown]);
+  }, [handleExportMarkdown, setAllSections]);
 
   const isMasked = (id: string) => recallHidden && !revealedIds.has(id);
 
@@ -139,9 +148,6 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       setDeletingId(null);
     }
   };
-
-  const totalItems = itemCount(filtered);
-  const filtering = !!normalizedQuery && itemCount(cram) > 0;
 
   return (
     <div className="space-y-5">
@@ -169,14 +175,12 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
           </button>
           <button
             type="button"
-            onClick={() => {
-              const allOpen = Object.values(openSections).every(Boolean);
-              setAllSections(!allOpen);
-            }}
-            className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs text-fg-secondary hover:text-fg-primary"
+            disabled={!visibleSections.length}
+            onClick={() => setAllSections(!allOpen)}
+            className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1.5 text-xs text-fg-secondary hover:text-fg-primary disabled:opacity-50"
             title="Collapse or expand all sections (shortcuts: c / e)"
           >
-            {Object.values(openSections).every(Boolean) ? "Collapse All" : "Expand All"}
+            {allOpen ? "Collapse All" : "Expand All"}
           </button>
           <button
             type="button"
@@ -195,7 +199,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
         <span className="kbd">h</span> quick-flip recall · <span className="kbd">m</span> export Markdown
       </p>
 
-      {filtering && !totalItems && (
+      {!visibleSections.length && (
         <div role="status" className="flex flex-col items-center gap-3 py-16 text-sm text-fg-secondary">
           <Search aria-hidden="true" size={28} className="text-fg-muted" />
           {zh ? "没有匹配结果" : "No matches"}
@@ -206,10 +210,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       <Section
         title="Personal Takeaways"
         icon={<Pin className="h-3.5 w-3.5 text-accent-cyan" />}
-        hideEmpty={filtering}
-        count={filtered.takeaways.length}
-        open={openSections.takeaways}
-        onToggle={() => toggleSection("takeaways")}
+        {...sectionProps("takeaways")}
       >
         {filtered.takeaways.length === 0 ? (
           <EmptyRow text="No personal takeaways saved yet. Add one-line pitfall notes inside any Debrief panel." />
@@ -266,10 +267,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       <Section
         title="Weak Criteria (Partial / Fail)"
         icon={<Zap className="h-3.5 w-3.5 text-warn" />}
-        hideEmpty={filtering}
-        count={filtered.weakCriteria.length}
-        open={openSections.criteria}
-        onToggle={() => toggleSection("criteria")}
+        {...sectionProps("weakCriteria")}
       >
         {filtered.weakCriteria.length === 0 ? (
           <EmptyRow text="No partial or failed criteria recorded yet." />
@@ -348,10 +346,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       <Section
         title="Cards Rated Again / Hard"
         icon={<Zap className="h-3.5 w-3.5 text-fail" />}
-        hideEmpty={filtering}
-        count={filtered.hardCards.length}
-        open={openSections.hard}
-        onToggle={() => toggleSection("hard")}
+        {...sectionProps("hardCards")}
       >
         {filtered.hardCards.length === 0 ? (
           <EmptyRow text="No cards have been rated Again or Hard yet." />
@@ -416,10 +411,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
       <Section
         title="Frequently Looked-Up Syntax"
         icon={<Search className="h-3.5 w-3.5 text-accent-hover" />}
-        hideEmpty={filtering}
-        count={filtered.syntaxLookups.length}
-        open={openSections.syntax}
-        onToggle={() => toggleSection("syntax")}
+        {...sectionProps("syntaxLookups")}
       >
         {filtered.syntaxLookups.length === 0 ? (
           <EmptyRow text="No syntax cheatsheet lookups recorded yet." />
@@ -452,7 +444,7 @@ function Section({
   title,
   icon,
   count,
-  hideEmpty,
+  visible,
   open,
   onToggle,
   children,
@@ -460,12 +452,12 @@ function Section({
   title: string;
   icon: React.ReactNode;
   count: number;
-  hideEmpty: boolean;
+  visible: boolean;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
 }) {
-  if (hideEmpty && !count) return null;
+  if (!visible) return null;
   return (
     <section className="rounded-xl border border-border-subtle bg-surface overflow-hidden">
       <button

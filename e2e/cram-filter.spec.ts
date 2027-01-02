@@ -72,3 +72,42 @@ test("Cram keeps first-use guidance when there are no records to search", async 
   await expect(page.getByText(/No syntax cheatsheet lookups/)).toBeVisible();
   await expect(page.getByRole("status")).toHaveCount(0);
 });
+
+test("Cram bulk controls and shortcuts only affect visible search sections", async ({ page }) => {
+  const search = await openCram(page, false);
+  const bulk = page.getByRole("button", { name: /Collapse All|Expand All/ });
+  const hardSection = page.getByRole("button", { name: /Cards Rated Again/ });
+  const hardCard = page.getByText(hard.cardTitle);
+  const takeawayNote = page.getByText(note);
+  const emptyCriteria = page.getByText(/No partial or failed criteria/);
+  await hardSection.click();
+  await search.fill("Two Sum");
+  await expect(takeawayNote).toBeVisible();
+  await expect(bulk).toHaveAccessibleName("Collapse All");
+  await bulk.click();
+  await expect(takeawayNote).toBeHidden();
+  await expect(bulk).toHaveAccessibleName("Expand All");
+  await bulk.click();
+  await expect(takeawayNote).toBeVisible();
+  await search.clear();
+  await expect(hardCard).toBeHidden();
+
+  await search.fill("Two Sum");
+  await bulk.press("c");
+  await expect(takeawayNote).toBeHidden();
+  await search.clear();
+  await expect(emptyCriteria).toBeVisible();
+  await search.fill("Two Sum");
+  await bulk.press("e");
+  await expect(takeawayNote).toBeVisible();
+  await search.clear();
+  await expect(hardCard).toBeHidden();
+
+  await search.fill("softmax");
+  await expect(bulk).toBeDisabled();
+  await page.getByRole("button", { name: "Quick-Flip" }).press("e");
+  await search.clear();
+  await expect(hardSection).toBeVisible();
+  await expect(hardCard).toBeHidden();
+  await expect(takeawayNote).toBeVisible();
+});

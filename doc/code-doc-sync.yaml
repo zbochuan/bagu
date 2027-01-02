@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 38bf2143c182caac6b54d4f1090f8a0fb5b145eb4544c8fb1ffe783a98075343
-    code_aggregate_sha256: 6aaea76f4185b40f4ed77b1b55cf5bf2c6b0da61cf5425576b017cccf7c3037f
+    doc_aggregate_sha256: 4d3b5c0630acb095ec8d481db6013b72abd47b95d84de41a3523f4a0243d7b1b
+    code_aggregate_sha256: d552171d10a862fb9fa1033e16bdc4fe16e8af4dc6bec4043ef93a02109d402a
     docs:
-      doc/subsystems/web-arenas.md: 0d8b391905688e4d76eee0931757e2e5e89110b2bf1c797b8b22b6d199328bca
-      doc/subsystems/web-arenas.zh.md: 63c3a39aa7c86a1a9e342a0e6785fa7eedb3e325c365ac329c8f1f14bfde2855
+      doc/subsystems/web-arenas.md: 3f7d50307046a3b970f9555766d626abd817d90db7f4f0b85cf81add01206146
+      doc/subsystems/web-arenas.zh.md: 515234a11f69d963b7eab057d5c268e6f6ea713a4575782143f4a72ff217a7e5
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -249,7 +249,7 @@ subsystems:
       src/components/command-center/activity-calendar.ts: 3f54c7447445b8e64dd1d81ac06e6d4e48ed6ca3e41ca933e1a002a2c3142cb6
       src/components/editor/CodeEditor.tsx: 26a0328626d6a36ea947daf04215956cbdf70688386a76c4da1a512947c3b009
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
-      src/components/history/CramModeView.tsx: ebaa62e256ee3f24ac5eeab05cb356a9c305bdb18ff59bf35cb9943d5ee9fb37
+      src/components/history/CramModeView.tsx: bf0217b927cffc3e2015b7732226cddbe97531090bdf82ef89e6ed2b5535d640
       src/components/history/CramSearch.tsx: ea18b749ee165be9ae430b7843bb7a5e98522379b323a1b619a6e0197e102bf5
       src/components/history/DueReviews.tsx: ea9874b509f1126314d1d85350b3169105ed8b8bbc3ea4c333ee0fe52d9bf7eb
       src/components/history/HistoryActionError.tsx: 2be30fa35ed84f59c642549dbe5f1c3e5830de996e7d4ead523bba59c56cb253
