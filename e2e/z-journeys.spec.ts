@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { CommandCenterData } from "../src/components/lib/ui-types";
 
 async function desktop(page: Page, name: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -138,15 +139,25 @@ test("single exercise preserves queue, only the active plan advances once throug
   page,
 }) => {
   const key = "bagu.daily_plan.active_queue.v2";
-  await page.route("**/api/command-center?*", async (r) => {
+  const secondTitle = page.locator(".plan li strong").nth(1);
+  let firstPreviewSecondTitle: string | undefined;
+  const freshPreview = (url: URL) => url.pathname === "/api/command-center" &&
+    !url.searchParams.has("resume") && !url.searchParams.has("resumeSession");
+  await page.route(freshPreview, async (r) => {
     const response = await r.fetch();
-    const data = await response.json();
-    const tasks = data.dailyPlan.tasks.slice(0, 2);
-    await r.fulfill({ response, json: { ...data, dailyPlan: { ...data.dailyPlan, tasks } } });
-  });
+    const data: CommandCenterData = await response.json();
+    const plan = data.dailyPlan;
+    const tasks = plan.tasks.slice(0, 2);
+    // If the scheduler hasn't changed the second suggestion, simulate a new order.
+    if (firstPreviewSecondTitle && tasks[1]?.card.title === firstPreviewSecondTitle) tasks.reverse();
+    plan.remainingCandidatesCount += plan.tasks.length - tasks.length;
+    plan.tasks = tasks;
+    plan.totalEstimatedMinutes = tasks.reduce((sum, task) => sum + task.estimatedMinutes, 0);
+    await r.fulfill({ response, json: data });
+  }, { times: 2 });
   await page.goto("/");
   await expect(page.locator(".plan li")).toHaveCount(2);
-  const nextTitle = await page.locator(".plan li strong").nth(1).innerText();
+  firstPreviewSecondTitle = await secondTitle.innerText();
   await page.evaluate(
     (k) => localStorage.setItem(k, JSON.stringify({ steps: [], lastConsumedSessionId: "old" })),
     key,
@@ -157,6 +168,9 @@ test("single exercise preserves queue, only the active plan advances once throug
     "old",
   );
   await page.goto("/");
+  await expect(page.locator(".plan li")).toHaveCount(2);
+  const nextTitle = await secondTitle.innerText();
+  expect(nextTitle).not.toBe(firstPreviewSecondTitle);
   await page.getByRole("button", { name: /^(Start|Continue) plan$/ }).click();
   await expect(page.locator(".cm-content")).toBeVisible();
   // Simulate a graded snapshot. Both launches and all queue transitions use real state.
