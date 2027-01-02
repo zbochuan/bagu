@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: 77eba12e69a8684470fc72ff0bd4fabbf93c3263196bef8d1754420f649db658
-    code_aggregate_sha256: 90025c51e246a0c212880b68760c351842dc7e8695ab945961ca44a71430f93a
+    doc_aggregate_sha256: 0c3bdeb05113a78eea5712ff636dc1b85124d910962342abed90d40a0f483bb5
+    code_aggregate_sha256: d684866f6ea8098586c9af93d4261f6d5c59f99bc4accd0e38c97e67e02d36e6
     docs:
-      doc/subsystems/web-arenas.md: 8daf1470a70b35eb7868196f8ae6eafcaa9b3326dd0affcbec8a9985ca0eef89
-      doc/subsystems/web-arenas.zh.md: 14b374917457299e4d6a49dd529417e013811506c7c3553efc95601732724676
+      doc/subsystems/web-arenas.md: cb039956da9f71fb25bfb548f977871ebd9b4046e9b3d9ebff6841db88b7baff
+      doc/subsystems/web-arenas.zh.md: b69811938a00c245d2b62d45036e4588b7f4a02e1eeea859ee4fc660c48f0b4a
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -199,7 +199,7 @@ subsystems:
       src/app/layout.tsx: 1d092ea6ecc23306c307b4c70a0fafee9778ed456895f9c8f2759242b9151ea2
       src/app/library/page.tsx: 53591774e7dfffd9e0c20bee1661758ae43c53e8489993c30b41b5d9a03f2ca3
       src/app/page.tsx: 1d85fe290f1233142be5868506f9d776d2ea3dc655fc909e3856938576a7c3f6
-      src/app/practice.css: 5d10ff8224cd9da22f7051c2a3bf39176fc0f2545d2be3d4b2a3f31ba7671fef
+      src/app/practice.css: af2ee15e85741f947fd6798cfe9dfef71901e78c5367132f8410ff3bec78bdb0
       src/app/review/page.tsx: 8a07966686baf026bad344c0afdff49e84e45d5c36c3f3adf7d3d9c7116deaf8
       src/app/settings/page.tsx: 1daddc345264fc032fea617bb09a666f77c7ba845269907907dc0d9b6ca9872b
       src/components/bagu/BaguAnswerComposer.tsx: 2151144c5ccfaa63af01c283a6322af09eb6692058467790eed0417c5e342b67
@@ -249,7 +249,7 @@ subsystems:
       src/components/command-center/activity-calendar.ts: 3f54c7447445b8e64dd1d81ac06e6d4e48ed6ca3e41ca933e1a002a2c3142cb6
       src/components/editor/CodeEditor.tsx: 26a0328626d6a36ea947daf04215956cbdf70688386a76c4da1a512947c3b009
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
-      src/components/history/CramModeView.tsx: bf0217b927cffc3e2015b7732226cddbe97531090bdf82ef89e6ed2b5535d640
+      src/components/history/CramModeView.tsx: 40c80103d35a84846e7348dafcca9e307e0be5e9c150bcf251af88b56f8fc3db
       src/components/history/CramSearch.tsx: ea18b749ee165be9ae430b7843bb7a5e98522379b323a1b619a6e0197e102bf5
       src/components/history/DueReviews.tsx: ea9874b509f1126314d1d85350b3169105ed8b8bbc3ea4c333ee0fe52d9bf7eb
       src/components/history/HistoryActionError.tsx: 2be30fa35ed84f59c642549dbe5f1c3e5830de996e7d4ead523bba59c56cb253

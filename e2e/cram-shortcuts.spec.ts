@@ -17,6 +17,55 @@ async function openCram(page: Page, width: number, zh: boolean) {
   await expect(page.getByText(note)).toBeVisible();
 }
 
+for (const width of [1024, 1536]) for (const zh of [false, true]) {
+  test(`Cram action hints follow hover and keyboard focus without shifting at ${width}px (${zh ? "zh" : "en"})`, async ({ page }) => {
+    await openCram(page, width, zh);
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const keys = page.locator(".review-desk .kbd:visible");
+    await expect(page.getByText(/Shortcuts:|quick-flip recall/)).toHaveCount(0);
+    await expect(keys).toHaveCount(0);
+    const actions = page.locator(".review-desk button[aria-keyshortcuts]");
+    await expect(actions).toHaveCount(3);
+    const bounds = () => actions.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    const original = await bounds();
+    expect(original[0].right).toBeLessThan(original[1].left);
+    expect(original[1].right).toBeLessThan(original[2].left);
+    expect(original[2].right).toBeLessThanOrEqual(width);
+
+    async function expectHint(label: string, key: string) {
+      const action = button(label);
+      await expect(action).toHaveAttribute("aria-keyshortcuts", key);
+      await expect(action).not.toHaveAttribute("title");
+      await expect(keys).toHaveCount(1);
+      await expect(action.locator("kbd")).toBeInViewport({ ratio: 1 });
+      await expect(action.locator("kbd")).toHaveText(key.toUpperCase());
+      await expect(action).toHaveAccessibleName(label);
+      expect(await bounds()).toEqual(original);
+    }
+    for (const [label, key] of [["Quick-Flip", "h"], ["Collapse All", "c"], ["Export Markdown", "m"]] as const) {
+      await button(label).hover();
+      await expectHint(label, key);
+    }
+    const filter = page.getByRole("textbox");
+    await filter.click();
+    await expect(keys).toHaveCount(0);
+    await filter.press("Tab");
+    await expectHint("Quick-Flip", "h");
+    await page.keyboard.press("h");
+    await expectHint("Reveal All", "h");
+    await page.keyboard.press("Tab");
+    await expectHint("Collapse All", "c");
+    await page.keyboard.press("c");
+    await expectHint("Expand All", "e");
+    await page.keyboard.press("e");
+    await expectHint("Collapse All", "c");
+    await page.keyboard.press("Tab");
+    await expectHint("Export Markdown", "m");
+    await page.keyboard.press("Tab");
+    await expect(keys).toHaveCount(0);
+  });
+}
+
 for (const { width, zh } of [{ width: 1536, zh: false }, { width: 1024, zh: true }]) {
   test(`holding H keeps the note masked until a fresh press at ${width}px`, async ({ page }) => {
     await openCram(page, width, zh);
