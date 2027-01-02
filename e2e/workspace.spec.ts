@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 test("desktop navigation, plan controls and grouped question lists", async ({ page }) => {
+  // practice.spec.ts rates attention.self Again. Its one-minute review can become due
+  // between Swap and reload. Preserve the real plan request and its other exclusions.
+  await page.route("**/api/command-center?*", route => {
+    const url = new URL(route.request().url());
+    const exclude = url.searchParams.get("exclude");
+    url.searchParams.set("exclude", [exclude, "attention.self"].filter(Boolean).join(","));
+    return route.continue({ url: url.href });
+  });
   await page.goto("/");
   await expect(page.locator(".plan-row").first()).toBeVisible();
   for (const width of [1024, 1280, 1440]) {
@@ -18,6 +26,7 @@ test("desktop navigation, plan controls and grouped question lists", async ({ pa
   await first.getByText("Swap", { exact: true }).click();
   await expect(first.locator("strong")).not.toHaveText(title);
   await expect(page.locator(".feature h2")).toHaveText(await first.locator("strong").innerText());
+  expect(await page.evaluate(() => localStorage.getItem("bagu.daily_plan.active_queue.v2"))).toBeNull();
   await page.reload();
   await expect(first.locator("strong")).toHaveText(title);
   await first.locator("summary").click();
