@@ -103,11 +103,13 @@ export function LibraryView() {
   const zh = useLocale().locale === "zh";
   const searchParams = useSearchParams();
   const activeTabId = resolveLibraryTab(searchParams.get("tab"));
+  const targetCardId = searchParams.get("card") || undefined;
   const activeTab = LIBRARY_TABS.find((t) => t.id === activeTabId) ?? LIBRARY_TABS[0]!;
 
   function handleSelectTab(tabId: LibraryTab) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tabId);
+    params.delete("card");
     router.push(`/library?${params.toString()}`, { scroll: false });
   }
 
@@ -135,7 +137,8 @@ export function LibraryView() {
       </div>
 
       <ArenaCardPicker
-        key={activeTab.id}
+        key={activeTab.id + ":" + (targetCardId ?? "")}
+        targetCardId={targetCardId}
         tab={activeTab.id}
         title={activeTab.title}
         subtitle={zh && activeTab.id === "python-course"

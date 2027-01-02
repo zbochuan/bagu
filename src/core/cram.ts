@@ -14,6 +14,7 @@ export interface CramHardCard {
   cardId: string;
   cardTitle: string;
   cardType: CardType;
+  cardDomain?: string;
   skillIds: string[];
   againCount: number;
   hardCount: number;
@@ -54,6 +55,7 @@ export interface CramTakeawayItem {
   cardId: string;
   cardTitle: string;
   cardType: CardType;
+  cardDomain?: string;
   skillId: string | null;
   sessionId: string | null;
   note: string;
@@ -144,6 +146,7 @@ export function buildCramSheet(input: BuildCramSheetInput): CramSheetData {
         cardId: item.cardId,
         cardTitle: card?.title ?? item.cardId,
         cardType: card?.type ?? "ai_coding",
+        cardDomain: card?.domain,
         skillIds: card?.skillIds ?? (item.skillId ? [item.skillId] : []),
         againCount: log.rating === "again" ? 1 : 0,
         hardCount: log.rating === "hard" ? 1 : 0,
@@ -289,6 +292,7 @@ export function buildCramSheet(input: BuildCramSheetInput): CramSheetData {
       cardId: t.cardId,
       cardTitle: card?.title ?? t.cardId,
       cardType: card?.type ?? "ai_coding",
+      cardDomain: card?.domain,
       skillId: t.skillId,
       sessionId: t.sessionId,
       note: t.note,

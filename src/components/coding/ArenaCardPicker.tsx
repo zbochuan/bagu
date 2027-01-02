@@ -31,6 +31,7 @@ import { TopicRoadmap } from "./TopicRoadmap";
 
 export interface ArenaCardPickerProps {
   tab?: string;
+  targetCardId?: string;
   title: string;
   subtitle: string;
   cardTypes: CardType[];
@@ -48,6 +49,7 @@ const DEFAULT_MASTERY: CardMasteryInfo = { status: "unpracticed", passed: false 
 
 export function ArenaCardPicker({
   tab = "ai-coding",
+  targetCardId,
   title,
   subtitle,
   cardTypes,
@@ -75,7 +77,7 @@ export function ArenaCardPicker({
   const [track, setTrack] = useState<TrackFilter>(isMixedCoding ? "ai_coding" : "all");
   const [loadFailed, setLoadFailed] = useState(false);
   const { topicKey, domain, difficulty, mastery, cardTypeFilter, maxMinutes, search, closed, expanded, field, openSession, clearFilters } =
-    usePickerState(tab, !loading && !loadFailed);
+    usePickerState(tab, !loading && !loadFailed, targetCardId);
   const request=useRef<AbortController | null>(null);
   // Leave an unresolved mode out of the launch request so the server uses the saved preference.
   const [mode, setMode] = useState(defaultMode);

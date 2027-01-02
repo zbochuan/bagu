@@ -14,7 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { formatCramMarkdown, type CramSheetData } from "@/core/cram";
-import { cardTypeRoute } from "@/components/lib/ui-types";
+import { libraryCardRoute } from "@/components/lib/ui-types";
 import { AssessmentVerdictBadge, CardTypeBadge } from "@/components/ui/Badges";
 import { DeleteTakeawayButton } from "@/components/ui/DeleteTakeawayButton";
 
@@ -222,7 +222,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                     <div className="flex flex-wrap items-center gap-2">
                       <CardTypeBadge type={t.cardType} />
                       <Link
-                        href={cardTypeRoute(t.cardType)}
+                        href={libraryCardRoute(t)}
                         className="font-semibold text-fg-primary hover:text-accent-hover"
                       >
                         {t.cardTitle}
@@ -360,7 +360,7 @@ export function CramModeView({ cram, onDeleteTakeaway }: CramModeViewProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     <CardTypeBadge type={h.cardType} />
                     <Link
-                      href={cardTypeRoute(h.cardType)}
+                      href={libraryCardRoute(h)}
                       className="font-semibold text-fg-primary hover:text-accent-hover"
                     >
                       {h.cardTitle}
