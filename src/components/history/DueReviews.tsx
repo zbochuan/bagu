@@ -15,7 +15,7 @@ import {
   type DueQueueEntry,
 } from "../lib/ui-types";
 
-export function DueReviews() {
+export function DueReviews({ revision }: { revision: number }) {
   const zh = useLocale().locale === "zh";
   const router = useRouter();
   const [queue, setQueue] = useState<DueQueueEntry[]>();
@@ -27,6 +27,8 @@ export function DueReviews() {
   useEffect(() => {
     const controller = new AbortController();
     setError(null);
+    // Keep existing tasks available, but do not claim the queue is still empty after enrollment.
+    setQueue(current => current?.length ? current : undefined);
     apiGet<CommandCenterData>("/api/command-center", controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setQueue(data.dueQueue);
@@ -35,7 +37,7 @@ export function DueReviews() {
         if (!controller.signal.aborted) setError("load");
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, revision]);
 
   async function practice({ card, reviewItem }: DueQueueEntry) {
     if (busy) return;
@@ -69,7 +71,7 @@ export function DueReviews() {
             : zh
               ? "无法打开练习，请重试。"
               : "Could not start this review. Try again."}{" "}
-          {!queue && (
+          {error === "load" && (
             <button className="action" onClick={() => setAttempt((a) => a + 1)}>
               {zh ? "重试" : "Retry"}
             </button>

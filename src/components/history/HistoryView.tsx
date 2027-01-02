@@ -3,16 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Check,
-  Loader2,
-  Plus,
-  Target,
-  Trash2,
-  X,
-  Zap,
-  History as HistoryIcon,
-} from "lucide-react";
+import { Check, Loader2, Plus, Target, Trash2, X, Zap, History as HistoryIcon } from "lucide-react";
 import { HistoryActionError, type HistoryActionFailure } from "./HistoryActionError";
 import { DueReviews } from "./DueReviews";
 import { rememberOrigin } from "../lib/practice-origin";
@@ -38,6 +29,8 @@ import {
   WeaknessStatusBadge,
 } from "@/components/ui/Badges";
 
+type ReviewFailure = HistoryActionFailure & { refreshDue?: boolean };
+
 export function HistoryView() {
   const { locale, t } = useLocale();
   const router = useRouter();
@@ -45,7 +38,7 @@ export function HistoryView() {
   const [loading, setLoading] = useState(true);
   const [dueRevision, setDueRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [failure, setFailure] = useState<HistoryActionFailure | null>(null);
+  const [failure, setFailure] = useState<ReviewFailure | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"history" | "cram">("history");
@@ -113,7 +106,7 @@ export function HistoryView() {
       }
       await load();
     } catch (err) {
-      setFailure({ action: "weakness", cause: err });
+      setFailure({ action: "weakness", cause: err, refreshDue: action === "create_review_item" });
     } finally {
       setBusyId(null);
     }
@@ -127,7 +120,8 @@ export function HistoryView() {
       rememberOrigin(route.split("/").pop()!, "/review");
       router.push(route);
     } catch (err) {
-      setFailure({ action: "practice", cause: err });
+      // Enrollment can succeed even if opening its practice session fails.
+      setFailure({ action: "practice", cause: err, refreshDue: true });
       setBusyId(null);
     }
   };
@@ -223,7 +217,10 @@ export function HistoryView() {
         </div>}
       </div>
 
-      {failure && <HistoryActionError failure={failure} loading={loading} onRefresh={() => void load()} />}
+      {failure && <HistoryActionError failure={failure} loading={loading} onRefresh={() => {
+        if (failure.refreshDue) setDueRevision(value => value + 1);
+        void load();
+      }} />}
 
       {statusMsg ? (
         <div className="rounded-lg border border-pass/35 bg-pass/10 px-4 py-2 text-xs text-pass">
@@ -238,7 +235,7 @@ export function HistoryView() {
       ) : null}
 
       {activeTab === "history" && (
-        <DueReviews key={dueRevision} />
+        <DueReviews revision={dueRevision} />
       )}
       {loading && !data && (
         <div role="status" className="flex items-center justify-center py-12 text-sm text-fg-muted">

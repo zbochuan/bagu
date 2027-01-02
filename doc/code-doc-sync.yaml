@@ -178,11 +178,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: d2dbc74c3912c806d083b62a2045e2cfbb277b1e7f84fae90af40d1dc20e169f
-    code_aggregate_sha256: 6837d70a331ac5797592a55885ecdd958ac0578df042cbae7f9f55bbdf09fcb4
+    doc_aggregate_sha256: 69a1c64d0707352b0d2001bc06296c3f3535c21303d2aaa1493d54da4ad58c49
+    code_aggregate_sha256: 4fa6c37889c1688110394772c404d22c54f18a6c64e60bdfa2fee8497554cdd5
     docs:
-      doc/subsystems/web-arenas.md: ff78dd685b2c4b7f22c73d3748e1344b7efd2fe65da0a911a20e5ede975dd103
-      doc/subsystems/web-arenas.zh.md: 70d4e4fc149c46d9809e3fa0f570f178471895e97bbdb216dc4835a78a6a9114
+      doc/subsystems/web-arenas.md: d60452e20ff38fb87c1fb18fb18cf22fe05922c121ab17ff252a13b881014444
+      doc/subsystems/web-arenas.zh.md: 6a581d39451b03d5f960769f398596c386fdbac586ac870105f725f8da0d173c
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/bagu/[sessionId]/page.tsx: 427ebae2d771bed7d48d4f32149973a9d68c58e460300143142ec48cdf0272e0
@@ -243,10 +243,10 @@ subsystems:
       src/components/editor/CodeEditor.tsx: f40d52e322ad147d9af4d742c2d5b8f2fd0143ee3b085f37ef786c5af9e5091d
       src/components/editor/python-completions.ts: 4b6f3f8b8f0b8250e2ee12aab85c2ae57c67a23639f3951828a028bb0ecae92a
       src/components/history/CramModeView.tsx: 92dcb00d79aa4765b782a42c2d8ad6a42d897878e8c7d7b9012ec06dafb4ff24
-      src/components/history/DueReviews.tsx: d2f52898ead4a3add6434432885d8df81b7889cabb33b7f86fc14a4f6ff99791
+      src/components/history/DueReviews.tsx: 2056da770c97d4a803fc8c2aae4925af42b7c63b96b3bc0348e55a6d43a42d72
       src/components/history/HistoryActionError.tsx: 2be30fa35ed84f59c642549dbe5f1c3e5830de996e7d4ead523bba59c56cb253
       src/components/history/HistoryConfirmModals.tsx: c15960a7ab3d7b6f3adde9186022f931bf5c8e0e5e7a7d2e215a4fdddee0e73d
-      src/components/history/HistoryView.tsx: e20e10a446a642499259a4ed9c15988a1f3f8bf03aae117565db46170ddd4e9b
+      src/components/history/HistoryView.tsx: 6f201da5dc726849967f3a21c5826488ea3f0d16bde023fd31b1698415f2b650
       src/components/layout/AppShell.tsx: 399d67a1dc2fb17ff61fbe6f7845c45323b42b519e854f12b6ad5796c0da181d
       src/components/lib/AssistantProgress.tsx: 0aaad4cf7d6098b1e92fa990eb6cf72e4cda272842a12871b769d381fcab26af
       src/components/lib/api-client.ts: 475f5a8eef252839579ea694f5220e80fac22f8107db2b06a420df66012b9b92
