@@ -10,9 +10,9 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" });
 
 async function launch(page: Page, cardId: string) {
-  const csrf = await (await page.request.get("/api/csrf")).json();
+  const csrf = await page.request.get("/api/csrf");
   const response = await page.request.post("/api/sessions", {
-    headers: { "x-bagu-csrf": csrf.csrfToken, origin: "http://127.0.0.1:3197" },
+    headers: { "x-bagu-csrf": (await csrf.json()).csrfToken, origin: new URL(csrf.url()).origin },
     data: { cardId, mode: "practice" },
   });
   expect(response.status(), await response.text()).toBe(201);
@@ -171,19 +171,69 @@ test("theory drafts autosave, serialize with pause and clear only after submit",
 test("a failed checkpoint keeps the unsaved draft and blocks give-up until retry", async ({ page }) => {
   const id = await launch(page, "bagu.flash_attention");
   const answer = page.getByPlaceholder(/Write your explanation/);
+  const end = button(page, "End & Reveal Checklist");
   let rejectSave = true;
   await page.route("**/checkpoint", route => rejectSave
     ? route.fulfill({ status: 503, json: { error: "Checkpoint unavailable" } })
     : route.continue());
   await answer.fill("keep this on failed writes");
-  await button(page, "End & Reveal Checklist").click();
+  await end.click();
   await expect(page.getByText(/Checkpoint unavailable/)).toBeVisible();
   await expect(answer).toHaveValue("keep this on failed writes");
+  await expect(end).toBeEnabled();
   expect((await detail(page, id)).session.stage).toBe("PROMPT");
   rejectSave = false;
-  await button(page, "End & Reveal Checklist").click();
+  await page.route("**/give-up", route => route.fulfill({
+    status: 503, json: { error: "Reveal unavailable" },
+  }), { times: 1 });
+  await end.click();
+  await expect(page.getByText(/Reveal unavailable/)).toBeVisible();
+  await expect(answer).toHaveValue("keep this on failed writes");
+  await expect(end).toBeEnabled();
+  await end.click();
   await expect(button(page, "Offline / Static Rubric")).toBeVisible();
-  expect((await detail(page, id)).session.draftAnswer).toBe("keep this on failed writes");
+  await expect(end).toHaveCount(0);
+  const frozen = await detail(page, id);
+  expect(frozen.session).toMatchObject({ stage: "GUIDED_REVIEW", draftAnswer: "keep this on failed writes" });
+  expect(frozen.messages.filter(m => m.content.startsWith("Attempt frozen."))).toHaveLength(1);
+  expect(frozen.observations.filter(o => o.eventType === "solution_reveal")).toHaveLength(1);
+});
+
+test("guided theory review keeps the checklist without a second reveal after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const id = await launch(page, "bagu.flash_attention");
+  await page.locator(".locale-button").click();
+  await expect(button(page, "清单核对")).toBeDisabled();
+  const answer = page.getByPlaceholder(/Write your explanation/);
+  await answer.fill("Tiling reduces HBM transfers.");
+  await button(page, "Submit Answer").click();
+  await expect(answer).toHaveValue("");
+  const end = button(page, "结束并对照清单");
+  await end.hover();
+  await end.press("Enter");
+  const rubric = button(page, "离线静态清单");
+  await expect(rubric).toBeEnabled();
+  const frozen = await detail(page, id);
+  expect(frozen.session.stage).toBe("GUIDED_REVIEW");
+  await page.reload();
+  await expect(rubric).toBeEnabled();
+  await expect(button(page, /^(End & Reveal Checklist|结束并对照清单)$/)).toHaveCount(0);
+  await expect(answer).toBeEditable();
+  await button(page, "清单核对").click();
+  await expect(rubric).toBeHidden();
+  await button(page, "清单核对").click();
+  await expect(rubric).toBeVisible();
+  expect((await detail(page, id)).session.version).toBe(frozen.session.version);
+  await button(page, "暂停").click();
+  await button(page, "继续").click();
+  await expect(answer).toBeEditable();
+  await expect(end).toHaveCount(0);
+  await rubric.click();
+  await expect(page.getByText(/Evaluated via STATIC/)).toBeVisible();
+  const reviewed = await detail(page, id);
+  expect(reviewed.session.stage).toBe("DEBRIEF");
+  expect(reviewed.messages.filter(m => m.content.startsWith("Attempt frozen."))).toHaveLength(1);
+  expect(reviewed.observations.filter(o => o.eventType === "solution_reveal")).toHaveLength(1);
 });
 
 test("Hot 100 filters and full workspace restore", async ({ page }) => {
