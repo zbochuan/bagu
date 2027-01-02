@@ -77,6 +77,8 @@ export const SessionRecordSchema = z.object({
   reviewItemId: z.string().nullable(),
   parentSessionId: z.string().nullable(),
   retryAfterReveal: z.boolean().optional(),
+  // An erased assist change involved L1. Older backups may lack this fact.
+  clearedL1: z.boolean().optional(),
   mode: SessionModeSchema,
   strictness: StrictnessSchema,
   assistLevel: AssistLevelSchema,

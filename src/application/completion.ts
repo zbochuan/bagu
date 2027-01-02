@@ -13,7 +13,7 @@ import type {
 import { assertTransition, validateCommandGuard } from "@/core/session";
 import {
   applyIndependentPassToWeakness,
-  assistanceFlags, differentTask, skillVerdict,
+  assessmentAssistLevel, assistanceFlags, differentTask, skillVerdict,
   applyWeaknessCandidate,
   buildStaticRubricDebrief,
   extractWeaknessCandidatesFromSession,
@@ -343,7 +343,7 @@ export function completionCommands(deps: ApplicationContext): Pick<BaguApplicati
           const allEvents = await txRepos.observations.listBySessionId(current.id, { includeDeleted: true });
           const observations = allEvents.filter(o => o.deletedAt === null);
           const retryAfterReveal = !!current.retryAfterReveal;
-          const assistanceUsed = extractAssistanceList(observations, current.assistLevel);
+          const assistanceUsed = extractAssistanceList(observations, assessmentAssistLevel(current));
           if (retryAfterReveal) assistanceUsed.push("retry after reveal");
           const messages = await txRepos.messages.listBySessionId(current.id);
           const validEvidenceIds = new Set([

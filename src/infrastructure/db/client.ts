@@ -116,6 +116,7 @@ const SCHEMA_STATEMENTS: string[] = [
     review_item_id TEXT REFERENCES review_items(id) ON DELETE RESTRICT,
     parent_session_id TEXT,
     retry_after_reveal INTEGER NOT NULL DEFAULT 0,
+    cleared_l1 INTEGER NOT NULL DEFAULT 0,
     mode TEXT NOT NULL,
     strictness TEXT NOT NULL,
     assist_level TEXT NOT NULL,
@@ -338,6 +339,9 @@ async function initializeSchema(db: BaguDb): Promise<void> {
     if (!columns.some(column => column.name === "retry_after_reveal")) {
       await tx.run(sql`ALTER TABLE sessions ADD COLUMN retry_after_reveal INTEGER NOT NULL DEFAULT 0`);
       await tx.run(backfillRevealedRetries);
+    }
+    if (!columns.some(column => column.name === "cleared_l1")) {
+      await tx.run(sql`ALTER TABLE sessions ADD COLUMN cleared_l1 INTEGER NOT NULL DEFAULT 0`);
     }
   });
 }

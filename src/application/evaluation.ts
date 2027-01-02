@@ -3,6 +3,7 @@ import { checkAssistant, releaseClaim } from "./assistant";
 import type { DebriefSummary, SessionRecord } from "@/core/contracts";
 import { isOperationReplyFresh, validateCommandGuard } from "@/core/session";
 import {
+  assessmentAssistLevel,
   buildStaticRubricDebrief,
   deriveConservativeSuggestedRating,
   validateAssessmentsAgainstRubric,
@@ -57,7 +58,7 @@ export function evaluationCommands(deps: ApplicationContext): Pick<BaguApplicati
         const observations = await repos.observations.listBySessionId(session.id);
         const messages = await repos.messages.listBySessionId(session.id);
         const settings = await repos.settings.get();
-        const assistanceUsed = extractAssistanceList(observations, session.assistLevel);
+        const assistanceUsed = extractAssistanceList(observations, assessmentAssistLevel(session));
         if (session.retryAfterReveal) {
           assistanceUsed.push("retry after reveal");
         }
