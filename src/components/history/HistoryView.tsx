@@ -7,6 +7,7 @@ import { Check, Loader2, Plus, Target, Trash2, X, Zap, History as HistoryIcon } 
 import { HistoryActionError, type HistoryActionFailure } from "./HistoryActionError";
 import { DueReviews } from "./DueReviews";
 import { rememberOrigin } from "../lib/practice-origin";
+import { useLaunchScope } from "../lib/useLaunchScope";
 import { CramModeView } from "./CramModeView";
 import { DeleteEvidenceModal, DiscardDraftModal } from "./HistoryConfirmModals";
 import { apiDelete, apiGet, apiPost } from "@/components/lib/api-client";
@@ -18,10 +19,7 @@ import {
   formatStageLabel,
   type HistoryData,
 } from "@/components/lib/ui-types";
-import {
-  enrollWeaknessInQueue,
-  launchTargetedWeaknessCheck,
-} from "@/components/lib/weakness-actions";
+import { enrollWeaknessInQueue, launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
 import { isActiveWeaknessStatus } from "@/components/lib/weakness-helpers";
 import {
   AssessmentVerdictBadge,
@@ -42,6 +40,7 @@ export function HistoryView() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"history" | "cram">("history");
+  const beginLaunch = useLaunchScope(activeTab);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmDiscardSession, setConfirmDiscardSession] = useState<{
     id: string;
@@ -113,13 +112,14 @@ export function HistoryView() {
   };
 
   const handleTargetedCheck = async (weaknessId: string) => {
+    const isCurrent = beginLaunch();
     setBusyId(`launch:${weaknessId}`);
     beginAction();
     try {
-      const route = await launchTargetedWeaknessCheck(weaknessId);
-      rememberOrigin(route.split("/").pop()!, "/review");
-      router.push(route);
+      const route = await launchTargetedWeaknessCheck(weaknessId, "/review", isCurrent);
+      if (isCurrent()) router.push(route);
     } catch (err) {
+      if (!isCurrent()) return;
       // Enrollment can succeed even if opening its practice session fails.
       setFailure({ action: "practice", cause: err, refreshDue: true });
       setBusyId(null);
@@ -204,7 +204,10 @@ export function HistoryView() {
           </button>
           <button
             type="button"
-            aria-pressed={activeTab==="cram"} onClick={() => setActiveTab("cram")}
+            aria-pressed={activeTab==="cram"} onClick={() => {
+              if (busyId?.startsWith("launch:")) setBusyId(null);
+              setActiveTab("cram");
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "cram"
                 ? "bg-accent/20 text-accent-hover"

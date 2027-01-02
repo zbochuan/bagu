@@ -50,7 +50,10 @@ export async function enrollSkillProposalInQueue(
 async function startTargetedSession(
   reviewItem: ReviewItem | null,
   origin = "/review",
+  isCurrent: () => boolean = () => true,
 ): Promise<string> {
+  // Keep completed writes, but stop the launch if its originating view has gone away.
+  if (!isCurrent()) throw new DOMException("Practice launch cancelled", "AbortError");
   if (!reviewItem) {
     throw new Error("Could not create a targeted review item for this weakness.");
   }
@@ -63,6 +66,7 @@ async function startTargetedSession(
     mode: "practice",
     assistLevel: "L2",
   });
+  if (!isCurrent()) throw new DOMException("Practice launch cancelled", "AbortError");
   rememberOrigin(started.session.id, origin);
   return cardTypeRoute(started.card.type, started.session.id);
 }
@@ -75,9 +79,10 @@ async function startTargetedSession(
 export async function launchTargetedWeaknessCheck(
   weaknessId: string,
   origin?: string,
+  isCurrent?: () => boolean,
 ): Promise<string> {
   const enrolled = await enrollWeaknessInQueue(weaknessId);
-  return startTargetedSession(enrolled.createdReviewItem, origin);
+  return startTargetedSession(enrolled.createdReviewItem, origin, isCurrent);
 }
 
 /**

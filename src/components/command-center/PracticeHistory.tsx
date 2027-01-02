@@ -14,22 +14,26 @@ import { formatSkillLabel } from "@/components/coding/evidence-labels";
 import { useLocale } from "@/components/lib/i18n";
 import { launchTargetedWeaknessCheck } from "@/components/lib/weakness-actions";
 import { rememberOrigin } from "@/components/lib/practice-origin";
+import { useLaunchScope } from "@/components/lib/useLaunchScope";
 import { isActiveWeaknessStatus } from "@/components/lib/weakness-helpers";
 import { WeaknessStatusBadge } from "@/components/ui/Badges";
 
 export function PracticeHistory({ data }: { data: CommandCenterData | null }) {
   const { locale, t } = useLocale();
   const router = useRouter();
+  const beginLaunch = useLaunchScope();
   const [launchingId, setLaunchingId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
 
   const handleTargetedCheck = async (weaknessId: string) => {
+    const isCurrent = beginLaunch();
     setLaunchingId(weaknessId);
     setLaunchError(null);
     try {
-      const route = await launchTargetedWeaknessCheck(weaknessId, "/");
-      router.push(route);
+      const route = await launchTargetedWeaknessCheck(weaknessId, "/", isCurrent);
+      if (isCurrent()) router.push(route);
     } catch (err) {
+      if (!isCurrent()) return;
       setLaunchError(
         err instanceof Error ? err.message : "Failed to launch targeted check",
       );
