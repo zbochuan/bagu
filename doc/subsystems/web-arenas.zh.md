@@ -44,6 +44,7 @@ type HintRequestPayload = {
 4. **首次键位引导与透明测试面板**：首次进入 `CodingArenaView.tsx` 时默认启用 Standard 键位并展示非侵入式 `EditorOnboardingBanner`，供用户选择 `Standard (VS Code)` 或 `Vim` 以及默认辅助轮档位（`L1/L2/L3`）。`ProblemPanel.tsx` 在首次运行前即展示公开测例的张量维度与判定标准（隐藏测例单独标记为 `Hidden Edge Cases`），对失败用例结构化高亮 `Expected vs. Actual` 差异，并提供可选折叠的 `PreCodingAlignmentStrip` 与基于 `/api/sessions/[id]/scratchpad` 的不计分本机受信任 Python 试跑面板 `ScratchpadPanel`。
    - 点击 Run Scratchpad 后立即清除上次的判定、输出和请求错误。请求失败时只显示本次错误。重试使用当前片段和编辑器代码，不影响评分。
    - 编辑片段或点击 Reset sample 后，试跑面板会清空输出，可以立即重新运行。上一次运行可能仍在执行，但迟到的结果或错误不会覆盖新结果。切换标签会保留当前片段的运行状态。
+   - 练习暂停或完成后，试跑面板为只读状态，仍可展开或折叠，查看代码片段和输出。恢复练习后，可以继续编辑、重置样例（Reset sample）和试跑（Run Scratchpad）。
    - 首次进入时，键位和辅助级别设置默认折叠。保存请求成功后才应用所选偏好。关闭只在本机记录已看过提示，不应用未保存的选项。保存失败时保留选项，方便重试。
    - 编码前思路根据题卡信息和公开测例展示算法或张量提示。实战模式不展示解法示例，学习模式可用 `(B,M,K) @ (B,K,N) → (B,M,N)` 说明批量矩阵乘法。思路按会话保存在本机浏览器中，不参与评分。
    - 在手撕代码和语法微操工作台，可以拖动分隔条，或聚焦分隔条后按左右键调整。双击或按 Enter 恢复两栏默认宽度。`src/components/ui/ResizablePanes.tsx` 按窗口宽度调整本机保存的偏好，在支持的桌面尺寸下为编辑器至少保留 360px。题面可独立收起。速查表临时占用考官位置，关闭后恢复原先的专注状态。运行代码自动展开测试。切换布局时保留编辑器实例。

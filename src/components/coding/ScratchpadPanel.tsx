@@ -113,8 +113,9 @@ export function ScratchpadPanel({
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
+              disabled={disabled}
               onClick={onReset}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-fg-muted hover:bg-hover hover:text-fg-primary"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg-primary disabled:opacity-50"
             >
               <RotateCcw className="h-3 w-3" />
               Reset sample
