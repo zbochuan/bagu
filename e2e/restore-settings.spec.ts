@@ -32,7 +32,10 @@ async function mockWorkspace(page: Page, summary = { sessions: 1, reviews: 0, ta
     counts.exports++;
     return route.fulfill({ json: backup });
   });
-  await page.route("**/api/import", route => { requests.push(route); });
+  await page.route("**/api/import", route => {
+    counts.imports++;
+    requests.push(route);
+  });
   await page.route("**/api/settings", route => {
     if (route.request().method() === "POST") {
       const body = route.request().postDataJSON();
@@ -50,7 +53,6 @@ async function mockWorkspace(page: Page, summary = { sessions: 1, reviews: 0, ta
   async function completeImport(ok = true) {
     const route = await next();
     expect(route.request().url()).toMatch(/\/api\/import$/);
-    counts.imports++;
     replaced = ok;
     await route.fulfill(ok
       ? { json: summary }
@@ -94,11 +96,101 @@ async function previewBackup(page: Page) {
   });
 }
 
+test.describe("blocked downloads", () => {
+  test.use({ acceptDownloads: false });
+
+  test("a blocked safety copy never requests workspace replacement", async ({ page }) => {
+    let imports = 0;
+    await page.route("**/api/export", route => route.fulfill({ json: backup }));
+    await page.route("**/api/import", route => {
+      imports++;
+      return route.fulfill({ status: 400, json: { error: "Unexpected replacement" } });
+    });
+    await page.goto("/settings");
+    const before = await seedPlan(page);
+    await previewBackup(page);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: /back ?up/i }).click();
+    expect(await (await download).failure()).toBeTruthy();
+    const replace = page.getByRole("button", { name: "Replace workspace", exact: true });
+    await expect(replace.or(page.getByText("Unexpected replacement"))).toBeVisible();
+    expect(imports).toBe(0);
+    await expect(replace).toBeDisabled();
+    await page.getByRole("button", { name: "Cancel", exact: true }).press("Enter");
+    await expect(page.getByRole("button", { name: "Download current backup" })).toHaveCount(0);
+    expect(await planState(page)).toEqual(before);
+    expect(imports).toBe(0);
+  });
+});
+
+test("a failed download keeps edits and a new copy or preview clears confirmation", async ({ page }) => {
+  const { counts, writes, completeImport } = await mockWorkspace(page);
+  let pending!: Route;
+  await page.route("**/api/export", route => { pending = route; }, { times: 1 });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/settings");
+  await page.locator("#defaultMode").selectOption("learning");
+  const save = page.getByRole("button", { name: "Save Settings" });
+  const download = page.getByRole("button", { name: "Download current backup" });
+  const confirm = page.getByRole("checkbox", { name: /I verified/ });
+  const replace = page.getByRole("button", { name: "Replace workspace" });
+  const alert = page.getByRole("main").getByRole("alert");
+  await previewBackup(page);
+  await expect(confirm).toBeDisabled();
+  await download.click();
+  await expect.poll(() => !!pending).toBe(true);
+  await expect(save).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Import JSON" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Sync Content" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Delete All Raw Evidence" })).toBeDisabled();
+  await expect(replace).toBeDisabled();
+  await pending.fulfill({ status: 503, json: { error: "Unavailable" } });
+  await expect(alert).toContainText("Could not download");
+  await expect(page.locator("#defaultMode")).toHaveValue("learning");
+  await expect(save).toBeEnabled();
+  await expect(confirm).toBeDisabled();
+
+  async function downloadAndVerify() {
+    const file = page.waitForEvent("download");
+    await download.click();
+    expect(await (await file).failure()).toBeNull();
+    await expect(confirm).toBeEnabled();
+    await expect(confirm).not.toBeChecked();
+    await expect(replace).toBeDisabled();
+    await confirm.press("Space");
+    await expect(replace).toBeEnabled();
+    await expect(save).toBeDisabled();
+    expect(counts.imports).toBe(0);
+  }
+  await downloadAndVerify();
+  await downloadAndVerify(); // Requesting another copy requires fresh verification.
+  await previewBackup(page);
+  await expect(confirm).toBeDisabled();
+  await expect(replace).toBeDisabled();
+  await downloadAndVerify();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(replace).toHaveCount(0);
+  await expect(save).toBeEnabled();
+  await previewBackup(page);
+  await expect(confirm).toBeDisabled();
+  await downloadAndVerify();
+  await replace.dblclick();
+  await completeImport(false);
+  await expect(alert).toHaveText("Invalid backup");
+  await expect(confirm).not.toBeChecked();
+  await expect(replace).toBeDisabled();
+  await expect(save).toBeEnabled();
+  expect(counts).toEqual({ exports: 4, imports: 1, readsAfterImport: 0 });
+  expect(writes).toEqual([]);
+});
+
 async function beginRestore(page: Page) {
   await page.locator("#defaultMode").selectOption("learning");
   await page.getByLabel(/^API Key/).fill("test-only-draft");
   await previewBackup(page);
-  await page.getByRole("button", { name: "Back up & replace workspace" }).click();
+  await page.getByRole("button", { name: /Download current backup|下载当前工作区备份/ }).click();
+  await page.getByRole("checkbox", { name: /I verified|我已确认/ }).check();
+  await page.getByRole("button", { name: /Replace workspace|替换工作区/ }).click();
 }
 
 test("successful restore invalidates old settings and retries only the failed read", async ({ page }) => {

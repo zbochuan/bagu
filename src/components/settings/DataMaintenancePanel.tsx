@@ -7,13 +7,18 @@ import { apiPost } from "@/components/lib/api-client";
 import { useLocale } from "@/components/lib/i18n";
 
 export function DataMaintenancePanel({
+  disabled,
+  busy,
+  setBusy,
   onCleared,
 }: {
+  disabled: boolean;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   onCleared?: (message: string) => void;
 }) {
   const { locale, t } = useLocale();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -53,7 +58,7 @@ export function DataMaintenancePanel({
         </div>
         <button
           type="button"
-          disabled={busy}
+          disabled={disabled || busy}
           onClick={() => setConfirmOpen(true)}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-fail/35 bg-fail/10 px-3 py-1.5 text-xs font-medium text-fail hover:bg-fail/20 disabled:opacity-50"
         >

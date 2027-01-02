@@ -6,8 +6,8 @@ pair:
   en: "README.md"
   zh: "README.zh.md"
 document:
-  en_sha256: "5ac87e878e6826ba95d33e979f9c3bc2603e10dae614d20910d753f5af3e3cf2"
-  zh_sha256: "6983e72fb270cf66099f679f5fc61210ef80f7f0c5d364d7ad04fe238f637e60"
+  en_sha256: "46e3e9eb76ae22d9573b85bf300b721b4182c5966073428eec1c7ef891db53c2"
+  zh_sha256: "c3bfe317982cd36b87c5f4004f1e39a0e95ad2b06eadd3c63395350e4cc943af"
 sections:
   - index: 0
     level: 1
@@ -31,8 +31,8 @@ sections:
     level: 2
     en_heading: "Assistant and backups"
     zh_heading: "面试助手与备份"
-    en_sha256: "f4c4de70640e5ee3311dd213fc2a3745ea141a57001cc9f462fe539a54743c4a"
-    zh_sha256: "1a491bdb8da94b65fd2818c99c5fe4dbb975175aae690f23d67a51cd68a1ee4e"
+    en_sha256: "bfdd9869d7d608d5ac72423700f652297f624f0a4b8ca3b51f487cd6b02899e6"
+    zh_sha256: "b0ef966f87b93db766a54ef0c3a1b4fe4786ce1229c79b340f4051a631fbf5c1"
   - index: 4
     level: 2
     en_heading: "Current scope and roadmap"
