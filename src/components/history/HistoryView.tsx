@@ -13,6 +13,7 @@ import {
   Zap,
   History as HistoryIcon,
 } from "lucide-react";
+import { HistoryActionError, type HistoryActionFailure } from "./HistoryActionError";
 import { DueReviews } from "./DueReviews";
 import { rememberOrigin } from "../lib/practice-origin";
 import { CramModeView } from "./CramModeView";
@@ -44,6 +45,7 @@ export function HistoryView() {
   const [loading, setLoading] = useState(true);
   const [dueRevision, setDueRevision] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<HistoryActionFailure | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"history" | "cram">("history");
@@ -63,6 +65,7 @@ export function HistoryView() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load history");
     } finally {
+      setFailure(null);
       setLoading(false);
     }
   }, []);
@@ -81,13 +84,18 @@ export function HistoryView() {
     return () => cancelAnimationFrame(frame);
   }, [loaded]);
 
+  function beginAction() {
+    setError(null);
+    setFailure(null);
+    setStatusMsg(null);
+  }
+
   const handleWeaknessAction = async (
     weaknessId: string,
     action: "confirm" | "dismiss" | "create_review_item",
   ) => {
     setBusyId(weaknessId);
-    setError(null);
-    setStatusMsg(null);
+    beginAction();
     try {
       if (action === "create_review_item") {
         await enrollWeaknessInQueue(weaknessId);
@@ -105,7 +113,7 @@ export function HistoryView() {
       }
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update weakness");
+      setFailure({ action: "weakness", cause: err });
     } finally {
       setBusyId(null);
     }
@@ -113,14 +121,13 @@ export function HistoryView() {
 
   const handleTargetedCheck = async (weaknessId: string) => {
     setBusyId(`launch:${weaknessId}`);
-    setError(null);
-    setStatusMsg(null);
+    beginAction();
     try {
       const route = await launchTargetedWeaknessCheck(weaknessId);
       rememberOrigin(route.split("/").pop()!, "/review");
       router.push(route);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start targeted check");
+      setFailure({ action: "practice", cause: err });
       setBusyId(null);
     }
   };
@@ -128,8 +135,7 @@ export function HistoryView() {
   const handleDeleteEvidence = async (sessionId?: string) => {
     setBusyId(sessionId ?? "all-evidence");
     setConfirmDeleteId(null);
-    setError(null);
-    setStatusMsg(null);
+    beginAction();
     try {
       await apiPost("/api/evidence/delete", {
         ...(sessionId ? { sessionId } : { olderThanDays: 0 }),
@@ -142,7 +148,7 @@ export function HistoryView() {
       );
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete evidence");
+      setFailure({ action: "evidence", cause: err });
     } finally {
       setBusyId(null);
     }
@@ -151,8 +157,7 @@ export function HistoryView() {
   const handleDiscardDraft = async (sessionId: string, version: number) => {
     setBusyId(`discard:${sessionId}`);
     setConfirmDiscardSession(null);
-    setError(null);
-    setStatusMsg(null);
+    beginAction();
     try {
       await apiPost(`/api/sessions/${encodeURIComponent(sessionId)}/discard`, {
         expectedVersion: version,
@@ -160,20 +165,20 @@ export function HistoryView() {
       setStatusMsg("Unfinished draft discarded. FSRS review history preserved.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to discard draft");
+      setFailure({ action: "discard", cause: err });
     } finally {
       setBusyId(null);
     }
   };
 
   const handleDeleteTakeaway = async (id: string) => {
-    setError(null);
+    beginAction();
     try {
       await apiDelete(`/api/takeaways?id=${encodeURIComponent(id)}`);
       setStatusMsg(locale === "zh" ? "已删除个人避坑笔记。" : "Personal takeaway removed.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete takeaway");
+      setFailure({ action: "takeaway", cause: err });
     }
   };
 
@@ -217,6 +222,8 @@ export function HistoryView() {
           </button>
         </div>}
       </div>
+
+      {failure && <HistoryActionError failure={failure} loading={loading} onRefresh={() => void load()} />}
 
       {statusMsg ? (
         <div className="rounded-lg border border-pass/35 bg-pass/10 px-4 py-2 text-xs text-pass">
@@ -284,7 +291,7 @@ export function HistoryView() {
                     {!w.proposedReviewItemId ? (
                       <button
                         type="button"
-                        disabled={busyId !== null}
+                        disabled={loading || busyId !== null}
                         onClick={() =>
                           void handleWeaknessAction(w.id, "create_review_item")
                         }
@@ -304,7 +311,7 @@ export function HistoryView() {
                     )}
                     <button
                       type="button"
-                      disabled={busyId !== null}
+                      disabled={loading || busyId !== null}
                       onClick={() => void handleTargetedCheck(w.id)}
                       className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-hover hover:bg-accent/25 disabled:opacity-50"
                     >
@@ -318,7 +325,7 @@ export function HistoryView() {
                     {w.status === "proposed" ? (
                       <button
                         type="button"
-                        disabled={busyId !== null}
+                        disabled={loading || busyId !== null}
                         onClick={() => void handleWeaknessAction(w.id, "confirm")}
                         className="inline-flex items-center gap-1 rounded-md border border-pass/40 bg-pass/10 px-2.5 py-1 text-xs font-medium text-pass hover:bg-pass/20 disabled:opacity-50"
                       >
@@ -329,7 +336,7 @@ export function HistoryView() {
                     {w.status === "proposed" || w.status === "confirmed" ? (
                       <button
                         type="button"
-                        disabled={busyId !== null}
+                        disabled={loading || busyId !== null}
                         onClick={() => void handleWeaknessAction(w.id, "dismiss")}
                         className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-elevated px-2.5 py-1 text-xs font-medium text-fg-secondary hover:text-fg-primary disabled:opacity-50"
                       >
@@ -419,7 +426,7 @@ export function HistoryView() {
                         </Link>
                         <button
                           type="button"
-                          disabled={busyId === `discard:${session.id}`}
+                          disabled={loading || busyId !== null}
                           onClick={() =>
                             setConfirmDiscardSession({
                               id: session.id,
@@ -437,7 +444,7 @@ export function HistoryView() {
                     ) : null}
                     <button
                       type="button"
-                      disabled={busyId === session.id}
+                      disabled={loading || busyId !== null}
                       onClick={() => setConfirmDeleteId(session.id)}
                       className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-1 text-xs text-fg-muted hover:border-fail/40 hover:text-fail"
                       title="Delete raw evidence for this session (preserves FSRS history)"
