@@ -6,21 +6,25 @@ import type { SessionRecord } from "@/core/contracts";
 import { apiPost } from "@/components/lib/api-client";
 import { readActivePlanState } from "@/components/lib/daily-plan-queue";
 import { useLocale } from "@/components/lib/i18n";
-import { rememberOrigin, useOrigin } from "@/components/lib/practice-origin";
+import { rememberOrigin, STUDY_ACTIVITY_ORIGIN, useOrigin } from "@/components/lib/practice-origin";
 import { cardTypeRoute } from "@/components/lib/ui-types";
 
 export function CourseContinuation({ session }: { session: SessionRecord }) {
-  const { origin } = useOrigin(session.id);
+  const { source } = useOrigin(session.id);
   const zh = useLocale().locale === "zh";
   const router = useRouter();
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Today and Review already offer a queue-specific next action.
-  if (!origin.startsWith("/library")) return null;
   const lesson = session.cardId === "pycourse.04_dicts_lookup";
   const independent = session.cardId === "algo.two_sum" && session.mode === "practice";
   if (!lesson && !independent) return null;
+  if (source === STUDY_ACTIVITY_ORIGIN) {
+    // CompletionCard may already have consumed this step, or be about to do so.
+    const plan = readActivePlanState();
+    if (plan?.lastConsumedSessionId === session.id && plan.steps.length) return null;
+    if (plan?.activeSessionId === session.id && plan.steps.length > 1) return null;
+  } else if (!source.startsWith("/library")) return null;
 
   async function continuePractice() {
     if (starting) return;
@@ -35,7 +39,7 @@ export function CourseContinuation({ session }: { session: SessionRecord }) {
         reuseDraft: "independent",
         excludedDraftId: readActivePlanState()?.activeSessionId || undefined,
       });
-      rememberOrigin(next.session.id, origin);
+      rememberOrigin(next.session.id, source);
       router.push(cardTypeRoute(lesson ? "leetcode" : "syntax_drill", next.session.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : zh ? "无法打开下一题" : "Could not open the next exercise");

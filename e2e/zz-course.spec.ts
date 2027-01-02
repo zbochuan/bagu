@@ -207,3 +207,70 @@ test("Practice's Reveal Solution opens guided review only after confirmation", a
     stage: "GUIDED_REVIEW", solutionExposed: true, endReason: "gave_up",
   });
 });
+
+test("Study activity keeps the lesson 04 handoff through Two Sum and its variation", async ({ page }) => {
+  await page.goto("/library?tab=python-course");
+  const { session: lesson } = await post(page, "", {
+    cardId: "pycourse.04_dicts_lookup", mode: "learning", assistLevel: "L1",
+  });
+  await post(page, "/" + lesson.id + "/complete", { expectedSessionVersion: lesson.version, rating: null });
+  await page.goto("/");
+  const latest = page.getByRole("link", { name: /Last session/ });
+  await expect(latest).toHaveAttribute("href", "/drills/" + lesson.id);
+  await latest.press("Enter");
+  const back = page.locator(".coding-bar").getByRole("link", { name: "Back to Today" });
+  await expect(back).toHaveAttribute("href", "/");
+  const next = page.getByRole("button", { name: /Try Two Sum independently/ });
+  await expect(next).toHaveCount(1);
+
+  const { session: bound } = await post(page, "", { cardId: "algo.two_sum", mode: "practice", assistLevel: "L2" });
+  const queueKey = "bagu.daily_plan.active_queue.v2";
+  await page.evaluate(({ key, id }) => {
+    localStorage.setItem(key, JSON.stringify({
+      day: new Date().toDateString(), completed: [], activeSessionId: id, activeStepId: "algo.two_sum",
+      steps: [{ id: "algo.two_sum", cardId: "algo.two_sum", cardType: "leetcode",
+        cardTitle: "Two Sum", estimatedMinutes: 12 }],
+    }));
+  }, { key: queueKey, id: bound.id });
+  const practice = await launch(page, next, true);
+  expect(practice.session).toMatchObject({ cardId: "algo.two_sum", mode: "practice", assistLevel: "L2" });
+  expect(practice.session.id).not.toBe(bound.id);
+  await expect(back).toHaveAttribute("href", "/");
+  await complete(page, practice.session.id, "leetcode/two-sum");
+  const variation = page.getByRole("button", { name: /Try a variation · Count pairs/ });
+  await expect(variation).toBeVisible();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).activeSessionId, queueKey)).toBe(bound.id);
+
+  await back.click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("button", { name: "View activity log" }).click();
+  await page.getByRole("dialog").locator(`[data-session-id="${practice.session.id}"]`).click();
+  await expect(page).toHaveURL("/coding/" + practice.session.id);
+  await expect(back).toHaveAttribute("href", "/");
+  await expect(variation).toHaveCount(1);
+  const drill = await launch(page, variation);
+  expect(drill.session).toMatchObject({ cardId: "drill.python_count_pairs", mode: "practice", assistLevel: "L2" });
+  await back.click();
+  await expect(page).toHaveURL("/");
+});
+
+test("reopening a completed plan exercise keeps the plan's next step ahead of course practice", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/library");
+  const { session } = await post(page, "", { cardId: "algo.two_sum", mode: "practice" });
+  const revealed = await post(page, "/" + session.id + "/give-up", { expectedVersion: session.version });
+  await post(page, "/" + session.id + "/complete", { expectedSessionVersion: revealed.session.version, rating: null });
+  await page.goto("/");
+  const latest = page.getByRole("link", { name: /Last session/ });
+  await expect(latest).toHaveAttribute("href", "/coding/" + session.id);
+  await page.evaluate(id => {
+    localStorage.setItem("bagu.daily_plan.active_queue.v2", JSON.stringify({
+      day: new Date().toDateString(), completed: [{ id: "algo.two_sum", estimatedMinutes: 12 }],
+      lastConsumedSessionId: id, steps: [{ id: "softmax.stable", cardId: "softmax.stable",
+        cardTitle: "Stable Softmax", cardType: "ai_coding", estimatedMinutes: 10 }],
+    }));
+  }, session.id);
+  await latest.click();
+  await expect(page.getByRole("button", { name: /Next in Daily Plan/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Try a variation · Count pairs/ })).toHaveCount(0);
+});
