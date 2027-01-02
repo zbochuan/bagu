@@ -10,7 +10,8 @@ test("backup previews count each record type without starting a restore", async 
   });
   await page.goto("/settings");
   const input = page.locator('input[type="file"]');
-  const confirm = page.getByRole("button", { name: "Back up & replace workspace" });
+  const download = page.getByRole("button", { name: "Download current backup" });
+  const confirm = page.getByRole("button", { name: "Replace workspace" });
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   const preview = page.locator('section:has(input[type="file"]) p').filter({ hasText: "2026" });
   const cases = [
@@ -33,7 +34,8 @@ test("backup previews count each record type without starting a restore", async 
       })),
     });
     await expect(preview).toHaveText("12/1/2026, 8:00:00 AM · " + row.expected);
-    await expect(confirm).toBeEnabled();
+    await expect(download).toBeEnabled();
+    await expect(confirm).toBeDisabled();
     if (row.takeaways === undefined) {
       await page.setViewportSize({ width: 1024, height: 768 });
       await page.locator(".locale-button").click();

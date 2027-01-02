@@ -1,15 +1,7 @@
 "use client";
 
 import React, { useCallback, useContext, useEffect, useState } from "react";
-import {
-  CheckCircle2,
-  Loader2,
-  PlugZap,
-  RefreshCw,
-  Save,
-
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, Loader2, PlugZap, RefreshCw, Save, XCircle } from "lucide-react";
 import type {
   AppSettingsRecord,
   ProviderConfig,
@@ -23,7 +15,7 @@ import {
 import { apiGet, apiPost } from "@/components/lib/api-client";
 import { SubscriptionConnection } from "./SubscriptionConnection";
 import { subscriptions, isSubscription } from "@/core/subscriptions";
-import { BackupPanel, RestoreNotice, type RestoreResult } from "./BackupPanel";
+import { BackupPanel, RestoreNotice, type CopyStep, type RestoreResult } from "./BackupPanel";
 import { DataMaintenancePanel } from "./DataMaintenancePanel";
 import { AssistLevelMeta } from "@/components/ui/Badges";
 import { useLocale } from "@/components/lib/i18n";
@@ -46,6 +38,9 @@ export function SettingsView() {
   const [pendingRestore, setPendingRestore] = useContext(RestoreContext);
   const [restoreAtEntry] = useState(pendingRestore);
   const restoring = pendingRestore !== null;
+  const [copy, setCopy] = useState<CopyStep>("idle");
+  const securingCopy = copy !== "idle";
+  const [clearing, setClearing] = useState(false);
   const [restored, setRestored] = useState<RestoreResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -107,7 +102,7 @@ export function SettingsView() {
   }
 
   const handleSave = async () => {
-    if (!settings || saving || loading || restoring) return;
+    if (!settings || saving || loading || restoring || securingCopy) return;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -294,7 +289,7 @@ export function SettingsView() {
           {restoring ? (zh ? "正在恢复…" : "Restoring…") :
             saving ? (zh?"保存中…":"Saving…") : dirty ? (zh?"更改尚未保存":"Unsaved changes") : message === "saved" ? (zh ? "设置已保存。" : "Settings saved.") : message}
         </span>
-        <button type="button" onClick={()=>void handleSave()} disabled={saving||loading||restoring||syncing||testingIds.size > 0} className="action primary">
+        <button type="button" onClick={()=>void handleSave()} disabled={saving||loading||restoring||securingCopy||syncing||testingIds.size > 0} className="action primary">
           {saving ? <Loader2 className="animate-spin" size={15}/> : <Save size={15}/>}
           {t("settings.save")}
         </button>
@@ -478,15 +473,16 @@ export function SettingsView() {
           />
         </section>
 
-      <BackupPanel disabled={saving || syncing || testingIds.size > 0} onPreview={() => setRestored(null)}
+      <BackupPanel copy={copy} setCopy={setCopy} disabled={saving || syncing || clearing || testingIds.size > 0}
+        onPreview={() => setRestored(null)}
         onRestoringChange={setPendingRestore} onRestore={handleRestore} />
       {restored && <RestoreNotice result={restored} />}
-      <DataMaintenancePanel />
+      <DataMaintenancePanel disabled={securingCopy} busy={clearing} setBusy={setClearing} />
 
       <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-4 text-xs text-fg-secondary">
         <button
           type="button"
-          disabled={syncing}
+          disabled={syncing || securingCopy}
           onClick={handleSync}
           className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-1.5 font-medium text-fg-primary hover:bg-hover disabled:opacity-50 transition-colors"
         >

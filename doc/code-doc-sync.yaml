@@ -180,11 +180,11 @@ subsystems:
       src/infrastructure/llm/subscription-login.ts: 3d674e9fdd15392f2c207d43ffe994e142007859186c3cc46bc11da32134669f
       src/infrastructure/llm/types.ts: d9194c6bbc2bedbcf02c176077caa2e467d81b767923c513a4c1dd4cbbc0c1b3
   web-arenas:
-    doc_aggregate_sha256: b9bf71e3d14d56aaf834cbb392fac56cf128d1f6f82bb9fb815615f054ecd21d
-    code_aggregate_sha256: c95c57beb938c77ea2d4efdb26d41bce72216d6a5ae538775a0e8d6441583665
+    doc_aggregate_sha256: 085938b5f1f380054cd49d7b3f9467c80486d3c3186b91008d2ff1ba41df1216
+    code_aggregate_sha256: c5c956dc13a1f0e5d033a90ca8a8b577a21635fd106fcebdccd3538642bfc107
     docs:
-      doc/subsystems/web-arenas.md: 19b2f64c91abc01bc55fa4b86eea8d9add0f6b5a4369ff3f1a0fcb2b22063c4a
-      doc/subsystems/web-arenas.zh.md: 7cb8c2bd6c838a56e8ee84c9894b17ac5aee462e3e9974e82a82957becf3fef1
+      doc/subsystems/web-arenas.md: 8456a2415514f7af32d0af45e0a0ae6c0829ecfe83ff2932b9f7191844d62c98
+      doc/subsystems/web-arenas.zh.md: 2105ed9913f987a3b11e0912a94b719d00e9ba6e52d40becc4aa4fea29453e4f
     code:
       next.config.ts: c955d2447f5639e7a464d9b8737598faa8a671114675c57c000f45eb3a151e1d
       src/app/activity.css: 91f4f91aac423ca98ac849f5caf22f2b89c3b73ebfe99bb9f9e86c62b188a432
@@ -270,10 +270,10 @@ subsystems:
       src/components/lib/weakness-helpers.ts: 8402f44e54ee20240322edcb2cd799494de031f46230ad1b24153686fbd9c429
       src/components/library/LibraryView.tsx: 1318930feda97ff18a4c75a7380bf7b3bb543655015e3fcab74bed4de716d307
       src/components/library/usePickerState.ts: 482b1fc5788625082ccf391d13048bccc63e5beb06d0baf86eff01589d21137c
-      src/components/settings/BackupPanel.tsx: 435280567c06263f813a9fc4245067a6972bd5a0a1d3dfdad7c3ac0dcbf38765
+      src/components/settings/BackupPanel.tsx: 1d7f28804235126b0ba3b7166af36fac0d16552cf7f08849402fa798bf373d5e
       src/components/settings/CustomProvidersPanel.tsx: e5c023472251d06bd64bdb3dfb0efaf717d8be8f8eb8198acc230905dbc9bda8
-      src/components/settings/DataMaintenancePanel.tsx: 571cefa9d0ae5b9e42cdfc3ca3eb2cb1e28a0cf605587c5ff9c0524a3e584ee5
-      src/components/settings/SettingsView.tsx: 92f15ac11e339fb4d4e846a7a46fc71828eb63ae169df1fea6d3342f691c61d2
+      src/components/settings/DataMaintenancePanel.tsx: 999fa2e40ce4a3c17c288d278fff81d72e2e01e16343e67891786a34c64b2169
+      src/components/settings/SettingsView.tsx: 425eb3d589f78e6b231e642a247d8ed31369e4201016e35b80006ce39d114fa4
       src/components/settings/SubscriptionConnection.tsx: b9f6a99eb01d6633f378049d303156132d30df85c4d07533c307fc69ffa7188e
       src/components/settings/useConnectionTests.ts: 5341a94b0d9b3cceae66dfd9c2cf2d82b9d6ac26aa5ac3bb1ba066f48934039a
       src/components/ui/Badges.tsx: 777f2959d22e4b31b54730127b23b1d55918e0f14f70e19befa7311a520d8109

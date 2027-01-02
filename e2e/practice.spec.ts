@@ -270,8 +270,14 @@ test("Hot 100 filters and full workspace restore", async ({ page }) => {
   expect(backup.observations.length).toBeGreaterThan(0);
   await page.locator('input[type="file"]').setInputFiles(file);
   const safetyCopy = page.waitForEvent("download");
-  await button(page, "Back up & replace workspace").click();
-  expect((await safetyCopy).suggestedFilename()).toContain("before-restore");
+  await button(page, "Download current backup").click();
+  const current = await safetyCopy;
+  expect(current.suggestedFilename()).toContain("before-restore");
+  expect(JSON.parse(readFileSync(await current.path(), "utf8")).sessions).toEqual(backup.sessions);
+  const replace = button(page, "Replace workspace");
+  await expect(replace).toBeDisabled();
+  await page.getByRole("checkbox", { name: /I verified/ }).check();
+  await replace.click();
   await expect(page.getByText(/Restored .* sessions/)).toBeVisible();
   const restored = await (await page.request.get("/api/export")).json();
   for (const key of ["messages", "observations", "sessions", "assessments", "snapshots", "fsrsReviewLogs"]) {
